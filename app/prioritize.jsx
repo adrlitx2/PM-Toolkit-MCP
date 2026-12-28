@@ -4,6 +4,8 @@ import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { uid, useSlice } from "./lib/store.js";
 import { spring, fmt, useToast, Slider, Num, Sel, Dots, ExportMenu, mount, Tip, useRankDeltas, Moved } from "./lib/ui.jsx";
+import { useListTools } from "./lib/paste.jsx";
+import { read } from "./lib/paste-model.js";
 import { reportHTML, bars, legend, quadrant, stats, table, esc, C } from "./lib/report.js";
 import { IMPACT, CONF, CRITERIA, PROFILES, SAMPLE, PKEY, validP, score, ENABLE, enableOf, withDefaults, evidenceNeeded, verdict, rankLabel } from "./lib/initiatives.js";
 
@@ -24,7 +26,7 @@ function Plot({ ranked }) {
       <rect x={P} y={P} width={W - 2 * P} height={H - 2 * P} className="frame" />
       <text x={W / 2} y={H - 8} className="al" textAnchor="middle">Effort, person-weeks →</text>
       <text x={12} y={H / 2} className="al" textAnchor="middle" transform={`rotate(-90 12 ${H / 2})`}>Impact × confidence →</text>
-      {ranked.filter((r) => Number.isFinite(+r.effort) && Number.isFinite(r.impact * r.conf)).map((r) => (
+      {ranked.filter((r) => [r.effort, r.impact, r.conf].every((v) => v !== "" && v != null) && Number.isFinite(+r.effort) && Number.isFinite(r.impact * r.conf)).map((r) => (
         <motion.g key={r.id} initial={false} animate={{ x: x(r.effort), y: y(r.impact * r.conf) }} transition={spring}>
           <circle r={9 + (r.total / 100) * 9} className="pt" />
           <text className="pn" textAnchor="middle" dy="4">{r.rank}</text>
@@ -71,7 +73,7 @@ export function report(input, ranked) {
     legend([[C.a, `RICE ${state.methods.rice}%`], [C.a2, `ICE ${state.methods.ice}%`], [C.a3, `Weighted matrix ${state.methods.matrix}%`]]) +
     `<h2>Why this order</h2>` + table(["#", "Initiative", "Evidence", "Why"], ranked.map((r) => [r.evidence === "None" ? "–" : `#${r.rank}`, esc(r.name), r.evidence === "Full" ? "Complete" : r.evidence === "Partial" ? `Partial, ${r.coverage}%` : "Not scored", esc(r.why)])) +
     (need.length ? `<h2>Evidence still needed</h2><p>These items can't be ranked fairly until the missing numbers are in. Missing numbers never lift an item: anything not fully scored sits below the fully scored items.</p><ul>${need.map((n) => `<li><b>${esc(n.name)}</b>: ${esc(n.missing.join(", "))}</li>`).join("")}</ul>` : "") +
-    `<h2>Impact against effort</h2>` + quadrant(ranked.filter((r) => Number.isFinite(+r.effort) && Number.isFinite(r.impact * r.conf)).map((r) => ({ x: r.effort, y: r.impact * r.conf, t: r.rank, r: r.total / 100 })), { ymax: 3 }) +
+    `<h2>Impact against effort</h2>` + quadrant(ranked.filter((r) => [r.effort, r.impact, r.conf].every((v) => v !== "" && v != null) && Number.isFinite(+r.effort) && Number.isFinite(r.impact * r.conf)).map((r) => ({ x: r.effort, y: r.impact * r.conf, t: r.rank, r: r.total / 100 })), { ymax: 3 }) +
     `<h2>What the matrix cares about</h2>` + bars(CRITERIA.map((c) => ({ label: c.label, value: state.weights[c.k] || 0 })), { max: 100, unit: "%", label: "Matrix weights" }) +
     `<h2>MoSCoW</h2>` + stats(counts.map(([m, k]) => [m, String(k)])) +
     `<h2>Cross-check: WSJF</h2><p>Weighted Shortest Job First, from SAFe: cost of delay (customer value + urgency + risk reduction or opportunity, each 1 to 5) divided by effort in person-weeks. It doesn't change the blended rank.</p>` +
@@ -89,6 +91,21 @@ function csv(ranked) {
   return [head, ...rows].map((r) => r.join(",")).join("\n");
 }
 
+// The headings a pasted list can use. Every score has to fit its field exactly, or it stays blank.
+const DOTS = "Use a whole number from 1 to 5.";
+const PASTE_FIELDS = [
+  { k: "name", label: "Initiative", name: true, names: ["name", "initiatives", "feature", "features", "item", "title", "idea", "project", "epic", "summary", "what"], read: read.text() },
+  { k: "reach", label: "Reach", names: ["reach per quarter", "users", "customers", "accounts"], read: read.num(0), rule: "Use a number of people or accounts." },
+  { k: "impact", label: "Impact", read: read.opts(IMPACT), rule: "Use Massive, High, Medium, Low or Minimal, or 3, 2, 1, 0.5 or 0.25.", show: (v) => IMPACT.find((x) => x[0] === v)?.[1] },
+  { k: "conf", label: "Confidence", names: ["conf", "confidence %"], read: read.opts(CONF, { 100: 1, 80: 0.8, 50: 0.5 }), rule: "Use High, Medium or Low, or 100%, 80% or 50%.", show: (v) => CONF.find((x) => x[0] === v)?.[1] },
+  { k: "effort", label: "Effort", names: ["effort weeks", "effort person weeks", "person weeks", "weeks", "size"], read: read.num(0.25), rule: "Use person-weeks, 0.25 or more." },
+  { k: "ease", label: "Ease", read: read.num(1, 10), rule: "Use a number from 1 to 10." },
+  ...CRITERIA.map((c) => ({ k: c.k, label: c.label, names: [c.k], read: read.dots(), rule: DOTS })),
+  { k: "enable", label: ENABLE.label, names: ["risk reduction", "opportunity", "enable"], read: read.dots(), rule: DOTS },
+  { k: "moscow", label: "MoSCoW", names: ["priority", "moscow priority"], read: read.opts(["Must", "Should", "Could", "Won't"], { wont: "Won't" }), rule: "Use Must, Should, Could or Won't." },
+];
+const BLANK_ITEM = () => ({ id: uid(), name: "", reach: "", impact: "", conf: "", effort: "", ease: "", value: "", fit: "", urgency: "", risk: "", enable: "", moscow: "" });
+
 function App() {
   const [s, setS] = useSlice(PKEY, SAMPLE, validP);
   const [open, setOpen] = useState(null);
@@ -100,7 +117,13 @@ function App() {
   const setItem = (id, patch) => setS((p) => ({ ...p, items: p.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   const msum = s.methods.rice + s.methods.ice + s.methods.matrix || 1;
 
-  const add = () => { const id = uid(); setS((p) => ({ ...p, items: [...p.items, { id, name: "New initiative", reach: 100, impact: 1, conf: 0.8, effort: 2, ease: 6, value: 3, fit: 3, urgency: 3, risk: 3, enable: 3, moscow: "" }] })); setOpen(id); };
+  const lt = useListTools({ items: s.items, sample: SAMPLE().items, fields: PASTE_FIELDS, noun: { one: "initiative", many: "initiatives" },
+    make: (row) => ({ ...BLANK_ITEM(), ...row }),
+    apply: (items, { cleared }) => setS((p) => ({ ...p, items, scenario: cleared && p.scenario === SAMPLE().scenario ? "My list" : p.scenario })),
+    snapshot: () => s, restore: (old) => setS(old),
+    note: s.deriveEase ? "Ease is worked out from effort, so an Ease column is only used if you turn that off" : "" });
+
+  const add = () => { const id = uid(); setS((p) => ({ ...p, items: [...p.items, { id, name: "New initiative", reach: "", impact: "", conf: "", effort: "", ease: "", value: "", fit: "", urgency: "", risk: "", enable: "", moscow: "" }] })); setOpen(id); };
 
   return (
     <div className="tk">
@@ -108,11 +131,13 @@ function App() {
         <input className="tk-scenario" aria-label="Scenario name" value={s.scenario} onChange={(e) => set({ scenario: e.target.value })} />
         <div className="tk-actions">
           <button type="button" className="btn" onClick={add}>Add initiative</button>
+          {lt.buttons}
           <ExportMenu flash={flash} name="prioritization" report={() => report(s, ranked)} markdown={() => markdown(s, ranked)} csv={() => csv(ranked)}
             onReset={() => { if (confirm("Replace your list with the sample scenario?")) setS(SAMPLE()); }} />
         </div>
       </div>
       {toast}
+      {lt.panel}
 
       <div className="tk-grid">
         <section className="tk-col">
@@ -126,9 +151,9 @@ function App() {
                 <li key={it.id} className={"tk-item" + (isOpen ? " open" : "")}>
                   <button type="button" className="tk-item-head" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : it.id)}>
                     <span className="tk-idx" aria-hidden="true">{idx + 1}</span>
-                    <span className="tk-name">{it.name}<small>{fmt(it.reach)} reach · {fmt(it.effort, 1)} wk · ranked #{r.rank}</small></span>
+                    <span className="tk-name">{it.name}<small>{r.evidence === "None" ? "Not scored yet" : `${fmt(it.reach)} reach · ${fmt(it.effort, 1)} wk · ${rankLabel(r) === "Not ranked" ? "not ranked" : `ranked #${r.rank}`}`}</small></span>
                     <span className={"tk-tag m-" + (it.moscow || r.autoMoscow).replace("'", "").toLowerCase()}>{it.moscow || r.autoMoscow}</span>
-                    <span className="tk-badge" aria-label={`Score ${fmt(r.total)} of 100`}><b>{fmt(r.total)}</b><i><motion.em animate={{ width: Math.min(100, r.total) + "%" }} transition={spring} /></i></span>
+                    <span className="tk-badge" aria-label={r.evidence === "None" ? "Not scored yet" : `Score ${fmt(r.total)} of 100`}><b>{r.evidence === "None" ? "–" : fmt(r.total)}</b><i><motion.em animate={{ width: Math.min(100, r.total) + "%" }} transition={spring} /></i></span>
                   </button>
                   <AnimatePresence initial={false}>
                     {isOpen && (
@@ -142,13 +167,13 @@ function App() {
                         {CRITERIA.map((c) => (
                           <div className="tk-field" key={c.k}><span>{c.label}</span><Dots label={c.label} value={it[c.k]} onChange={(v) => setItem(it.id, { [c.k]: v })} /><small>{c.hint}</small></div>
                         ))}
-                        <div className="tk-field"><span>{ENABLE.label}</span><Dots label={ENABLE.label} value={enableOf(it)} onChange={(v) => setItem(it.id, { enable: v })} /><small>{ENABLE.hint}. Only the WSJF check uses it</small></div>
+                        <div className="tk-field"><span>{ENABLE.label}</span><Dots label={ENABLE.label} value={it.enable === "" ? 0 : enableOf(it)} onChange={(v) => setItem(it.id, { enable: v })} /><small>{ENABLE.hint}. Only the WSJF check uses it</small></div>
                         <label className="tk-field"><span>MoSCoW</span>
                           <select className="tk-sel" value={it.moscow} onChange={(e) => setItem(it.id, { moscow: e.target.value })}>
                             <option value="">Auto ({r.autoMoscow})</option>{["Must", "Should", "Could", "Won't"].map((m) => <option key={m}>{m}</option>)}
                           </select></label>
                         <div className="tk-calc">
-                          <span>RICE <b>{fmt(r.rice)}</b></span><span>ICE <b>{fmt(r.ice)}</b></span><span>Matrix <b>{fmt(r.matrix)}</b></span><span>WSJF <b>{fmt(r.wsjf, 2)}</b></span><span>Ease <b>{r.ease}</b>{s.deriveEase ? " (from effort)" : ""}</span>
+                          <span>RICE <b>{fmt(r.rice)}</b></span><span>ICE <b>{fmt(r.ice)}</b></span><span>Matrix <b>{fmt(r.matrix)}</b></span><span>WSJF <b>{fmt(r.wsjf, 2)}</b></span><span>Ease <b>{fmt(r.ease, 1)}</b>{s.deriveEase ? " (from effort)" : ""}</span>
                         </div>
                         <button type="button" className="tk-remove" onClick={() => { setS((p) => ({ ...p, items: p.items.filter((i) => i.id !== it.id) })); setOpen(null); }}>Remove this initiative</button>
                       </motion.div>
@@ -158,6 +183,7 @@ function App() {
               );
             })}
           </ol>
+          {!s.items.length && <p className="pl-empty">Your list is empty. Add an initiative, or paste your list from a spreadsheet.</p>}
         </section>
 
         <section className="tk-col">
@@ -210,7 +236,7 @@ function App() {
                     <motion.span className="m-ice" initial={{ width: 0 }} animate={{ width: `${r.parts.ice}%` }} transition={spring} />
                     <motion.span className="m-matrix" initial={{ width: 0 }} animate={{ width: `${r.parts.matrix}%` }} transition={spring} />
                   </span>
-                  <b className="tk-total">{fmt(r.total)}</b>
+                  <b className="tk-total">{r.evidence === "None" ? "–" : fmt(r.total)}</b>
                 </motion.li>
               ))}
             </ol>

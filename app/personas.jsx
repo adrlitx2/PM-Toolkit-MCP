@@ -8,13 +8,14 @@ import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js"
 import { PKEY, validP, SAMPLE, analyze, lines, PROFILE, profile, fillProfile, rolePhrase } from "./lib/persona-model.js";
 import { article as aOrAn } from "./lib/story-model.js";
 import { PSKEY, validPS, SAMPLE as PSAMPLE } from "./lib/problem-model.js";
+import { desc } from "./lib/checks.js";
 export { SAMPLE, analyze };
 
 const SHARE = ["", "A sliver of users", "Some users", "A good share", "A big share", "Most users"];
 const VALUE = ["", "Low value", "Below average", "Average", "High value", "Highest value"];
 const REACH = ["", "Very hard to reach", "Hard to reach", "Reachable", "Easy to reach", "Already talking to us"];
 const EV = ["", "A guess", "One or two chats", "Several interviews", "Interviews and data", "Measured and repeated"];
-const ZONE_COLOR = { "Design for": "#0c7a6d", "Serve well": "#2456c9", "Keep happy": "#b8460b", "Not now": "#5b6168" };
+const ZONE_COLOR = { "Design for": "#0c7a6d", "Serve well": "#2456c9", "Keep happy": "#b8460b", "Not now": "#5b6168", "Needs data": "#8a8f96" };
 const cap = (s) => s.replace(/^./, (c) => c.toUpperCase());
 const initials = (s) => String(s || "?").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 const article = (s) => (aOrAn(s) === "an" ? "An" : "A");
@@ -34,6 +35,7 @@ function Plot({ rows, pick }) {
       <text className="al" x={S / 2} y={S - 10} textAnchor="middle">Share of users →</text>
       <text className="al" x="14" y={S / 2} textAnchor="middle" transform={`rotate(-90 14 ${S / 2})`}>Value →</text>
       {rows.map((r, i) => {
+        if (r.share === "" || r.value === "") return null;
         const key = (+r.share || 1) + "-" + (+r.value || 1), k = (seen[key] = (seen[key] || 0) + 1) - 1;
         return (
           <motion.g key={r.id} initial={false} animate={{ x: x(+r.share || 1) + k * 18, y: y(+r.value || 1) }} transition={spring}>
@@ -60,13 +62,13 @@ function csv(rows) {
   return [["name", "role", ...PROFILE.map(([k]) => k), "quote", "goals", "pains", "context", "share", "value", "reach", "evidence", "priority", "checks_passed", "zone"],
     ...rows.map((r) => [q(r.name), q(r.role), ...PROFILE.map(([k]) => q(r[k])), q(r.quote), q(lines(r.goals).join("; ")), q(lines(r.pains).join("; ")), q(r.context), r.share, r.value, r.reach, r.ev, fmt(r.priority, 1), r.passed, r.zone])].map((x) => x.join(",")).join("\n");
 }
-export function report(k, rows = k.items.map(analyze).sort((a, b) => b.priority - a.priority)) {
+export function report(k, rows = k.items.map(analyze).sort(desc("priority"))) {
   const top = rows[0], ok = rows.filter((r) => r.grounded);
   const ul = (s) => `<ul>${lines(s).map((x) => `<li>${esc(cap(x))}</li>`).join("")}</ul>`;
   const body = stats([["Personas", String(rows.length)], ["Grounded in research", `${ok.length} of ${rows.length}`, ok.length === rows.length ? "good" : "warn"], ["Design for", String(rows.filter((r) => r.zone === "Design for").length), "good"]]) +
     (top ? `<h2>Primary persona</h2><div class="callout"><p><b>${esc(top.name)}</b>, ${esc(top.role)}</p>${profile(top).length ? `<p><small>${profile(top).map(([l, v]) => `${l}: ${esc(v)}`).join(" · ")}</small></p>` : ""}${top.quote ? `<p><i>"${esc(top.quote)}"</i></p>` : ""}<p><b>Goals</b></p>${ul(top.goals)}<p><b>Pains</b></p>${ul(top.pains)}${top.context ? `<p><small>${esc(top.context)}</small></p>` : ""}</div>` : "") +
     `<h2>Who to design for</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${r.name || "Unnamed"}`, sub: `${r.role} · ${r.zone}`, value: r.priority, parts: [{ v: r.priority, c: ZONE_COLOR[r.zone] }] })), { max: 100, label: "Priority out of 100" }) +
-    legend(Object.entries(ZONE_COLOR).map(([z, c]) => [c, z])) +
+    legend(Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => [c, z])) +
     `<p><small>Priority weighs share of users (35%), value (35%), how easy they are to reach (15%) and how much research backs the persona (15%).</small></p>` +
     `<h2>Research checks</h2>` + table(["#", "Persona", ...rows[0]?.checks.map((c) => c[0]) || []], rows.map((r, i) => [String(i + 1), esc(r.name || "Unnamed"), ...r.checks.map(([, y]) => y ? `<span style="color:${C.good}">Yes</span>` : `<span style="color:${C.warn}">Not yet</span>`)]));
   return reportHTML({ title: k.title, kicker: "Personas", body,
@@ -98,11 +100,11 @@ function App() {
   useEffect(() => { const n = fillProfile(k); if (n !== k) setK(n); }, []);
   const [open, setOpen] = useState(null);
   const [flash, toast] = useToast();
-  const rows = useMemo(() => k.items.map(analyze).sort((a, b) => b.priority - a.priority), [k]);
+  const rows = useMemo(() => k.items.map(analyze).sort(desc("priority")), [k]);
   const deltas = useRankDeltas(rows);
   const cur = rows.find((r) => r.id === open) || rows[0];
   const up = (id, patch) => setK((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
-  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, name: "", role: "", age: "", gender: "", occupation: "", location: "", devices: "", quote: "", goals: "", pains: "", context: "", share: 3, value: 3, reach: 3, ev: 2 }] })); setOpen(id); };
+  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, name: "", role: "", age: "", gender: "", occupation: "", location: "", devices: "", quote: "", goals: "", pains: "", context: "", share: "", value: "", reach: "", ev: "" }] })); setOpen(id); };
   const send = (p) => {
     const goals = lines(p.goals), pains = lines(p.pains);
     let added = 0;
@@ -112,7 +114,7 @@ function App() {
         const key = `${p.id}:${i}`, at = items.findIndex((x) => x.paKey === key);
         const node = { who: who(p), need: g, why: pains[i] || pains[0] || "", size: +p.share || 3, ev: +p.ev || 2 };
         if (at >= 0) items[at] = { ...items[at], ...node };
-        else { items.push({ id: uid(), paKey: key, metric: "", idea: "", sev: 3, fit: 3, ...node }); added++; }
+        else { items.push({ id: uid(), paKey: key, metric: "", idea: "", sev: "", fit: "", ...node }); added++; }
       });
       return { ...s, items };
     }, validPS);
@@ -135,7 +137,7 @@ function App() {
         <div className="panel sc-chart">
           <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">Who to design <span className="tip-wrap">for<Tip term="share and value">Across: how many of your users are like this. Up: how much they're worth to the business. Design first for the persona that is both common and valuable.</Tip></span></span></h2>
           <Plot rows={rows} pick={cur?.id} />
-          <ul className="ps-key">{Object.entries(ZONE_COLOR).map(([z, c]) => <li key={z}><i style={{ background: c }} />{z}</li>)}</ul>
+          <ul className="ps-key">{Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => <li key={z}><i style={{ background: c }} />{z}</li>)}</ul>
         </div>
         <div className="panel sc-side ps-side">
           <h2 className="tk-h"><span className="tk-step">2</span><span className="tk-ht">The <span className="tip-wrap">persona<Tip term="grounded">A persona is only useful if it comes from research. The checks flag personas built on guesses, like ones with no real quote.</Tip></span></span></h2>
@@ -163,7 +165,7 @@ function App() {
               <button type="button" className="kano-head sc-head ps" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="tk-idx">{n + 1}<Moved d={deltas[r.id]} t={deltas._t} /></span>
                 <span className="kano-name">{r.name || "New persona"}<small>{r.role || "What's their role?"} · {r.passed} of {r.checks.length} checks</small></span>
-                <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: ZONE_COLOR[r.zone] }} animate={{ width: r.priority + "%" }} transition={spring} /></span>
+                <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: ZONE_COLOR[r.zone] }} animate={{ width: (+r.priority || 0) + "%" }} transition={spring} /></span>
                 <span className="kano-bw"><small>Priority</small><b>{fmt(r.priority)}</b></span>
                 <span className="kano-cat" style={{ "--c": ZONE_COLOR[r.zone] }}>{r.zone}</span>
               </button>
@@ -180,10 +182,10 @@ function App() {
                   <Field label="Goals" hint="One per line, as what they want to do"><Text area rows={3} label="Goals" value={r.goals} onChange={(v) => up(r.id, { goals: v })} /></Field>
                   <Field label="Pains" hint="One per line, as what gets in the way"><Text area rows={3} label="Pains" value={r.pains} onChange={(v) => up(r.id, { pains: v })} /></Field>
                   <Field wide label="Context" hint="When, where and how they use the product"><Text area rows={2} label="Context" value={r.context} onChange={(v) => up(r.id, { context: v })} /></Field>
-                  <Field label="Share of users" hint={SHARE[+r.share || 1]}><Dots label="Share of users" value={+r.share || 1} onChange={(v) => up(r.id, { share: v })} /></Field>
-                  <Field label="Value to the business" hint={VALUE[+r.value || 1]}><Dots label="Value to the business" value={+r.value || 1} onChange={(v) => up(r.id, { value: v })} /></Field>
-                  <Field label="How easy to reach" hint={REACH[+r.reach || 1]}><Dots label="How easy to reach" value={+r.reach || 1} onChange={(v) => up(r.id, { reach: v })} /></Field>
-                  <Field label="Research behind it" hint={EV[+r.ev || 1]}><Dots label="Research behind it" value={+r.ev || 1} onChange={(v) => up(r.id, { ev: v })} /></Field>
+                  <Field label="Share of users" hint={r.share === "" ? "Not rated yet" : SHARE[+r.share || 1]}><Dots label="Share of users" value={r.share === "" ? 0 : +r.share || 1} onChange={(v) => up(r.id, { share: v })} /></Field>
+                  <Field label="Value to the business" hint={r.value === "" ? "Not rated yet" : VALUE[+r.value || 1]}><Dots label="Value to the business" value={r.value === "" ? 0 : +r.value || 1} onChange={(v) => up(r.id, { value: v })} /></Field>
+                  <Field label="How easy to reach" hint={r.reach === "" ? "Not rated yet" : REACH[+r.reach || 1]}><Dots label="How easy to reach" value={r.reach === "" ? 0 : +r.reach || 1} onChange={(v) => up(r.id, { reach: v })} /></Field>
+                  <Field label="Research behind it" hint={r.ev === "" ? "Not rated yet" : EV[+r.ev || 1]}><Dots label="Research behind it" value={r.ev === "" ? 0 : +r.ev || 1} onChange={(v) => up(r.id, { ev: v })} /></Field>
                   <button type="button" className="tk-remove" onClick={() => { setK((s) => ({ ...s, items: s.items.filter((x) => x.id !== r.id) })); setOpen(null); }}>Remove this persona</button>
                 </motion.div>)}
               </AnimatePresence>

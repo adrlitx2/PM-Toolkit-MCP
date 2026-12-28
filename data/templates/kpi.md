@@ -47,7 +47,7 @@ Feature usage adds up each feature's uses over the latest period and the one bef
 
 *Sample: sales and dispatch health (made-up numbers).* This example is made up, to show the method. Replace it with your own.
 
-Overall health is 74 out of 100. 1 metric is off track: Median time to first reply.
+Overall health is 73 out of 100. 1 metric is off track: Median time to first reply.
 
 - Off track: 1
 - At risk: 1
@@ -95,7 +95,7 @@ On track
 
 ### Feature usage
 
-(Last 7 days to 2026-12-23: 2,759 uses, +4% on the 7 days before. Share is each feature's part of all uses.)
+(Last 7 days to 2026-12-28: 2,759 uses, +4% on the 7 days before. Share is each feature's part of all uses.)
 
 Instant quote
 

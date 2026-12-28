@@ -17,7 +17,7 @@ export function briefText(b, a = analyze(b)) {
   return [`# ${b.title}`, "", `**Decision needed:** ${b.question}`, b.decideBy ? `**Decide by:** ${nice(b.decideBy)}` : "", b.audience ? `**In the room:** ${b.audience}` : "", "",
     rec ? `**Recommendation:** ${rec.name}. ${b.why}` : "", "", "## Context", "", b.context, "",
     ...(b.facts.length ? ["## Key facts", "", ...b.facts.map((f) => `- ${f.label}: ${f.value}`), ""] : []),
-    "## Options", "", ...a.options.flatMap((o, i) => [`${i + 1}. **${o.name}**${o.isRec ? " (recommended)" : ""}: ${o.summary}`, `   - For: ${o.pros || "-"}`, `   - Against: ${o.cons || "-"}`, `   - Impact ${o.impact} of 5, effort ${o.effort} of 5, ${String(o.risk).toLowerCase()} risk`]), "",
+    "## Options", "", ...a.options.flatMap((o, i) => [`${i + 1}. **${o.name}**${o.isRec ? " (recommended)" : ""}: ${o.summary}`, `   - For: ${o.pros || "-"}`, `   - Against: ${o.cons || "-"}`, (o.score === "" ? "   - Not rated yet" : `   - Impact ${o.impact} of 5, effort ${o.effort} of 5, ${String(o.risk).toLowerCase()} risk`)]), "",
     ...(b.risks.length ? ["## Risks and plans", "", ...b.risks.map((r) => `- ${r.text}. Plan: ${r.plan || "not set"}`), ""] : []),
     "## What we need from the room", "", ...b.needs.map((n) => `- ${n.text}`), "", ...(b.out ? [`**Not in this review:** ${b.out}`, ""] : [])].filter((x, i, arr) => !(x === "" && arr[i - 1] === "")).join("\n").trim();
 }
@@ -30,8 +30,8 @@ export function report(b, a = analyze(b)) {
   const body = stats([["Decide by", nice(b.decideBy) || "Not set", b.decideBy ? undefined : "warn"], ["Options", String(a.options.length)], ["Recommendation", a.rec?.name || "None yet", a.rec ? "good" : "warn"], ["Brief checks", `${a.passed} of ${a.checks.length}`, a.passed === a.checks.length ? "good" : "warn"]]) +
     `<div class="callout"><p><b>${esc(b.question)}</b></p>${a.rec ? `<p>We recommend <b>${esc(a.rec.name)}</b>. ${esc(b.why)}</p>` : ""}</div>` +
     `<h2>Context</h2><p>${esc(b.context)}</p>` + (b.facts.length ? table(["Fact", "Value"], b.facts.map((f) => [esc(f.label), `<b>${esc(f.value)}</b>`])) : "") +
-    `<h2>Options</h2>` + table(["Option", "For", "Against", "Risk"], a.options.map((o) => [`<b>${esc(o.name)}</b>${o.isRec ? ` <span style="color:${C.good}">· recommended</span>` : ""}<br><small>${esc(o.summary)}</small>`, esc(o.pros), esc(o.cons), `<span style="color:${RHEX[o.risk]}">${esc(o.risk)}</span>`])) +
-    bars(a.options.map((o) => ({ label: o.name, sub: `Impact ${o.impact} · effort ${o.effort} · ${String(o.risk).toLowerCase()} risk`, value: o.score, color: o.isRec ? C.a : C.a3 })), { max: 100, label: "Option read from impact, effort and risk" }) +
+    `<h2>Options</h2>` + table(["Option", "For", "Against", "Risk"], a.options.map((o) => [`<b>${esc(o.name)}</b>${o.isRec ? ` <span style="color:${C.good}">· recommended</span>` : ""}<br><small>${esc(o.summary)}</small>`, esc(o.pros), esc(o.cons), `<span style="color:${RHEX[o.risk] || C.mute}">${esc(o.risk)}</span>`])) +
+    bars(a.options.map((o) => ({ label: o.name, sub: o.score === "" ? "Not rated yet" : `Impact ${o.impact} · effort ${o.effort} · ${String(o.risk).toLowerCase()} risk`, value: o.score, color: o.isRec ? C.a : C.a3 })), { max: 100, label: "Option read from impact, effort and risk" }) +
     legend([[C.a, "Recommended"], [C.a3, "Other options"]]) + `<p><small>A rough read from the brief's own ratings: impact counts half, ease a quarter and low risk a quarter. The recommendation rests on the reasoning above, not this number.</small></p>` +
     (b.risks.length ? `<h2>Risks and plans</h2>` + table(["Risk", "Plan"], b.risks.map((r) => [esc(r.text), esc(r.plan || "Not set")])) : "") +
     `<h2>What we need from the room</h2><ul>${b.needs.map((n) => `<li><b>${esc(n.text)}</b></li>`).join("")}</ul>` + (b.out ? `<p><small><b>Not in this review:</b> ${esc(b.out)}</small></p>` : "");
@@ -117,15 +117,15 @@ function App() {
                 <Field label="Against"><Text area rows={2} label="Against" value={o.cons} onChange={(v) => upO(o.id, { cons: v })} /></Field>
               </div>
               <div className="rv-rate">
-                <div className="tk-field"><span>Impact</span><Dots label={`Impact of ${o.name}`} value={+o.impact || 1} onChange={(v) => upO(o.id, { impact: v })} /></div>
-                <div className="tk-field"><span>Effort</span><Dots label={`Effort of ${o.name}`} value={+o.effort || 1} onChange={(v) => upO(o.id, { effort: v })} /></div>
+                <div className="tk-field"><span>Impact</span><Dots label={`Impact of ${o.name}`} value={o.impact === "" ? 0 : +o.impact || 1} onChange={(v) => upO(o.id, { impact: v })} /></div>
+                <div className="tk-field"><span>Effort</span><Dots label={`Effort of ${o.name}`} value={o.effort === "" ? 0 : +o.effort || 1} onChange={(v) => upO(o.id, { effort: v })} /></div>
                 <Field label="Risk"><Sel label={`Risk of ${o.name}`} value={o.risk} opts={RISK} onChange={(v) => upO(o.id, { risk: v })} /></Field>
-                <div className="tk-calc"><span>Read <b>{o.score}</b> of 100</span></div>
+                <div className="tk-calc"><span>{o.score === "" ? "Rate it to see its read" : <>Read <b>{o.score}</b> of 100</>}</span></div>
               </div>
               <button type="button" className="tk-remove" onClick={() => setB((x) => ({ ...x, options: x.options.filter((y) => y.id !== o.id), rec: x.rec === o.id ? "" : x.rec }))}>Remove this option</button>
             </li>))}
         </ul>
-        <div className="dl-adds"><button type="button" className="btn ghost dl-btn" onClick={() => setB((x) => ({ ...x, options: [...x.options, { id: uid(), name: "New option", summary: "", pros: "", cons: "", impact: 3, effort: 3, risk: "Medium" }] }))}>Add an option</button></div>
+        <div className="dl-adds"><button type="button" className="btn ghost dl-btn" onClick={() => setB((x) => ({ ...x, options: [...x.options, { id: uid(), name: "New option", summary: "", pros: "", cons: "", impact: "", effort: "", risk: "" }] }))}>Add an option</button></div>
         <Field wide label="Why this one" hint="One or two sentences the room can push back on"><Text area rows={2} label="Why this one" value={b.why} onChange={set("why")} /></Field>
       </div>
 

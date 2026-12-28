@@ -1,5 +1,6 @@
 // Problem statements: who, what they need, why, and how we'd know. Scored for strength (how painful
 // and how proven) and checked for quality before anyone proposes a solution.
+import { missingOf } from "./checks.js";
 export const PSKEY = "problems";
 export const validPS = (v) => Array.isArray(v?.items);
 export const SAMPLE = () => ({
@@ -27,10 +28,13 @@ export function checks(p) {
 const n = (v) => (Math.max(1, Math.min(5, +v || 1)) - 1) / 4;
 export function analyze(p) {
   const c = checks(p), passed = c.filter((x) => x[1]).length;
+  // Blank ratings are missing, not a guess: the problem waits as "Needs data" with no strength.
+  const missing = missingOf(p, [["size", "how many it affects"], ["sev", "how bad it is"], ["ev", "evidence"], ["fit", "fit"]]);
+  if (missing.length) return { ...p, checks: c, passed, ready: false, strength: "", pain: "", zone: "Needs data", missing };
   const strength = (n(p.size) * 0.3 + n(p.sev) * 0.3 + n(p.ev) * 0.25 + n(p.fit) * 0.15) * 100;
   const pain = (n(p.size) + n(p.sev)) / 2;
   const zone = pain >= 0.5 ? (n(p.ev) >= 0.5 ? "Solve now" : "Research first") : (n(p.ev) >= 0.5 ? "Keep an eye on" : "Park it");
-  return { ...p, checks: c, passed, ready: passed === c.length, strength, pain, zone };
+  return { ...p, checks: c, passed, ready: passed === c.length, strength, pain, zone, missing };
 }
 const lc = (s) => String(s || "").trim().replace(/^./, (c) => c.toLowerCase());
 const end = (s) => String(s || "").trim().replace(/[.!?]+$/, "");

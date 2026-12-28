@@ -23,7 +23,7 @@ function ToBacklog({ a, flash }) {
     let n = 0;
     updateOther(BKEY, BSAMPLE, (v) => {
       const have = new Set(v.items.map((i) => i.driftId).filter(Boolean));
-      const add = a.rows.filter((r) => r.ready && r.verdict !== "Healthy" && !have.has(r.id)).map((r) => (n++, { id: uid(), driftId: r.id, type: r.verdict === "Critical" ? "Bug" : "Improvement", title: `${r.verdict === "Critical" ? "Roll back" : "Look into"} drift on ${r.name}: ${(r.flags[0] || "").replace(/\.$/, "").toLowerCase()}`, pts: 3, pri: r.verdict === "Critical" ? "Must" : "Should", value: r.verdict === "Critical" ? 5 : 3, ready: false }));
+      const add = a.rows.filter((r) => r.ready && r.verdict !== "Healthy" && !have.has(r.id)).map((r) => (n++, { id: uid(), driftId: r.id, type: r.verdict === "Critical" ? "Bug" : "Improvement", title: `${r.verdict === "Critical" ? "Roll back" : "Look into"} drift on ${r.name}: ${(r.flags[0] || "").replace(/\.$/, "").toLowerCase()}`, pts: "", pri: r.verdict === "Critical" ? "Must" : "Should", value: "", ready: false }));
       return { ...v, items: [...add, ...v.items] };
     }, validB);
     flash(n ? `Added ${n} to the top of the backlog` : "Nothing new to send: healthy features stay off the backlog");

@@ -71,7 +71,7 @@ function App() {
   const upAc = (id, aid, patch) => setK((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ac: (it.ac || []).map((a) => (a.id === aid ? { ...a, ...patch } : a)) } : it)) }));
   const addAc = (id) => setK((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ac: [...(it.ac || []), { id: uid(), given: "", when: "", then: "" }] } : it)) }));
   const rmAc = (id, aid) => setK((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ac: (it.ac || []).filter((a) => a.id !== aid) } : it)) }));
-  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, as: "", want: "", so: "", pts: 3, pri: "Should", dep: "", ac: [{ id: uid(), given: "", when: "", then: "" }] }] })); setOpen(id); };
+  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, as: "", want: "", so: "", pts: "", pri: "Should", dep: "", ac: [{ id: uid(), given: "", when: "", then: "" }] }] })); setOpen(id); };
   const pull = () => {
     const prd = readSlice("prd"), docs = prd && typeof prd.docs === "object" ? prd.docs : PRDSAMPLE().docs;
     const all = Object.entries(docs).flatMap(([did, d]) => (Array.isArray(d?.stories) ? d.stories : []).filter((s) => s && (s.want || s.as)).map((s) => ({ ...s, key: `${did}:${s.id}` })));
@@ -80,7 +80,7 @@ function App() {
     const add = all.filter((s) => !have.has(s.key)).map((s) => {
       const L = String(s.ac || "").split(/\n+/).map((x) => x.trim());
       const g = L.find((x) => /^given\b/i.test(x)), w = L.find((x) => /^when\b/i.test(x)), t = L.find((x) => /^then\b/i.test(x));
-      return { id: uid(), prdId: s.key, as: s.as || "", want: s.want || "", so: s.so || "", pri: PRI.includes(s.pri) ? s.pri : "Should", pts: 0, dep: "",
+      return { id: uid(), prdId: s.key, as: s.as || "", want: s.want || "", so: s.so || "", pri: PRI.includes(s.pri) ? s.pri : "Should", pts: "", dep: "",
         ac: g || w || t ? [{ id: uid(), given: (g || "").replace(/^given\s*/i, ""), when: (w || "").replace(/^when\s*/i, ""), then: (t || "").replace(/^then\s*/i, "") }] : [] };
     });
     setK((s) => ({ ...s, items: [...s.items, ...add] }));

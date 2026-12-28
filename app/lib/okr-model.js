@@ -1,7 +1,7 @@
 // OKR data and math. Key results use the KPI dashboard's pace math, so a key result reads the
 // same here and on the dashboard once it's sent there.
 import { status } from "./kpi-model.js";
-import { noneYet } from "./checks.js";
+import { noneYet, unset } from "./checks.js";
 export const OKEY = "okr";
 export const validO = (v) => Array.isArray(v?.objectives);
 
@@ -34,13 +34,15 @@ export const isTask = (kr) => TASK.test(String(kr.name || "").trim());
 
 export function krStat(kr, o) {
   const s = status({ ...kr, start: o.start, due: o.end });
-  return { ...s, score: Math.max(0, Math.min(1, s.progress)) };
+  return { ...s, score: s.missing.length ? "" : Math.max(0, Math.min(1, s.progress)) };
 }
 export function analyze(o, nowItems = []) {
   const objs = o.objectives.map((ob) => {
     const krs = ob.krs.map((kr) => ({ ...kr, s: krStat(kr, o), task: isTask(kr) }));
-    const score = krs.length ? krs.reduce((a, k) => a + k.s.score, 0) / krs.length : 0;
-    const conf = krs.length ? krs.reduce((a, k) => a + (+k.conf || 0), 0) / krs.length : 0;
+    // A key result with blank numbers or a blank confidence isn't counted as 0: it's left out until filled in.
+    const scored = krs.filter((k) => k.s.score !== ""), confd = krs.filter((k) => !unset(k.conf));
+    const score = scored.length ? scored.reduce((a, k) => a + k.s.score, 0) / scored.length : 0;
+    const conf = confd.length ? confd.reduce((a, k) => a + (+k.conf || 0), 0) / confd.length : 0;
     return { ...ob, krs, score, conf };
   });
   const all = objs.flatMap((x) => x.krs);
@@ -56,6 +58,7 @@ export function analyze(o, nowItems = []) {
     ["Two to five key results each", objs.length > 0 && !badCount.length, badCount.length ? `${badCount.map((x) => `“${x.text || "Untitled"}” has ${x.krs.length}`).join(", ")}` : "Each objective has enough to measure it, and no more"],
     ["Key results measure outcomes", !tasks.length, tasks.length ? `${tasks.map((k) => `“${k.name}”`).join(", ")} ${tasks.length > 1 ? "read" : "reads"} like a task. Measure the change it should cause instead` : "Every key result is a number that moves"],
     ["Every Now item serves a goal", !orphan.length, orphan.length ? `${orphan.map((n) => n.name).join(", ")} ${orphan.length > 1 ? "aren't" : "isn't"} linked to an objective` : nowItems.length ? `All ${nowItems.length} roadmap Now items are linked` : "Nothing is in the roadmap's Now column"],
+    ["Every key result has its numbers and a confidence", !all.some((k) => k.s.missing.length || unset(k.conf)), all.some((k) => k.s.missing.length || unset(k.conf)) ? all.filter((k) => k.s.missing.length || unset(k.conf)).map((k) => `Add the ${[...k.s.missing, ...(unset(k.conf) ? ["confidence"] : [])].join(", ")} for “${k.name || "Untitled"}”`).join("; ") : "Each key result has a baseline, target, current value and confidence"],
     ["Every key result has an owner", all.every((k) => String(k.owner || "").trim()), all.some((k) => !String(k.owner || "").trim()) ? `Name an owner for ${all.filter((k) => !String(k.owner || "").trim()).map((k) => `“${k.name || "Untitled"}”`).join(", ")}` : "Someone owns each key result"],
   ]);
   return { objs, all, score, elapsed, checks, orphan };

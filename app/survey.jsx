@@ -67,7 +67,7 @@ function App() {
         const v = { who: s.audience || "People who answered the survey", today: quote ? `they told us: "${quote.replace(/"/g, "'").slice(0, 160)}"` : "", source: `Feedback survey, ${t.n} comment${t.n === 1 ? "" : "s"} on ${t.name.toLowerCase()} (${t.neg} negative)`, ev: t.n >= 5 ? 4 : t.n >= 2 ? 3 : 2 };
         const i = p.items.findIndex((x) => x.svKey === key);
         if (i >= 0) p.items[i] = { ...p.items[i], ...v };
-        else { p.items.push({ id: uid(), svKey: key, need: "", when: "", why: "", status: "Researching", metric: "", idea: "", size: 3, sev: t.neg >= 2 ? 4 : 3, fit: 3, ...v }); added++; }
+        else { p.items.push({ id: uid(), svKey: key, need: "", when: "", why: "", status: "Researching", metric: "", idea: "", size: "", sev: t.neg >= 2 ? 4 : 3, fit: "", ...v }); added++; }
       }
       return p;
     }, validPS);

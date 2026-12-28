@@ -14,7 +14,7 @@ export { SAMPLE };
 
 const TONE = { good: "var(--accent)", warn: "var(--orange)", mute: "var(--muted)" };
 const pct = (v, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${fmt(Math.abs(v * 100), d)}%`;
-const days = (d) => (Number.isFinite(d) ? `${fmt(d)} day${d === 1 ? "" : "s"}` : "never at this traffic");
+const days = (d) => (d === "" ? "not planned yet, numbers missing" : Number.isFinite(d) ? `${fmt(d)} day${d === 1 ? "" : "s"}` : "never at this traffic");
 const metricName = (x, kpi) => kpi.metrics.find((m) => m.id === x.metricId)?.name || x.metric || "No metric yet";
 const hyp = (x) => `We believe ${x.change || "…"} for ${x.who || "…"} will make them ${x.result || "…"}.`;
 
@@ -65,15 +65,15 @@ function App() {
   // result as the reason. A person still makes the call in the decision log.
   const toDecision = (i) => {
     if (!i.r) return;
-    const win = i.v.key === "win", lose = i.v.key === "lose";
+    const win = i.v.key === "win", lose = i.v.key === "lose", flat = i.v.key === "flat";
     const why = `${i.v.label}: ${(i.r.lift * 100).toFixed(1)}% lift (${(i.r.lo * 100).toFixed(1)}% to ${(i.r.hi * 100).toFixed(1)}%) on ${fmt(Math.min(+i.nA || 0, +i.nB || 0))} visitors per arm.`;
     let fresh = false;
     updateOther(DKEY, DSAMPLE, (d) => {
       const at = d.items.findIndex((x) => x.expId === i.id);
       const next = { expId: i.id, name: `Ship ${String(i.change || i.name).replace(/^./, (m) => m.toLowerCase())}, or keep things as they are`, date: new Date().toISOString().slice(0, 10), owner: "", status: "proposed", door: "two",
         initId: i.initId || "", metricId: i.metricId || "", revisit: "", context: `Experiment: ${i.name}. Expected ${i.who || "people"} to ${i.result || "change behavior"}.`,
-        criteria: [{ id: "c1", name: "Test result", w: 60 }, { id: "c2", name: "Cost to keep", w: 40 }],
-        options: [{ id: "o1", name: "Ship the change", s: { c1: win ? 5 : lose ? 1 : 3, c2: 3 } }, { id: "o2", name: "Keep things as they are", s: { c1: win ? 1 : lose ? 5 : 3, c2: 5 } }],
+        criteria: [{ id: "c1", name: "Test result", w: "" }, { id: "c2", name: "Cost to keep", w: "" }],
+        options: [{ id: "o1", name: "Ship the change", s: { c1: win ? 5 : lose ? 1 : flat ? 3 : "", c2: "" } }, { id: "o2", name: "Keep things as they are", s: { c1: win ? 1 : lose ? 5 : flat ? 3 : "", c2: "" } }],
         chosen: win ? "o1" : lose ? "o2" : "", why, outcome: "" };
       if (at >= 0) { const items = [...d.items]; items[at] = { ...items[at], ...next, id: items[at].id, status: items[at].status, owner: items[at].owner, outcome: items[at].outcome }; return { ...d, items }; }
       fresh = true; return { ...d, items: [{ id: uid(), ...next }, ...d.items] };
@@ -96,7 +96,7 @@ function App() {
     up(id, { metricId: v, ...(m && m.unit === "%" ? { baseline: +m.current || 0 } : {}) });
     if (m && m.unit === "%") flash(`Baseline set to ${m.name}'s current ${m.current}%`);
   };
-  const add = () => { const id = uid(); setS((v) => ({ ...v, items: [...v.items, { id, name: "New experiment", change: "", who: "", result: "", metricId: "", metric: "", baseline: 10, mde: 10, traffic: 500, conf: 95, power: 80, status: "planned", start: "", initId: "", nA: 0, cA: 0, nB: 0, cB: 0 }] })); setOpen(id); setCur(id); };
+  const add = () => { const id = uid(); setS((v) => ({ ...v, items: [...v.items, { id, name: "New experiment", change: "", who: "", result: "", metricId: "", metric: "", baseline: "", mde: "", traffic: "", conf: 95, power: 80, status: "planned", start: "", initId: "", nA: 0, cA: 0, nB: 0, cB: 0 }] })); setOpen(id); setCur(id); };
   const pass = a.checks.filter((c) => c[1]).length;
 
   return (
@@ -145,7 +145,7 @@ function App() {
               <span><small>Visitors per version</small><b>{Number.isFinite(x.p.n) ? <Count value={x.p.n} /> : "–"}</b></span>
               <span><small>Runs for</small><b>{Number.isFinite(x.p.weeks) ? <><Count value={x.p.weeks} /><i>{x.p.weeks === 1 ? " week" : " weeks"}</i></> : "–"}</b></span>
             </div>
-            <p className="tk-help ex-note">{Number.isFinite(x.p.days) ? `${fmt(x.p.days)} days of traffic, rounded up to whole weeks so weekdays and weekends both count.` : "Add daily visitors and a lift above zero to see how long it runs."}</p>
+            <p className="tk-help ex-note">{Number.isFinite(x.p.days) ? `${fmt(x.p.days)} days of traffic, rounded up to whole weeks so weekdays and weekends both count.` : "Add the baseline, daily visitors and a lift above zero to see how long it runs."}</p>
           </>}
           <div className="pa-top"><div><b>{pass} of {a.checks.length} checks pass</b></div></div>
           <Checks list={a.checks} />

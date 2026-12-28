@@ -1,6 +1,7 @@
 // Jobs to be done: what customers are trying to get done, written as job stories and placed on the
 // universal job map. Scored with opportunity math (importance plus the unmet part of it) and frequency.
 import { SOLUTION } from "./problem-model.js";
+import { missingOf } from "./checks.js";
 export const JKEY = "jobs";
 export const validJ = (v) => Array.isArray(v?.items);
 export const STEPS = [
@@ -40,10 +41,13 @@ export function checks(j) {
 const c5 = (v) => Math.max(1, Math.min(5, +v || 1));
 export function analyze(j) {
   const c = checks(j), passed = c.filter((x) => x[1]).length;
+  // Blank ratings are missing, not a 1: the job waits as "Needs data" with no score.
+  const missing = missingOf(j, [["imp", "importance"], ["sat", "satisfaction"], ["freq", "how often"]]);
+  if (missing.length) return { ...j, checks: c, passed, ready: false, gap: "", opp: "", score: "", zone: "Needs data", missing };
   const imp = c5(j.imp), sat = c5(j.sat), gap = Math.max(imp - sat, 0), opp = imp + gap;
   const score = (((opp - 1) / 8) * 0.85 + ((c5(j.freq) - 1) / 4) * 0.15) * 100;
   const zone = imp >= 4 && gap >= 2 ? "Underserved" : sat - imp >= 2 ? "Overserved" : imp >= 3 ? "Served" : "Low priority";
-  return { ...j, checks: c, passed, ready: passed === c.length, imp, sat, gap, opp, score, zone };
+  return { ...j, checks: c, passed, ready: passed === c.length, imp, sat, gap, opp, score, zone, missing };
 }
 const end = (s) => String(s || "").trim().replace(/[.!?]+$/, "");
 const lc = (s) => (/^I\b/.test(end(s)) ? end(s) : end(s).replace(/^./, (x) => x.toLowerCase()));

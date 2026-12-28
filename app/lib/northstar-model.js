@@ -1,6 +1,7 @@
 // North Star tree: one metric that shows customers getting value, the three to five input metrics
 // that drive it, and the work behind each input. Numbers come live from the KPI dashboard.
 import { status } from "./kpi-model.js";
+import { unset } from "./checks.js";
 export const NKEY = "northstar";
 export const validN = (v) => Array.isArray(v?.inputs);
 export const KINDS = ["Breadth", "Depth", "Frequency", "Efficiency"];
@@ -37,7 +38,9 @@ export function analyze(n, kpi, okr, now) {
     const m = metrics.find((x) => x.id === i.kpiId) || null;
     return { ...i, m, s: m ? status(m) : null, lv: (i.levers || []).map(lever).filter(Boolean) };
   });
-  const tracked = inputs.filter((i) => i.m);
+  // Health counts inputs with a weight and live numbers. A blank weight is missing, not 1.
+  const tracked = inputs.filter((i) => i.m && !i.s.missing.length && !unset(i.weight));
+  const unweighted = inputs.filter((i) => unset(i.weight));
   const w = tracked.reduce((a, i) => a + (+i.weight || 1), 0) || 1;
   const health = tracked.length ? tracked.reduce((a, i) => a + i.s.health * (+i.weight || 1), 0) / w : null;
   const untracked = inputs.filter((i) => !i.m), noWork = inputs.filter((i) => !i.lv.length);
@@ -45,6 +48,7 @@ export function analyze(n, kpi, okr, now) {
     ["One North Star about customer value", !!ns && !MONEY.test(ns.name), !ns ? "Pick the metric from your KPI dashboard" : MONEY.test(ns.name) ? `“${ns.name}” counts money. Pick a number that shows customers getting value, and revenue follows` : `“${ns.name}” counts customers getting what they came for`],
     ["Three to five inputs", inputs.length >= 3 && inputs.length <= 5, inputs.length < 3 ? `${inputs.length} input${inputs.length === 1 ? "" : "s"}. Name the things the team can move that push the North Star` : inputs.length > 5 ? `${inputs.length} inputs is more than a team can steer. Merge or drop some` : `${inputs.length} inputs the team can steer`],
     ["Every input is tracked", !untracked.length, untracked.length ? `${untracked.map((i) => `“${i.name || "Untitled"}”`).join(", ")} ${untracked.length > 1 ? "have" : "has"} no metric on the KPI dashboard` : "Each input has live numbers from the KPI dashboard"],
+    ["Every input has a weight", !unweighted.length, unweighted.length ? `Set how much ${unweighted.map((i) => `“${i.name || "Untitled"}”`).join(", ")} ${unweighted.length > 1 ? "count" : "counts"}, so the health score includes ${unweighted.length > 1 ? "them" : "it"}` : "Each input says how much it counts toward health"],
     ["Every input has work behind it", !noWork.length, noWork.length ? `${noWork.map((i) => `“${i.name || "Untitled"}”`).join(", ")} ${noWork.length > 1 ? "have" : "has"} no OKR or Now item moving ${noWork.length > 1 ? "them" : "it"}` : "Each input links to an OKR or a roadmap Now item"],
     ["Inputs cover more than one kind", inputs.length < 2 || new Set(inputs.map((i) => i.kind)).size > 1, inputs.length >= 2 && new Set(inputs.map((i) => i.kind)).size < 2 ? "Every input is the same kind. Mix breadth, depth, frequency and efficiency" : "The inputs pull on different levers"],
   ];

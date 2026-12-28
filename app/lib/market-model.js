@@ -36,17 +36,17 @@ export const ramp = (years) => Array.from({ length: Math.max(1, +years || 3) }, 
 export function analyze(s) {
   const base = s.items.map((it) => {
     // A blank count, price or share isn't zero: the segment is marked "Needs data" and sorted last.
-    const missing = [["customers", "customer count"], ["value", "value per customer a year"], ["serve", "share you can serve"], ["win", "share you plan to win"]].filter(([k]) => blank(it[k])).map(([, l]) => l);
+    const missing = [["customers", "customer count"], ["value", "value per customer a year"], ["serve", "share you can serve"], ["win", "share you plan to win"], ["growth", "growth rating"], ["access", "access rating"], ["fit", "fit rating"]].filter(([k]) => blank(it[k])).map(([, l]) => l);
     const customers = Math.max(0, +it.customers || 0), value = Math.max(0, +it.value || 0);
     const tam = customers * value, samN = customers * pct(it.serve), sam = samN * value, somN = samN * pct(it.win), som = somN * value;
-    return { ...it, customers, value, tam, samN, sam, somN, som, growth: n5(it.growth), access: n5(it.access), fit: n5(it.fit), missing, ...(missing.length ? { status: "Needs data" } : {}) };
+    return { ...it, customers, value, tam, samN, sam, somN, som, growth: blank(it.growth) ? "" : n5(it.growth), access: blank(it.access) ? "" : n5(it.access), fit: blank(it.fit) ? "" : n5(it.fit), missing, ...(missing.length ? { status: "Needs data" } : {}) };
   });
   const maxSom = Math.max(1, ...base.map((i) => i.som));
   const w = s.weights, wsum = CRIT.reduce((t, c) => t + (+w[c.k] || 0), 0) || 1;
   const items = base.map((i) => {
     const r = { size: i.som / maxSom, growth: (i.growth - 1) / 4, access: (i.access - 1) / 4, fit: (i.fit - 1) / 4 };
-    return { ...i, score: (CRIT.reduce((t, c) => t + r[c.k] * (+w[c.k] || 0), 0) / wsum) * 100 };
-  }).sort((a, b) => !!a.missing.length - !!b.missing.length || b.score - a.score);
+    return { ...i, score: i.missing.length ? "" : (CRIT.reduce((t, c) => t + r[c.k] * (+w[c.k] || 0), 0) / wsum) * 100 };
+  }).sort((a, b) => !!a.missing.length - !!b.missing.length || (+b.score || 0) - (+a.score || 0));
   const sum = (k) => items.reduce((t, i) => t + i[k], 0);
   const tam = sum("tam"), sam = sum("sam"), som = sum("som"), samN = sum("samN"), somN = sum("somN");
   const years = Math.max(1, +s.years || 3);

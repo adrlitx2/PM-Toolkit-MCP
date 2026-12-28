@@ -88,6 +88,7 @@ Mapped for **Dana**, first-time renter moving across town, trying to get moved i
 | Every low point has a pain and a need | Yes |
 | Every stage has an owner | Yes |
 | The low points rest on what customers said | Yes |
+| Every stage is rated | Yes |
 
 ---
 

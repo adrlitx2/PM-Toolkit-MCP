@@ -36,7 +36,7 @@ function markdown(s, a, kpi, names) {
 function csv(s, a) {
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   return [["decision", "date", "owner", "status", "door", "option", "weighted_score", "picked", "why"],
-    ...a.items.flatMap((d) => d.w.ranked.map((o) => [q(d.name), d.date, q(d.owner), d.status, d.door, q(o.name), o.score.toFixed(1), o.id === d.chosen ? "yes" : "", q(o.id === d.chosen ? d.why : "")]))].map((r) => r.join(",")).join("\n");
+    ...a.items.flatMap((d) => d.w.ranked.map((o) => [q(d.name), d.date, q(d.owner), d.status, d.door, q(o.name), o.score === "" ? "" : o.score.toFixed(1), o.id === d.chosen ? "yes" : "", q(o.id === d.chosen ? d.why : "")]))].map((r) => r.join(",")).join("\n");
 }
 export function report(s, kpi = KSAMPLE(), a = analyze(s)) {
   const body = stats([["Decisions", String(a.items.length)], ["Decided", String(a.decided)], ["Hard to undo", String(a.oneWay)], ["Due for a revisit", String(a.due), a.due ? "warn" : ""]]) +
@@ -66,7 +66,7 @@ function App() {
   const add = () => {
     const id = uid(), c = [uid(), uid()], o = [uid(), uid()];
     setS((v) => ({ ...v, items: [...v.items, { id, name: "New decision", date: today(), owner: "", status: "proposed", door: "two", initId: "", metricId: "", revisit: "", context: "",
-      criteria: [{ id: c[0], name: "Customer value", w: 50 }, { id: c[1], name: "Effort", w: 50 }], options: [{ id: o[0], name: "Option A", s: {} }, { id: o[1], name: "Option B", s: {} }], chosen: "", why: "", outcome: "" }] }));
+      criteria: [{ id: c[0], name: "Customer value", w: "" }, { id: c[1], name: "Effort", w: "" }], options: [{ id: o[0], name: "Option A", s: {} }, { id: o[1], name: "Option B", s: {} }], chosen: "", why: "", outcome: "" }] }));
     setOpen(id); setCur(id);
   };
   // Swap a decision's criteria for the prioritization studio's, with the studio's current weights.
@@ -123,8 +123,8 @@ function App() {
               {d.w.ranked.map((o, n) => (
                 <motion.li key={o.id} layout transition={spring} className={o.id === d.chosen ? "on" : ""}>
                   <span><b>{o.name}</b>{o.id === d.chosen ? <small>Picked</small> : n === 0 ? <small>Top score</small> : null}</span>
-                  <i><motion.b initial={false} animate={{ width: `${o.score}%` }} transition={spring} /></i>
-                  <em><Count value={o.score} /></em>
+                  <i><motion.b initial={false} animate={{ width: `${+o.score || 0}%` }} transition={spring} /></i>
+                  <em>{o.score === "" ? "–" : <Count value={o.score} />}</em>
                 </motion.li>
               ))}
             </ul>
@@ -179,7 +179,7 @@ function App() {
                           </div>
                           <div className="dl-adds">
                             <button type="button" className="btn ghost dl-btn" onClick={() => { const id = uid(); up(i.id, (x) => ({ options: [...x.options, { id, name: `Option ${String.fromCharCode(65 + x.options.length)}`, s: {} }] })); }}>Add an option</button>
-                            <button type="button" className="btn ghost dl-btn" onClick={() => { const id = uid(); up(i.id, (x) => ({ criteria: [...x.criteria, { id, name: "New criterion", w: 20 }] })); }}>Add a criterion</button>
+                            <button type="button" className="btn ghost dl-btn" onClick={() => { const id = uid(); up(i.id, (x) => ({ criteria: [...x.criteria, { id, name: "New criterion", w: "" }] })); }}>Add a criterion</button>
                           </div>
                         </div>
                         <Field label="Picked"><Sel label="Picked" value={i.chosen || ""} onChange={(v) => up(i.id, { chosen: v, ...(v && i.status === "proposed" ? { status: "decided" } : {}) })} opts={[["", "Not decided yet"], ...i.options.map((o) => [o.id, o.name])]} /></Field>

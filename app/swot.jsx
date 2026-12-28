@@ -69,7 +69,7 @@ function App() {
   const [flash, toast] = useToast();
   const a = useMemo(() => analyze(k), [k]);
   const up = (q, id, patch) => setK((s) => ({ ...s, [q]: s[q].map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
-  const add = (q) => setK((s) => ({ ...s, [q]: [...s[q], { id: uid(), name: "", w: 3, ...(q === "t" ? { l: 3 } : {}) }] }));
+  const add = (q) => setK((s) => ({ ...s, [q]: [...s[q], { id: uid(), name: "", w: "", ...(q === "t" ? { l: "" } : {}) }] }));
   const del = (q, id) => setK((s) => ({ ...s, [q]: s[q].filter((x) => x.id !== id) }));
 
   const pullCm = () => {
@@ -95,7 +95,7 @@ function App() {
     updateOther(RKEY, RSAMPLE, (r) => {
       const items = [...r.items];
       k.t.filter((t) => t.name.trim()).forEach((t) => {
-        const at = items.findIndex((x) => x.swotId === t.id), patch = { name: t.name, l: +t.l || 3, i: +t.w || 3 };
+        const at = items.findIndex((x) => x.swotId === t.id), patch = { name: t.name, l: t.l === "" ? "" : +t.l || 3, i: t.w === "" ? "" : +t.w || 3 };
         if (at >= 0) { items[at] = { ...items[at], ...patch }; changed++; }
         else { items.push({ id: uid(), swotId: t.id, init: "", response: "Reduce", plan: "", owner: "", ...patch, l2: patch.l, i2: patch.i }); added++; }
       });
@@ -126,6 +126,7 @@ function App() {
                 <motion.b key={a.plan} className="sw-plan" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>{PLAN_WORD[a.plan]}</motion.b>
               </AnimatePresence>
               <p>{PLAN_HINT[a.plan]}</p>
+              {a.unrated.length > 0 && <p className="tk-help">{a.unrated.length === 1 ? "1 item isn't" : `${a.unrated.length} items aren't`} rated yet, so {a.unrated.length === 1 ? "it doesn't" : "they don't"} count toward this.</p>}
               <dl className="sw-bal">
                 <div><dt>Inside</dt><dd>{a.inside >= 0 ? "+" : ""}{fmt(a.inside)}</dd></div>
                 <div><dt>Outside</dt><dd>{a.outside >= 0 ? "+" : ""}{fmt(a.outside)}</dd></div>
@@ -160,8 +161,8 @@ function App() {
                       <button type="button" className="sw-x" aria-label={"Remove " + (x.name || "item")} onClick={() => del(q, x.id)}>×</button>
                     </div>
                     <div className="sw-rate">
-                      <span className="sw-r"><small>Matters</small><Dots label={"How much " + (x.name || "this") + " matters"} value={+x.w || 3} onChange={(v) => up(q, x.id, { w: v })} /><em>{W_WORDS[+x.w || 3]}</em></span>
-                      {q === "t" && <span className="sw-r"><small>Likely</small><Dots label={"How likely " + (x.name || "this") + " is"} value={+x.l || 3} onChange={(v) => up(q, x.id, { l: v })} /><em>{L_WORDS[+x.l || 3]}</em></span>}
+                      <span className="sw-r"><small>Matters</small><Dots label={"How much " + (x.name || "this") + " matters"} value={x.w === "" ? 0 : +x.w || 3} onChange={(v) => up(q, x.id, { w: v })} /><em>{x.w === "" ? "Not rated" : W_WORDS[+x.w || 3]}</em></span>
+                      {q === "t" && <span className="sw-r"><small>Likely</small><Dots label={"How likely " + (x.name || "this") + " is"} value={x.l === "" ? 0 : +x.l || 3} onChange={(v) => up(q, x.id, { l: v })} /><em>{x.l === "" ? "Not rated" : L_WORDS[+x.l || 3]}</em></span>}
                     </div>
                   </motion.li>
                 ))}

@@ -1,5 +1,6 @@
 // Feature ROI: dollar return and payback month per feature, discounted by confidence and the worst risk,
 // and held up to the market sizing. Shared by the tool page and the MCP server.
+import { unset, missingOf } from "./checks.js";
 export const ROIKEY = "roi";
 export const validROI = (v) => Array.isArray(v?.items);
 export const SAMPLE = () => ({
@@ -15,7 +16,15 @@ export const SAMPLE = () => ({
   ],
 });
 // One feature's numbers. Benefit starts the month after it ships; confidence and the worst risk discount it.
+// A blank number is missing, not zero: the feature gets no return or payback until it's filled in.
+export function roiGaps(it, src) {
+  const own = [["value", "value per person"], ["adopt", "adoption"], ["run", "running cost"]];
+  const theirs = [["reach", "reach"], ["effort", "effort"], ["conf", "confidence"]];
+  return [...missingOf(src || it, theirs).map((l) => (src ? `${l} in the studio` : l)), ...missingOf(it, own)];
+}
 export function calc(s, it, src, risk) {
+  const missing = roiGaps(it, src);
+  if (missing.length) return { ...it, linked: !!src, reach: src ? src.reach : it.reach, effort: src ? src.effort : it.effort, conf: src ? src.conf : unset(it.conf) ? "" : +it.conf / 100, worst: risk?.worst || 0, riskCut: "", ship: "", gross: "", monthly: "", net: "", build: "", cost: "", benefit: "", roi: "", payback: null, curve: [], total: "", missing };
   const reach = src ? +src.reach : +it.reach || 0, effort = src ? +src.effort : +it.effort || 1, conf = src ? +src.conf : (+it.conf || 80) / 100;
   const worst = risk?.worst || 0, riskCut = worst / 50; // a 25 takes half the value away
   const ship = Math.max(1, Math.ceil(effort / Math.max(1, +s.team) / 4.33));
@@ -28,7 +37,7 @@ export function calc(s, it, src, risk) {
   const roi = cost ? (benefit - cost) / cost : 0;
   const payback = net > 0 ? ship + build / net : null;
   const curve = Array.from({ length: +s.months + 1 }, (_, m) => (m <= ship ? -build * (m / ship) : -build + net * (m - ship)));
-  return { ...it, linked: !!src, reach, effort, conf, worst, riskCut, ship, gross, monthly, net, build, cost, benefit, roi, payback, curve, total: benefit - cost };
+  return { ...it, linked: !!src, reach, effort, conf, worst, riskCut, ship, gross, monthly, net, build, cost, benefit, roi, payback, curve, total: benefit - cost, missing };
 }
 
 // Hold the plan up to the market sizing: features tied to a segment can't reach more customers a year
@@ -36,7 +45,7 @@ export function calc(s, it, src, risk) {
 export function marketCheck(rows, mk) {
   const seg = Object.fromEntries(mk.items.map((i) => [i.id, i]));
   const over = rows.filter((r) => r.seg && seg[r.seg] && r.reach * 4 > seg[r.seg].samN).map((r) => ({ r, s: seg[r.seg] }));
-  const yearly = rows.reduce((t, r) => t + Math.max(0, r.monthly) * 12, 0);
+  const yearly = rows.reduce((t, r) => t + Math.max(0, +r.monthly || 0) * 12, 0);
   return { seg, over, yearly, som: mk.som, fits: yearly <= mk.som, tied: rows.filter((r) => seg[r.seg]).length };
 }
 

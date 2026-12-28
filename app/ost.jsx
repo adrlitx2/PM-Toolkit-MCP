@@ -20,7 +20,7 @@ export { rank };
 function markdown(t, r) {
   const L = [`# Opportunity solution tree`, "", `Outcome: ${t.outcome}`, `Measured by: ${t.metric}`, ""];
   r.opps.forEach((o) => {
-    L.push(`## ${o.name} (opportunity score ${fmt(o.score, 1)})`, `Importance ${o.importance}/10, satisfaction ${o.satisfaction}/10.`, "");
+    L.push(`## ${o.name} (opportunity score ${fmt(o.score, 1)})`, `Importance ${o.importance === "" ? "not set" : `${o.importance}/10`}, satisfaction ${o.satisfaction === "" ? "not set" : `${o.satisfaction}/10`}.`, "");
     o.sols.forEach((s) => {
       L.push(`- ${s.name}: impact ${s.impact}/5, confidence ${fmt(s.conf2)}%, effort ${s.effort} wk`);
       s.exps.forEach((e) => L.push(`  - ${e.state}, ${e.kind.toLowerCase()}: ${e.assumption}. Test: ${e.test}. Passes if: ${e.pass}.`));
@@ -60,8 +60,8 @@ function App() {
     updateOther(PKEY, PSAMPLE, (p) => {
       if (!p.items.some((i) => i.from === sol.id)) {
         const c = effConf(sol);
-        p.items.push({ id: "t" + uid(), from: sol.id, name: sol.name, reach: 100, impact: [0.25, 0.5, 1, 2, 3][sol.impact - 1] ?? 1, conf: c >= 80 ? 1 : c >= 50 ? 0.8 : 0.5, effort: +sol.effort || 1, ease: 6,
-          value: Math.min(5, Math.max(1, Math.round(oppScore(o) / 4))), fit: 3, urgency: 3, risk: c >= 60 ? 2 : 4, moscow: "" });
+        p.items.push({ id: "t" + uid(), from: sol.id, name: sol.name, reach: "", impact: sol.impact === "" ? "" : [0.25, 0.5, 1, 2, 3][sol.impact - 1] ?? 1, conf: c === "" ? "" : c >= 80 ? 1 : c >= 50 ? 0.8 : 0.5, effort: sol.effort === "" ? "" : +sol.effort || 1, ease: "",
+          value: oppScore(o) === "" ? "" : Math.min(5, Math.max(1, Math.round(oppScore(o) / 4))), fit: "", urgency: "", risk: c === "" ? "" : c >= 60 ? 2 : 4, moscow: "" });
       }
       return p;
     }, validP);
@@ -78,7 +78,7 @@ function App() {
           <input className="tk-text" aria-label="How the outcome is measured" placeholder="How you'll measure it" value={t.metric} onChange={(e) => setT({ ...t, metric: e.target.value })} />
         </div>
         <div className="tk-actions">
-          <button type="button" className="btn" onClick={() => setT((s) => ({ ...s, opps: [...s.opps, { id: "o" + uid(), name: "New opportunity", importance: 5, satisfaction: 5, sols: [] }] }))}>Add opportunity</button>
+          <button type="button" className="btn" onClick={() => setT((s) => ({ ...s, opps: [...s.opps, { id: "o" + uid(), name: "New opportunity", importance: "", satisfaction: "", sols: [] }] }))}>Add opportunity</button>
           <ExportMenu flash={flash} name="opportunity-tree" report={() => report(t, r)} markdown={() => markdown(t, r)}
             onReset={() => { if (confirm("Replace your tree with the sample?")) setT(SAMPLE()); }} />
         </div>
@@ -95,7 +95,7 @@ function App() {
                 <motion.li key={o.id} layout transition={spring} className="ost-opp">
                   <div className="ost-opp-head">
                     <input className="ost-name" aria-label="Opportunity" value={o.name} onChange={(e) => setOpp(o.id, { name: e.target.value })} />
-                    <b className={"ost-score " + (o.score >= 15 ? "bad" : o.score >= 10 ? "warn" : "muted")} title="Opportunity score, 0 to 20">{fmt(o.score, 1)}</b>
+                    <b className={"ost-score " + (o.score >= 15 ? "bad" : o.score >= 10 ? "warn" : "muted")} title="Opportunity score, 0 to 20">{o.score === "" ? "Not rated" : fmt(o.score, 1)}</b>
                     <button type="button" className={"ost-fold" + (shut[o.id] ? "" : " open")} aria-expanded={!shut[o.id]} aria-label={(shut[o.id] ? "Show " : "Hide ") + o.sols.length + " solutions for " + o.name}
                       onClick={() => setShut((x) => ({ ...x, [o.id]: !x[o.id] }))}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" /></svg><span>{o.sols.length}</span></button>
                   </div>
@@ -117,7 +117,7 @@ function App() {
                           <AnimatePresence initial={false}>{isOpen && (
                             <motion.div className="tk-edit" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}>
                               <Field wide label="Solution"><Text label="Solution" value={s.name} onChange={(v) => setSol(o.id, s.id, { name: v })} /></Field>
-                              <div className="tk-field"><span>Impact on the outcome</span><Dots label="Impact" value={+s.impact} onChange={(v) => setSol(o.id, s.id, { impact: v })} /></div>
+                              <div className="tk-field"><span>Impact on the outcome</span><Dots label="Impact" value={s.impact === "" ? "" : +s.impact} onChange={(v) => setSol(o.id, s.id, { impact: v })} /></div>
                               <Field label="Starting confidence, %" hint={`Tests bring it to ${fmt(s.conf2)}%`}><Num label="Confidence" min={5} max={95} step={5} value={s.conf} onChange={(v) => setSol(o.id, s.id, { conf: Math.max(5, Math.min(95, +v || 5)) })} /></Field>
                               <Field label="Effort, person-weeks"><Num label="Effort" min={0.5} step={0.5} value={s.effort} onChange={(v) => setSol(o.id, s.id, { effort: v })} /></Field>
                               <div className="tk-field wide"><span>Assumption tests</span>
@@ -147,7 +147,7 @@ function App() {
                         </motion.li>
                       );
                     })}
-                    <li><button type="button" className="ost-add" onClick={() => { const id = "v" + uid(); setOpp(o.id, { sols: [...o.sols, { id, name: "New solution", impact: 3, conf: 50, effort: 2, sent: false, exps: [] }] }); setOpenSol(id); }}>+ Add a solution</button></li>
+                    <li><button type="button" className="ost-add" onClick={() => { const id = "v" + uid(); setOpp(o.id, { sols: [...o.sols, { id, name: "New solution", impact: "", conf: "", effort: "", sent: false, exps: [] }] }); setOpenSol(id); }}>+ Add a solution</button></li>
                   </motion.ul>)}</AnimatePresence>
                 </motion.li>
               ))}

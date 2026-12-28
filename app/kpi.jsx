@@ -23,7 +23,7 @@ function usageHtml(k) {
     (u.barely.length ? `<p><small>Under ${u.floor}% of uses: ${esc(u.barely.map((f) => f.name).join(", "))}. Each one is worth a call: improve it, explain it better, or cut it.</small></p>` : "");
 }
 
-const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "bad", "No dates": "muted" };
+const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "bad", "No dates": "muted", "Needs data": "muted" };
 
 function Spark({ m }) {
   const pts = [...(m.history || []).filter((x) => x !== "" && Number.isFinite(+x)).map(Number)];
@@ -46,8 +46,8 @@ function markdown(k) {
     "| Metric | Baseline | Now | Target | Progress | Status | Owner |", "|---|---|---|---|---|---|---|", ...rows, ...usageMd(k)].join("\n");
 }
 export function report(k) {
-  const col = { "Hit": C.good, "On track": C.good, "At risk": C.warn, "Off track": C.bad, "No dates": C.mute };
-  const rows = k.metrics.map((m) => ({ m, s: status(m) })).sort((a, b) => a.s.health - b.s.health);
+  const col = { "Hit": C.good, "On track": C.good, "At risk": C.warn, "Off track": C.bad, "No dates": C.mute, "Needs data": C.mute };
+  const rows = k.metrics.map((m) => ({ m, s: status(m) })).sort((a, b) => (Number.isNaN(b.s.health) - Number.isNaN(a.s.health)) || a.s.health - b.s.health);
   const ns = k.metrics.find((m) => m.north);
   const h = overall(k.metrics);
   const count = (st) => rows.filter((r) => r.s.state === st).length;
@@ -76,7 +76,7 @@ function Editor({ m, up, remove }) {
       <Field label="Start"><input className="tk-text" type="date" value={m.start || ""} onChange={(e) => up({ start: e.target.value })} /></Field>
       <Field label="Due"><input className="tk-text" type="date" value={m.due || ""} onChange={(e) => up({ due: e.target.value })} /></Field>
       <Field label="Owner"><Text value={m.owner} onChange={(v) => up({ owner: v })} label="Owner" /></Field>
-      <div className="tk-field"><span>Weight in overall health</span><Dots label="Weight" value={+m.weight || 1} onChange={(v) => up({ weight: v })} /></div>
+      <div className="tk-field"><span>Weight in overall health</span><Dots label="Weight" value={m.weight === "" ? 0 : +m.weight || 1} onChange={(v) => up({ weight: v })} /></div>
       <Field wide label="History, oldest first" hint="Comma separated readings, used for the trend line">
         <input className="tk-text" value={hist} onChange={(e) => setHist(e.target.value)} onBlur={() => up({ history: hist.split(/[,\s]+/).filter(Boolean).map(Number).filter(Number.isFinite) })} />
       </Field>
@@ -149,7 +149,7 @@ function App() {
     return n;
   }).map((m) => (patch.north && m.id !== id ? { ...m, north: false } : m)) }));
   const rows = useMemo(() => k.metrics.map((m) => ({ ...m, s: status(m) })), [k]);
-  const order = { "Off track": 0, "At risk": 1, "No dates": 2, "On track": 3, "Hit": 4 };
+  const order = { "Needs data": 0, "Off track": 1, "At risk": 2, "No dates": 3, "On track": 4, "Hit": 5 };
   const sorted = [...rows].sort((a, b) => (b.north - a.north) || (order[a.s.state] - order[b.s.state]));
   const north = rows.find((m) => m.north);
   const health = overall(k.metrics);
@@ -160,7 +160,7 @@ function App() {
       <div className="tk-bar">
         <input className="tk-scenario" aria-label="Dashboard title" value={k.title} onChange={(e) => setK({ ...k, title: e.target.value })} />
         <div className="tk-actions">
-          <button type="button" className="btn" onClick={() => { const id = uid(); setK((s) => ({ ...s, metrics: [...s.metrics, { id, name: "New metric", unit: "", dir: "up", baseline: 0, target: 100, current: 0, start: new Date().toISOString().slice(0, 10), due: "", owner: "", history: [], weight: 3, north: false, source: "" }] })); setOpen(id); }}>Add metric</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setK((s) => ({ ...s, metrics: [...s.metrics, { id, name: "New metric", unit: "", dir: "up", baseline: "", target: "", current: "", start: new Date().toISOString().slice(0, 10), due: "", owner: "", history: [], weight: "", north: false, source: "" }] })); setOpen(id); }}>Add metric</button>
           <ExportMenu flash={flash} name="kpis" report={() => report(k)} markdown={() => markdown(k)} csv={() => csv(k)}
             onReset={() => { if (confirm("Replace your metrics with the sample?")) setK(KSAMPLE()); }} />
         </div>
@@ -193,7 +193,7 @@ function App() {
                 <Spark m={m} />
                 <span className="kpi-nums"><b>{fmt(m.current, 1)}{m.unit === "%" ? "%" : ""}</b><small>target {fmt(m.target, 1)}{m.unit === "%" ? "%" : m.unit ? " " + m.unit : ""}</small></span>
                 <span className="kpi-prog" title={`${fmt(m.s.progress * 100)}% of the way, ${m.s.elapsed == null ? "no dates set" : fmt(m.s.elapsed * 100) + "% of the time gone"}`}>
-                  <motion.span initial={{ width: 0 }} animate={{ width: Math.max(0, Math.min(100, m.s.progress * 100)) + "%" }} transition={spring} />
+                  <motion.span initial={{ width: 0 }} animate={{ width: Math.max(0, Math.min(100, (m.s.progress * 100) || 0)) + "%" }} transition={spring} />
                   {m.s.elapsed != null && <i style={{ left: m.s.elapsed * 100 + "%" }} />}
                 </span>
                 <span className={"kpi-state " + TONE[m.s.state]}>{m.s.state}</span>

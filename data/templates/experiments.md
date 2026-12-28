@@ -47,7 +47,7 @@ Results use a two-proportion z-test. The range is the lift's confidence interval
 - Experiments: 3
 - Winners: 1
 - Running: 1
-- Checks: 4 of 5
+- Checks: 5 of 6
 
 ### Results
 
@@ -71,6 +71,7 @@ Results use a two-proportion z-test. The range is the lift's confidence interval
 
 - **Pass** Every hypothesis names a change, who and a result. Each one says what changes, for whom, and what should happen.
 - **Pass** Every test tracks one metric. Each test has its success metric named up front.
+- **Pass** Every test has its numbers to plan with. Each test has a baseline, a lift worth finding and its traffic.
 - **Fix** Every test can finish in eight weeks. “Text the crew's arrival time” would take 19 weeks. Test a bigger change or a busier step.
 - **Pass** No result called before its sample. Every finished test reached its planned sample.
 - **Pass** Running tests have a start date. Every live test says when it started.

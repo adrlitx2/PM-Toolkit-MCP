@@ -1,4 +1,5 @@
 // KPI data and status math, shared so the PRD and solution tree can send metrics here.
+import { missingOf } from "./checks.js";
 export const KKEY = "kpi";
 export const validK = (v) => Array.isArray(v?.metrics);
 
@@ -18,7 +19,11 @@ export const KSAMPLE = () => ({
 });
 
 // Progress is how far from baseline to target you've come. Pace compares that with how much of the time window has gone.
+// A blank baseline, target or current reading is missing, not zero: the metric waits as "Needs data".
+export const KPI_IN = [["baseline", "baseline"], ["target", "target"], ["current", "current value"]];
 export function status(m, today = new Date()) {
+  const missing = missingOf(m, KPI_IN);
+  if (missing.length) return { progress: NaN, elapsed: null, pace: null, state: "Needs data", health: NaN, missing };
   const span = (+m.target || 0) - (+m.baseline || 0);
   const progress = span === 0 ? 1 : ((+m.current || 0) - (+m.baseline || 0)) / span;
   const s = Date.parse(m.start), e = Date.parse(m.due);
@@ -32,11 +37,13 @@ export function status(m, today = new Date()) {
   else state = "Off track";
   if (progress < 0) state = "Off track";
   const health = progress >= 1 ? 100 : pace == null ? Math.max(0, progress) * 100 : Math.max(0, Math.min(1, pace)) * 100;
-  return { progress, elapsed, pace, state, health };
+  return { progress, elapsed, pace, state, health, missing };
 }
+// Weighted health of the metrics that have their numbers. A blank weight counts as 1, as it always has.
 export function overall(metrics) {
-  const w = metrics.reduce((a, m) => a + (+m.weight || 1), 0) || 1;
-  return metrics.reduce((a, m) => a + status(m).health * (+m.weight || 1), 0) / w;
+  const ok = metrics.filter((m) => !status(m).missing.length);
+  const w = ok.reduce((a, m) => a + (+m.weight || 1), 0) || 1;
+  return ok.reduce((a, m) => a + status(m).health * (+m.weight || 1), 0) / w;
 }
 
 // Feature usage: daily use counts by feature. Compares the latest period with the one before, shows each

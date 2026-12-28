@@ -8,6 +8,18 @@ import { reportHTML, legend, stats, table, esc, C } from "./lib/report.js";
 import { STKEY, validST, SAMPLE as STSAMPLE, analyze as stAnalyze } from "./lib/story-model.js";
 import { BKEY, validB, SAMPLE, TYPES, PRI, live, forecast, checks, perPoint } from "./lib/backlog-model.js";
 export { SAMPLE };
+import { useListTools } from "./lib/paste.jsx";
+import { read } from "./lib/paste-model.js";
+
+const PTS = [1, 2, 3, 5, 8, 13];
+const PASTE_FIELDS = [
+  { k: "title", label: "Item", name: true, names: ["title", "name", "summary", "story", "user story", "backlog item", "issue", "task", "what"], read: read.text() },
+  { k: "type", label: "Type", names: ["issue type", "kind"], read: read.opts(TYPES, { techdebt: "Tech debt", debt: "Tech debt", feature: "Story", task: "Story", enhancement: "Improvement", research: "Spike", defect: "Bug" }), rule: `Use ${TYPES.join(", ")}.` },
+  { k: "pts", label: "Points", names: ["story points", "estimate", "size", "pts", "sp"], read: read.opts(PTS), rule: "Use 1, 2, 3, 5, 8 or 13." },
+  { k: "pri", label: "Priority", names: ["moscow"], read: read.opts(PRI, { wont: "Won't" }), rule: "Use Must, Should, Could or Won't." },
+  { k: "value", label: "Value", names: ["value to customers", "customer value", "business value"], read: read.dots(), rule: "Use a whole number from 1 to 5." },
+  { k: "ready", label: "Ready", names: ["refined", "status ready", "ready for sprint"], read: read.yesno(), rule: "Use Yes or No.", show: (v) => (v ? "Yes" : "Not yet") },
+];
 
 const READY = "#0c7a6d", NOT = "#b8460b";
 const TYPE_C = { Story: "#2456c9", Bug: "#b8460b", "Tech debt": "#6b5bd6", Spike: "#0c7a6d", Improvement: "#8a6a00" };
@@ -80,11 +92,17 @@ function App() {
   };
   const pull = () => {
     const have = new Set(b.items.map((x) => x.stId).filter(Boolean));
-    const add = stories.items.filter((s) => !have.has(s.id)).map((s) => { const a = stAnalyze(s); return { id: uid(), stId: s.id, type: "Story", title: String(s.want || "New story").replace(/^to\s+/i, "").replace(/^./, (c) => c.toUpperCase()), pts: a.pts, pri: a.pri, value: 3, ready: a.ready }; });
+    const add = stories.items.filter((s) => !have.has(s.id)).map((s) => { const a = stAnalyze(s); return { id: uid(), stId: s.id, type: "Story", title: String(s.want || "New story").replace(/^to\s+/i, "").replace(/^./, (c) => c.toUpperCase()), pts: a.pts, pri: a.pri, value: "", ready: a.ready }; });
     setB((s) => ({ ...s, items: [...s.items, ...add] }));
     flash(add.length ? `Added ${add.length} stor${add.length > 1 ? "ies" : "y"} to the bottom. Set ${add.length > 1 ? "their" : "its"} value, then sort.` : "Every story is already in the backlog");
   };
-  const addOne = () => { const id = uid(); setB((s) => ({ ...s, items: [...s.items, { id, type: "Story", title: "", pts: 3, pri: "Should", value: 3, ready: false }] })); setOpen(id); };
+  const lt = useListTools({ items: b.items, sample: SAMPLE().items, fields: PASTE_FIELDS, noun: { one: "item", many: "items" },
+    make: (row) => ({ id: uid(), type: "Story", title: "", pts: "", pri: "Should", value: "", ready: false, ...row }),
+    apply: (items, { cleared }) => setB((p) => ({ ...p, items, title: cleared && p.title === SAMPLE().title ? "My backlog" : p.title })),
+    snapshot: () => b, restore: (old) => setB(old),
+    note: "A row with no type comes in as a Story, with no priority as Should, and with no Ready as not ready yet" });
+
+  const addOne = () => { const id = uid(); setB((s) => ({ ...s, items: [...s.items, { id, type: "Story", title: "", pts: "", pri: "Should", value: "", ready: false }] })); setOpen(id); };
 
   return (
     <div className="tk">
@@ -93,11 +111,13 @@ function App() {
         <div className="tk-actions">
           <button type="button" className="btn" onClick={pull}>Pull in user stories</button>
           <button type="button" className="btn" onClick={addOne}>Add item</button>
+          {lt.buttons}
           <ExportMenu flash={flash} name="backlog" report={() => report(b, rows)} markdown={() => markdown(b, rows)} csv={() => csv(rows)}
             onReset={() => { if (confirm("Replace your backlog with the sample?")) setB(SAMPLE()); }} />
         </div>
       </div>
       {toast}
+      {lt.panel}
 
       <div className="sc-top">
         <div className="panel sc-chart">
@@ -136,7 +156,7 @@ function App() {
               <motion.li layout transition={spring} className={"kano-row" + (open === r.id ? " open" : "")}>
                 <button type="button" className="kano-head sc-head bl" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <span className="tk-idx">{i + 1}</span>
-                  <span className="kano-name">{r.title || "New item"}<small><span className="bl-type" style={{ "--c": TYPE_C[r.type] }}>{r.type}</span> · {r.pri} · value {r.value} of 5{r.linked ? " · from user stories" : ""}</small></span>
+                  <span className="kano-name">{r.title || "New item"}<small><span className="bl-type" style={{ "--c": TYPE_C[r.type] }}>{r.type}</span> · {r.pri} · {r.value === "" || r.value == null ? "value not set" : `value ${r.value} of 5`}{r.linked ? " · from user stories" : ""}</small></span>
                   <span className="kano-bw"><small>Points</small><b>{r.pts || "?"}</b></span>
                   <span className="kano-cat" style={{ "--c": r.ready ? READY : NOT }}>{r.ready ? "Ready" : "Refine"}</span>
                 </button>
@@ -162,6 +182,7 @@ function App() {
           ))}
         </ol>
       </LayoutGroup>
+      {!rows.length && <p className="pl-empty">Your backlog is empty. Add an item, pull in user stories, or paste your list from a spreadsheet.</p>}
 
       <details className="tk-how">
         <summary>How the forecast works</summary>

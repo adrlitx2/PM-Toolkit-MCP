@@ -8,7 +8,7 @@ license: CC BY 4.0 (credit required)
 
 # Model drift tracker template
 
-**What it's for:** Compare an AI feature's quality, fallbacks, overrides and speed with launch, and see whether to roll back, look into it or leave it.
+**What it's for:** Compare an AI feature's quality, fallbacks, overrides and speed with launch, and see whether to revert it, dig into it or leave it.
 
 **Also asked as:** has the model gotten worse; AI quality dropping since launch; more hallucinations lately; when to roll back a prompt or model; monitor the AI feature after launch; model drift
 

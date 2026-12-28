@@ -58,8 +58,10 @@ export function analyze(s) {
     const hours = ((+i.volume || 0) * (+i.minutes || 0) / 60) * SHARE[mode];
     const zone = missing.length ? "Needs data" : i.value >= 3 ? (ready >= 3 ? "Start here" : "Plan for it") : ready >= 3 ? "Nice to have" : "Park it";
     const risky = mode === "auto" && (i.safe <= 2 || i.sens === "customer" || i.sens === "restricted");
+    // Scores rest on the ratings, so an item with blanks keeps its blanks and gets no fit or readiness yet.
+    if (missing.length) return { ...i, ...Object.fromEntries(CRIT.filter((c) => blank(it[c.k])).map((c) => [c.k, ""])), fit: "", ready: "", sug, mode, hours, zone, risky };
     return { ...i, fit, ready, sug, mode, hours, zone, risky };
-  }).sort((a, b) => (a.zone === "Needs data") - (b.zone === "Needs data") || b.fit - a.fit);
+  }).sort((a, b) => (a.zone === "Needs data") - (b.zone === "Needs data") || (+b.fit || 0) - (+a.fit || 0));
   const start = items.filter((i) => i.zone === "Start here");
   const hours = items.reduce((t, i) => t + i.hours, 0);
   const top = items.slice(0, 3);
@@ -77,7 +79,7 @@ export function analyze(s) {
 }
 // What the prioritization studio gets: reach from volume, impact from value, confidence from readiness.
 export const toStudio = (i) => ({
-  id: "ai" + i.id, from: "ai:" + i.id, name: i.name, reach: +i.volume || 100, impact: [0.25, 0.5, 1, 2, 3][i.value - 1] ?? 1,
-  conf: i.ready >= 4 ? 1 : i.ready >= 3 ? 0.8 : 0.5, effort: +i.effort || 1, ease: 6,
-  value: i.value, fit: 3, urgency: 3, risk: Math.max(1, Math.min(5, 6 - Math.round((i.safe + i.data) / 2))), moscow: "",
+  id: "ai" + i.id, from: "ai:" + i.id, name: i.name, reach: blank(i.volume) ? "" : +i.volume || 100, impact: blank(i.value) ? "" : [0.25, 0.5, 1, 2, 3][i.value - 1] ?? 1,
+  conf: blank(i.ready) ? "" : i.ready >= 4 ? 1 : i.ready >= 3 ? 0.8 : 0.5, effort: blank(i.effort) ? "" : +i.effort || 1, ease: "",
+  value: blank(i.value) ? "" : i.value, fit: "", urgency: "", risk: blank(i.safe) || blank(i.data) ? "" : Math.max(1, Math.min(5, 6 - Math.round((i.safe + i.data) / 2))), moscow: "",
 });

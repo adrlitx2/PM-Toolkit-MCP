@@ -1,5 +1,6 @@
 // Personas: who you design for, grounded in research. Each persona is scored for how much it matters
 // (share of users, value, reach) and checked for how well it rests on evidence rather than guesses.
+import { missingOf } from "./checks.js";
 export const PKEY = "personas";
 export const validP = (v) => Array.isArray(v?.items);
 // A role in the middle of a sentence. "First-time renter" reads as "first-time renter", but a job title like
@@ -33,10 +34,13 @@ export function checks(p) {
 const n = (v) => (Math.max(1, Math.min(5, +v || 1)) - 1) / 4;
 export function analyze(p) {
   const c = checks(p), passed = c.filter((x) => x[1]).length;
+  // Blank ratings are missing, not a guess: the persona waits as "Needs data" with no priority.
+  const missing = missingOf(p, [["share", "share of users"], ["value", "value"], ["reach", "how easy to reach"], ["ev", "evidence"]]);
+  if (missing.length) return { ...p, checks: c, passed, grounded: false, priority: "", zone: "Needs data", missing };
   const priority = (n(p.share) * 0.35 + n(p.value) * 0.35 + n(p.reach) * 0.15 + n(p.ev) * 0.15) * 100;
   const big = n(p.share) >= 0.5, rich = n(p.value) >= 0.5;
   const zone = big && rich ? "Design for" : rich ? "Serve well" : big ? "Keep happy" : "Not now";
-  return { ...p, checks: c, passed, grounded: passed === c.length, priority, zone };
+  return { ...p, checks: c, passed, grounded: passed === c.length, priority, zone, missing };
 }
 // Older saved copies of the sample predate the profile fields. Fill them in for the untouched sample personas only.
 export function fillProfile(k) {

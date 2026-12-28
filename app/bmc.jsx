@@ -40,7 +40,7 @@ function csv(m) {
 export function report(m, a = analyze(m)) {
   const area = { partners: "1/1/3/3", activities: "1/3/2/5", resources: "2/3/3/5", vp: "1/5/3/7", relationships: "1/7/2/9", channels: "2/7/3/9", segments: "1/9/3/11", costs: "3/1/4/6", revenue: "3/6/4/11" };
   const grid = `<style>@media (max-width:620px){.bmg{grid-template-columns:1fr!important}.bmg>div{grid-area:auto!important}}</style><div class="bmg" style="display:grid;grid-template-columns:repeat(10,1fr);gap:0;border:1px solid ${C.line};border-radius:8px;overflow:hidden;font-size:11.5px;margin:12px 0">` +
-    BLOCKS.map(([k, name]) => `<div style="grid-area:${area[k]};padding:8px 9px;border:1px solid ${C.line};min-height:70px"><b style="font:600 11px 'Space Grotesk';color:${C.mute}">${esc(name)}</b>${(m.blocks[k] || []).map((x) => `<div style="margin-top:4px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${EVC[x.ev]};margin-right:5px"></span>${esc(x.text)}${MONEY.has(k) && x.amt ? ` <b>${money(x.amt)}</b>` : ""}</div>`).join("")}</div>`).join("") + `</div>`;
+    BLOCKS.map(([k, name]) => `<div style="grid-area:${area[k]};padding:8px 9px;border:1px solid ${C.line};min-height:70px"><b style="font:600 11px 'Space Grotesk';color:${C.mute}">${esc(name)}</b>${(m.blocks[k] || []).map((x) => `<div style="margin-top:4px"><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${EVC[x.ev] || C.line};margin-right:5px"></span>${esc(x.text)}${MONEY.has(k) && x.amt ? ` <b>${money(x.amt)}</b>` : ""}</div>`).join("")}</div>`).join("") + `</div>`;
   const body = stats([["Monthly revenue", money(a.rev)], ["Monthly costs", money(a.cost)], ["Margin", a.margin == null ? "–" : `${Math.round(a.margin * 100)}%`, a.margin >= 0 ? "good" : "warn"], ["Checks", `${a.checks.filter((c) => c[1]).length} of ${a.checks.length}`]]) +
     `<h2>The canvas</h2>${grid}` + legend([[EVC[3], "Proven"], [EVC[2], "Some evidence"], [EVC[1], "A guess"]]) +
     `<h2>Riskiest assumptions</h2><p><small>Importance times how little evidence backs it. Test these first.</small></p>` + table(["#", "Assumption", "Block", "Evidence", "Importance"], a.risky.slice(0, 6).map((x, i) => [String(i + 1), esc(x.text), esc(x.blockName), `<span style="color:${EVC[x.ev]}">${EVN[x.ev]}</span>`, `${x.imp} of 5`])) +
@@ -62,7 +62,7 @@ function App() {
   const pick = (k) => { setSel(k); if (matchMedia("(max-width: 900px)").matches) setTimeout(() => edRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   const pull = () => {
     const have = new Set((m.blocks.segments || []).map((x) => x.personaId).filter(Boolean));
-    const add = personas.items.filter((p) => !have.has(p.id)).map((p) => ({ id: uid(), text: p.role || p.name, ev: +p.ev >= 4 ? 3 : +p.ev >= 3 ? 2 : 1, imp: Math.max(1, Math.min(5, +p.value || 3)), personaId: p.id }));
+    const add = personas.items.filter((p) => !have.has(p.id)).map((p) => ({ id: uid(), text: p.role || p.name, ev: p.ev === "" ? "" : +p.ev >= 4 ? 3 : +p.ev >= 3 ? 2 : 1, imp: p.value === "" ? "" : Math.max(1, Math.min(5, +p.value || 3)), personaId: p.id }));
     setList("segments", (l) => [...l, ...add]); setSel("segments");
     flash(add.length ? `Added ${add.length} segment${add.length > 1 ? "s" : ""} from your personas` : "Every persona is already a segment");
   };
@@ -100,7 +100,7 @@ function App() {
                   <div className="bm-row">
                     <Field wide label="Entry"><Text label="Entry" value={x.text} onChange={(v) => up(x.id, { text: v })} /></Field>
                     <Field label="Evidence"><Sel label="Evidence" numeric value={x.ev} onChange={(v) => up(x.id, { ev: v })} opts={EV} /></Field>
-                    <div className="tk-field"><span>Importance</span><Dots label="Importance" value={+x.imp || 1} onChange={(v) => up(x.id, { imp: v })} /></div>
+                    <div className="tk-field"><span>Importance</span><Dots label="Importance" value={x.imp === "" ? 0 : +x.imp || 1} onChange={(v) => up(x.id, { imp: v })} /></div>
                     {MONEY.has(sel) && <Field label="Per month, $"><Num label="Per month" min={0} value={x.amt ?? 0} onChange={(v) => up(x.id, { amt: v })} /></Field>}
                     {sel === "vp" && <div className="dp-pick"><span className="label">For which segments</span><div>{(m.blocks.segments || []).map((g) => { const on = (x.seg || []).includes(g.id); return (
                       <label key={g.id} className={on ? "on" : ""}><input type="checkbox" checked={on} onChange={() => up(x.id, { seg: on ? x.seg.filter((y) => y !== g.id) : [...(x.seg || []), g.id] })} />{g.text || "Untitled segment"}</label>); })}</div></div>}
@@ -110,7 +110,7 @@ function App() {
               ))}
             </AnimatePresence>
           </ol>
-          <button type="button" className="btn" onClick={() => setList(sel, (l) => [...l, { id: uid(), text: "", ev: 1, imp: 3, ...(MONEY.has(sel) ? { amt: 0 } : {}), ...(sel === "vp" ? { seg: [] } : {}) }])}>Add to {meta[1].toLowerCase()}</button>
+          <button type="button" className="btn" onClick={() => setList(sel, (l) => [...l, { id: uid(), text: "", ev: "", imp: "", ...(MONEY.has(sel) ? { amt: "" } : {}), ...(sel === "vp" ? { seg: [] } : {}) }])}>Add to {meta[1].toLowerCase()}</button>
         </div>
         <div className="panel sc-side ps-side">
           <h2 className="tk-h"><span className="tk-step">3</span><span className="tk-ht">Risks and <span className="tip-wrap">checks<Tip term="riskiest assumption">An entry's risk is its importance times how little evidence backs it. The top of this list is what to test next.</Tip></span></span></h2>

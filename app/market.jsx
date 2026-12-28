@@ -68,7 +68,7 @@ function App() {
   const [flash, toast] = useToast();
   const up = (id, patch) => setS((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   const raw = (id) => s.items.find((x) => x.id === id) || {};
-  const add = () => { const id = uid(); setS((x) => ({ ...x, items: [...x.items, { id, name: "New segment", customers: 1000, value: 1000, serve: 50, win: 3, growth: 3, access: 3, fit: 3, source: "" }] })); setOpen(id); };
+  const add = () => { const id = uid(); setS((x) => ({ ...x, items: [...x.items, { id, name: "New segment", customers: "", value: "", serve: "", win: "", growth: "", access: "", fit: "", source: "" }] })); setOpen(id); };
   const pass = m.checks.filter((c) => c[1]).length;
   const maxSom = Math.max(1, ...m.items.map((i) => i.som));
 

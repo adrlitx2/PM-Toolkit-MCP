@@ -49,7 +49,7 @@ Booked moves per week is on track. 4 inputs drive it, and 2 are behind pace.
 - North Star now: 49.0
 - Target: 55.0
 - Input health: 61 of 100
-- Checks: 3 of 5
+- Checks: 4 of 6
 
 ### Booked moves per week
 
@@ -64,6 +64,7 @@ A booked move means a customer trusted us with their move. It grows when more le
 - **Pass** One North Star about customer value. “Booked moves per week” counts customers getting what they came for.
 - **Pass** Three to five inputs. 4 inputs the team can steer.
 - **Fix** Every input is tracked. “Repeat and referred moves” has no metric on the KPI dashboard.
+- **Pass** Every input has a weight. Each input says how much it counts toward health.
 - **Fix** Every input has work behind it. “Repeat and referred moves” has no OKR or Now item moving it.
 - **Pass** Inputs cover more than one kind. The inputs pull on different levers.
 

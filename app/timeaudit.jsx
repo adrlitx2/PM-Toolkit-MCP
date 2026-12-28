@@ -84,8 +84,8 @@ function App() {
   const [flash, toast] = useToast();
   const up = (id, patch) => setS((x) => ({ ...x, items: x.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
   const upL = (id, patch) => setS((x) => ({ ...x, lost: x.lost.map((l) => (l.id === id ? { ...l, ...patch } : l)) }));
-  const add = () => { const id = uid(); setS((x) => ({ ...x, items: [...x.items, { id, name: "New activity", kind: "admin", hours: 1, ai: "assist" }] })); setOpen(id); };
-  const addL = () => setS((x) => ({ ...x, lost: [...x.lost, { id: uid(), name: "Something that eats time", hours: 1 }] }));
+  const add = () => { const id = uid(); setS((x) => ({ ...x, items: [...x.items, { id, name: "New activity", kind: "admin", hours: "", ai: "assist" }] })); setOpen(id); };
+  const addL = () => setS((x) => ({ ...x, lost: [...x.lost, { id: uid(), name: "Something that eats time", hours: "" }] }));
   const inAi = (i) => aiuse.items.some((p) => p.from === "time:" + i.id);
   const helpable = a.items.filter((i) => i.ai !== "none" && i.hours > 0);
   const fresh = helpable.filter((i) => !inAi(i));

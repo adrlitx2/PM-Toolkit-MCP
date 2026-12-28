@@ -1,6 +1,6 @@
 // Experiment planner: a hypothesis, a sample size worked out from baseline and the smallest lift worth finding,
 // how many days that takes at your traffic, and a two-proportion test on the results.
-import { noneYet } from "./checks.js";
+import { noneYet, missingOf } from "./checks.js";
 export const XKEY = "experiments";
 export const validX = (v) => Array.isArray(v?.items);
 export const STATUS = [["planned", "Planned"], ["running", "Running"], ["done", "Finished"]];
@@ -40,10 +40,14 @@ export function sampleSize(x) {
   const za = inv(1 - (1 - (+x.conf || 95) / 100) / 2), zb = inv((+x.power || 80) / 100), pb = (p1 + p2) / 2;
   return Math.ceil((za * Math.sqrt(2 * pb * (1 - pb)) + zb * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2))) ** 2 / (p2 - p1) ** 2);
 }
+const PLAN_IN = [["baseline", "baseline rate"], ["mde", "smallest lift worth finding"], ["traffic", "daily visitors"]];
 export function plan(x) {
+  // A blank baseline, lift or traffic is missing, not zero: there's no sample size to work out yet.
+  const missing = missingOf(x, PLAN_IN);
+  if (missing.length) return { n: "", days: "", weeks: "", missing };
   const n = sampleSize(x), traffic = +x.traffic || 0;
   const days = traffic > 0 && Number.isFinite(n) ? Math.ceil((2 * n) / traffic) : Infinity;
-  return { n, days, weeks: Number.isFinite(days) ? Math.max(1, Math.ceil(days / 7)) : Infinity };
+  return { n, days, weeks: Number.isFinite(days) ? Math.max(1, Math.ceil(days / 7)) : Infinity, missing };
 }
 export function result(x) {
   const nA = +x.nA || 0, nB = +x.nB || 0, cA = +x.cA || 0, cB = +x.cB || 0;
@@ -71,6 +75,7 @@ export function analyze(s) {
   const checks = noneYet(items.length, "Add an experiment first.", [
     ["Every hypothesis names a change, who and a result", !vague.length, vague.length ? `${vague.map((x) => `“${x.name}”`).join(", ")} ${vague.length > 1 ? "are" : "is"} missing a part` : "Each one says what changes, for whom, and what should happen"],
     ["Every test tracks one metric", !nometric.length, nometric.length ? `Pick a metric for ${nometric.map((x) => `“${x.name}”`).join(", ")}` : "Each test has its success metric named up front"],
+    ["Every test has its numbers to plan with", !items.some((x) => x.p.missing.length), items.some((x) => x.p.missing.length) ? items.filter((x) => x.p.missing.length).map((x) => `Add the ${x.p.missing.join(", ")} for “${x.name}”`).join("; ") : "Each test has a baseline, a lift worth finding and its traffic"],
     ["Every test can finish in eight weeks", !slow.length, slow.length ? `${slow.map((x) => `“${x.name}”`).join(", ")} would take ${slow.map((x) => (Number.isFinite(x.p.weeks) ? `${x.p.weeks} weeks` : "forever")).join(", ")}. Test a bigger change or a busier step` : "Nothing waits more than two months for an answer"],
     ["No result called before its sample", !early.length, early.length ? `${early.map((x) => `“${x.name}”`).join(", ")} stopped short, so the result may be noise` : "Every finished test reached its planned sample"],
     ["Running tests have a start date", items.every((x) => x.status === "planned" || String(x.start || "").trim()), items.some((x) => x.status !== "planned" && !String(x.start || "").trim()) ? "Add a start date, so the days to a full sample can be counted" : "Every live test says when it started"],

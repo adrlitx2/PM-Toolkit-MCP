@@ -14,7 +14,7 @@ function ToBacklog({ a, flash }) {
       const have = new Set(v.items.map((i) => i.trustKey).filter(Boolean)), add = [];
       for (const r of a.rows.filter((x) => x.ready)) for (const p of T.PATTERNS.filter((p) => +r[p.id] !== 1)) {
         const key = `${r.id}:${p.id}`; if (have.has(key)) continue;
-        add.push({ id: uid(), trustKey: key, type: "Improvement", title: `${p.fix.replace(/\.$/, "")} (${r.name})`, pts: 3, pri: "Should", value: 3, ready: false }); n++;
+        add.push({ id: uid(), trustKey: key, type: "Improvement", title: `${p.fix.replace(/\.$/, "")} (${r.name})`, pts: "", pri: "Should", value: "", ready: false }); n++;
       }
       return { ...v, items: [...v.items, ...add] };
     }, validB);

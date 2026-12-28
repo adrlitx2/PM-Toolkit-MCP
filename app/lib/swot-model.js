@@ -44,12 +44,15 @@ export const MOVES = [
 ];
 const sum = (l) => l.reduce((a, x) => a + (+x.w || 0), 0);
 // Threats count by how much they'd hurt times how likely they are, scaled back to 1 to 5.
-const tsum = (l) => l.reduce((a, x) => a + ((+x.w || 0) * (+x.l || 3)) / 3, 0);
+// A blank likelihood leaves the threat out until it's rated. Older saved threats with no likelihood at all still count as 3.
+const tsum = (l) => l.reduce((a, x) => a + (x.l === "" ? 0 : ((+x.w || 0) * (+x.l || 3)) / 3), 0);
 export function analyze(k) {
   const S = sum(k.s), W = sum(k.w), O = sum(k.o), T = tsum(k.t);
   const inside = S + W ? ((S - W) / (S + W)) * 100 : 0, outside = O + T ? ((O - T) / (O + T)) * 100 : 0;
   const plan = inside >= 0 ? (outside >= 0 ? "so" : "st") : (outside >= 0 ? "wo" : "wt");
-  const top = (q) => [...k[q]].sort((a, b) => (q === "t" ? (+b.w) * (+b.l || 3) - (+a.w) * (+a.l || 3) : +b.w - +a.w))[0];
-  return { S, W, O, T, inside, outside, plan, top };
+  const top = (q) => [...k[q]].filter((x) => x.w !== "" && !(q === "t" && x.l === "")).sort((a, b) => (q === "t" ? (+b.w) * (+b.l || 3) - (+a.w) * (+a.l || 3) : +b.w - +a.w))[0];
+  // Items with a blank rating don't count toward the position yet.
+  const unrated = ["s", "w", "o", "t"].flatMap((q) => k[q].filter((x) => x.w === "" || (q === "t" && x.l === "")).map((x) => ({ q, id: x.id, name: x.name })));
+  return { S, W, O, T, inside, outside, plan, top, unrated };
 }
 export const PLAN_WORD = { so: "Grow", wo: "Fix to grow", st: "Defend", wt: "Protect" };

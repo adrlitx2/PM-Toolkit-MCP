@@ -9,7 +9,7 @@ import { reportHTML, bars, legend, stats, table, esc, C, clip } from "./lib/repo
 import { PKEY, SAMPLE as PSAMPLE, validP, score } from "./lib/initiatives.js";
 import { RKEY, SAMPLE as RSAMPLE, validRisk } from "./lib/risk-model.js";
 
-import { SHKEY as KEY, validSH as valid, SAMPLE, STANCE, quad, avg, alignment, talkFirst } from "./lib/stakeholder-model.js";
+import { SHKEY as KEY, validSH as valid, SAMPLE, STANCE, quad, avg, alignment, talkFirst, placed } from "./lib/stakeholder-model.js";
 export { SAMPLE, STANCE, quad, alignment, talkFirst };
 const SNAME = Object.fromEntries(STANCE.map(([v, n]) => [v, n])), SCOLOR = Object.fromEntries(STANCE.map(([v, , c]) => [v, c]));
 const NEXT = { 0: 1, 1: 2, 2: -2, "-2": -1, "-1": 0 };
@@ -28,6 +28,7 @@ function Map({ people }) {
       <text x={W / 2} y={H - 10} className="al" textAnchor="middle">Interest →</text>
       <text x={13} y={H / 2} className="al" textAnchor="middle" transform={`rotate(-90 13 ${H / 2})`}>Influence →</text>
       {people.map((p, i) => {
+        if (!placed(p)) return null;
         const key = p.inf + "-" + p.int, n = (seen[key] = (seen[key] || 0) + 1) - 1;
         return (
           <motion.g key={p.id} initial={false} animate={{ x: x(p.int) + n * 16, y: y(p.inf) - n * 6 }} transition={spring}>
@@ -60,7 +61,7 @@ export function report(s, cols) {
 <text x="${P + 8}" y="${P + 16}" class="q">Keep satisfied</text><text x="${W - P - 8}" y="${P + 16}" class="q" text-anchor="end">Manage closely</text>
 <text x="${P + 8}" y="${H - P - 8}" class="q">Monitor</text><text x="${W - P - 8}" y="${H - P - 8}" class="q" text-anchor="end">Keep informed</text>
 <text x="${W / 2}" y="${H - 8}" class="s" text-anchor="middle">Interest →</text><text x="13" y="${H / 2}" class="s" text-anchor="middle" transform="rotate(-90 13 ${H / 2})">Influence →</text>
-${s.people.map((p, i) => { const n = (seen[p.inf + "-" + p.int] = (seen[p.inf + "-" + p.int] || 0) + 1) - 1; const cx = x(p.int) + n * 16, cy = y(p.inf) - n * 6; return `<circle cx="${cx}" cy="${cy}" r="12" fill="${mix(avg(p))}"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" class="dot">${i + 1}</text>`; }).join("")}</svg>`;
+${s.people.map((p, i) => { if (!placed(p)) return ""; const n = (seen[p.inf + "-" + p.int] = (seen[p.inf + "-" + p.int] || 0) + 1) - 1; const cx = x(p.int) + n * 16, cy = y(p.inf) - n * 6; return `<circle cx="${cx}" cy="${cy}" r="12" fill="${mix(avg(p))}"/><text x="${cx}" y="${cy + 4}" text-anchor="middle" class="dot">${i + 1}</text>`; }).join("")}</svg>`;
   const tf = talkFirst(s.people, cols);
   const body = stats(al.slice(0, 4).map(({ c, a }) => [clip(c.name, 28), a == null ? "–" : (a > 0 ? "+" : "") + fmt(a), a == null ? "" : a >= 25 ? "good" : a < 0 ? "bad" : "warn"])) +
     `<h2>Who to manage closely</h2>${map}${table(["#", "Stakeholder", "Approach"], s.people.map((p, i) => [String(i + 1), `${esc(p.name)}<br><small>${esc(p.role)}</small>`, quad(p)]))}` +
@@ -88,7 +89,7 @@ function App() {
   const pushback = s.people.flatMap((p) => cols.filter((c) => p.inf >= 3 && p.st && p.st[c.id] <= -1).map((c) => ({ p, c, key: p.id + ":" + c.id })));
   const sendRisks = () => {
     const have = new Set(risks.items.map((r) => r.shKey).filter(Boolean));
-    const add = pushback.filter((x) => !have.has(x.key)).map(({ p, c, key }) => ({ id: uid(), shKey: key, init: c.id, name: `Pushback from ${p.name.toLowerCase()} on ${c.name.toLowerCase()}`, l: p.st[c.id] === -2 ? 4 : 3, i: Math.min(5, p.inf), response: "Reduce", plan: `Meet ${p.name.toLowerCase()} one-on-one before kickoff`, owner: "Product", l2: 2, i2: Math.min(5, p.inf) }));
+    const add = pushback.filter((x) => !have.has(x.key)).map(({ p, c, key }) => ({ id: uid(), shKey: key, init: c.id, name: `Pushback from ${p.name.toLowerCase()} on ${c.name.toLowerCase()}`, l: p.st[c.id] === -2 ? 4 : 3, i: Math.min(5, p.inf), response: "Reduce", plan: `Meet ${p.name.toLowerCase()} one-on-one before kickoff`, owner: "Product", l2: "", i2: Math.min(5, p.inf) }));
     updateOther(RKEY, RSAMPLE, (r) => { r.items = [...r.items, ...add]; return r; }, validRisk);
     flash(add.length ? `Added ${add.length} risk${add.length > 1 ? "s" : ""} to the risk matrix` : "Those risks are already in the matrix");
   };
@@ -98,7 +99,7 @@ function App() {
       <div className="tk-bar">
         <input className="tk-scenario" aria-label="Title" value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} />
         <div className="tk-actions">
-          <button type="button" className="btn" onClick={() => { const id = uid(); setS((p) => ({ ...p, people: [...p.people, { id, name: "New stakeholder", role: "", inf: 3, int: 3, st: {} }] })); setOpen(id); }}>Add stakeholder</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setS((p) => ({ ...p, people: [...p.people, { id, name: "New stakeholder", role: "", inf: "", int: "", st: {} }] })); setOpen(id); }}>Add stakeholder</button>
           <ExportMenu flash={flash} name="stakeholders" report={() => report(s, cols)} markdown={() => markdown(s, cols)} csv={() => csv(s, cols)}
             onReset={() => { if (confirm("Replace your stakeholders with the sample?")) setS(SAMPLE()); }} />
         </div>
@@ -150,8 +151,8 @@ function App() {
               <button type="button" className="kano-head sc-head sh" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
                 <span className="tk-idx">{i + 1}</span>
                 <span className="kano-name">{p.name}<small>{p.role || "No role yet"}</small></span>
-                <span className="kano-bw"><small>Influence</small><b>{p.inf}</b></span>
-                <span className="kano-bw"><small>Interest</small><b>{p.int}</b></span>
+                <span className="kano-bw"><small>Influence</small><b>{p.inf === "" ? "–" : p.inf}</b></span>
+                <span className="kano-bw"><small>Interest</small><b>{p.int === "" ? "–" : p.int}</b></span>
                 <span className="kano-cat" style={{ "--c": p.inf >= 3 && p.int >= 3 ? "var(--accent)" : "#8a9199" }}>{quad(p)}</span>
               </button>
               <AnimatePresence initial={false}>{open === p.id && (

@@ -88,7 +88,7 @@ function App() {
     updateOther(PKEY, PSAMPLE, (p) => { fresh.forEach((i) => p.items.push(toStudio(i))); return p; }, validP);
     flash(`Sent ${fresh.length} to the prioritization studio`);
   };
-  const add = () => { const id = uid(); setS((x) => ({ ...x, items: [...x.items, { id, name: "New use case", team: "", volume: 100, minutes: 5, value: 3, feas: 3, data: 3, safe: 3, adopt: 3, sens: "internal", mode: "", effort: 2, owner: "" }] })); setOpen(id); };
+  const add = () => { const id = uid(); setS((x) => ({ ...x, items: [...x.items, { id, name: "New use case", team: "", volume: "", minutes: "", value: "", feas: "", data: "", safe: "", adopt: "", sens: "internal", mode: "", effort: "", owner: "" }] })); setOpen(id); };
   const pass = a.checks.filter((c) => c[1]).length;
   const startNew = a.start.filter((i) => !inStudio(i));
 

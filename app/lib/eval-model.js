@@ -1,5 +1,6 @@
 // AI eval scorecard: the quality bars an AI feature has to clear before launch, the test cases that
 // check each one, and a ship-or-hold call that won't pass a bar on too few tests or a failed critical case.
+import { unset } from "./checks.js";
 export const EKEY = "evals";
 export const validE = (v) => Array.isArray(v?.criteria) && Array.isArray(v?.cases);
 export const RESULTS = [["untested", "Not run"], ["pass", "Pass"], ["fail", "Fail"]];
@@ -61,10 +62,11 @@ export function analyze(s) {
     const pass = run.filter((k) => k.result === "pass").length;
     const rate = run.length ? (pass / run.length) * 100 : 0;
     const [lo, hi] = wilson(pass, run.length);
-    const bar = +c.bar || 0;
+    // A blank bar is missing, not 0: nothing clears a bar nobody set.
+    const noBar = unset(c.bar), bar = +c.bar || 0;
     const critFail = run.filter((k) => k.critical && k.result === "fail");
-    const meets = run.length > 0 && rate >= bar;
-    return { ...c, metric: false, n: list.length, run: run.length, pass, rate, lo, hi, meets, sure: meets && lo >= bar, enough: run.length >= minN, critFail, attain: bar ? Math.min(1, rate / bar) : run.length ? 1 : 0, untested: list.length - run.length };
+    const meets = !noBar && run.length > 0 && rate >= bar;
+    return { ...c, metric: false, n: list.length, run: run.length, pass, rate, lo, hi, meets, sure: meets && lo >= bar, enough: run.length >= minN, critFail, attain: noBar ? 0 : bar ? Math.min(1, rate / bar) : run.length ? 1 : 0, noBar, untested: list.length - run.length };
   });
   const wsum = crit.reduce((t, c) => t + (+c.weight || 0), 0);
   const score = wsum ? (crit.reduce((t, c) => t + (+c.weight || 0) * c.attain, 0) / wsum) * 100 : 0;
@@ -73,8 +75,9 @@ export function analyze(s) {
   const below = crit.filter((c) => (c.metric ? c.has : c.run > 0) && !c.meets);
   const missing = crit.filter((c) => c.metric && !c.has);
   const shaky = crit.filter((c) => c.meets && !c.sure);
+  const unsetC = crit.filter((c) => unset(c.weight) || c.noBar);
   // Hold on any failed critical case or missed bar. Untested before any of those reads as "not enough tests".
-  const verdict = !crit.length ? "empty" : critical.length ? "block" : below.length ? "below" : thin.length || missing.length ? "untested" : shaky.length ? "shaky" : "ship";
+  const verdict = !crit.length ? "empty" : critical.length ? "block" : below.length ? "below" : unsetC.length ? "unset" : thin.length || missing.length ? "untested" : shaky.length ? "shaky" : "ship";
   const q = (l) => l.map((c) => `“${c.name}”`).join(", ");
   const noResult = crit.filter((c) => (c.metric ? !c.has : !c.run)), passed = crit.filter((c) => c.meets);
   const cases = crit.filter((c) => !c.metric);
@@ -84,14 +87,16 @@ export function analyze(s) {
     // A bar with no results is neither met nor missed, so it can't count toward "met".
     ["Every bar is met", crit.length > 0 && !below.length && !noResult.length, below.length ? `${q(below)} ${below.length > 1 ? "are" : "is"} under the bar` : !crit.length ? "No bars set yet" : noResult.length ? `No results yet for ${q(noResult)}` : "Every quality bar clears"],
     ["The passes hold up on a bigger sample", passed.length > 0 && !shaky.length, shaky.length ? `${q(shaky)} could fall under the bar with more tests. Run more before you lean on ${shaky.length > 1 ? "them" : "it"}` : !passed.length ? "Nothing has passed yet, so there is nothing to check" : "Even the low end of each likely range clears the bar"],
+    ["Every quality has a bar and a weight", crit.length > 0 && !unsetC.length, !crit.length ? "No bars set yet" : unsetC.length ? `Set ${unsetC.map((c) => `${[unset(c.weight) && "a weight", c.noBar && "a bar"].filter(Boolean).join(" and ")} for “${c.name}”`).join("; ")}` : "Each bar says how good is good enough and how much it counts"],
     ["Safety and made-up answers are tested", cases.some((c) => /invent|make|made|hallucin|unsafe|harm|refus|safe/i.test(c.name)), "A wrong answer said with confidence is the failure customers remember"],
     ["Every case has been run", s.cases.length > 0 && s.cases.every((k) => k.result !== "untested"), !s.cases.length ? "No test cases yet" : s.cases.some((k) => k.result === "untested") ? `${s.cases.filter((k) => k.result === "untested").length} case${s.cases.filter((k) => k.result === "untested").length > 1 ? "s haven't" : " hasn't"} been run yet` : "Every case has a result"],
   ];
-  return { crit, score, verdict, checks, critical, below, thin, shaky, missing, minN, tested: s.cases.filter((k) => k.result !== "untested").length };
+  return { crit, score, verdict, checks, unset: unsetC, critical, below, thin, shaky, missing, minN, tested: s.cases.filter((k) => k.result !== "untested").length };
 }
 export const VERDICT = {
   ship: ["Ready to ship", "Every bar is met, on enough tests that it isn't luck.", "good"],
   shaky: ["Passes, on a small sample", "Every bar is met, but more tests could change that.", "warn"],
+  unset: ["Not ready to judge", "A quality bar is missing its bar or its weight.", "warn"],
   untested: ["Not enough tests yet", "Some bars don't have enough results to call.", "warn"],
   below: ["Hold the launch", "A quality bar isn't met yet.", "warn"],
   block: ["Hold the launch", "A critical case failed.", "bad"],

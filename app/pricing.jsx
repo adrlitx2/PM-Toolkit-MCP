@@ -9,7 +9,7 @@ import { PRKEY, validPr, SAMPLE, analyze } from "./lib/pricing-model.js";
 import { MKEY, SAMPLE as MSAMPLE, validM } from "./lib/market-model.js";
 export { SAMPLE };
 
-const usd = (v) => (v == null ? "–" : "$" + fmt(v, v < 100 && v % 1 ? 2 : 0));
+const usd = (v) => (v == null || v === "" ? "–" : "$" + fmt(v, v < 100 && v % 1 ? 2 : 0));
 const LINES = [["tooCheap", "Too cheap to trust", "var(--orange)", C.o, "4 3"], ["notCheap", "Not a bargain", "var(--orange)", C.o, ""], ["notExp", "Not expensive", "var(--blue)", C.b, ""], ["tooExp", "Too expensive", "var(--blue)", C.b, "4 3"]];
 const series = (a) => ({ tooCheap: a.c.tooCheap, notCheap: a.notCheap, notExp: a.notExp, tooExp: a.c.tooExp });
 
@@ -84,7 +84,7 @@ function App() {
     updateOther(MKEY, MSAMPLE, (m) => { const g = m.items.find((x) => x.id === target.id); if (g) g.value = yearly; return m; }, validM);
     flash(`${target.name} is now worth ${usd(yearly)} a year in market sizing`);
   };
-  const add = () => { const id = uid(); setS((x) => ({ ...x, tiers: [...x.tiers, { id, name: "New tier", price: Math.round((a.tiers.at(-1)?.price || 50) * 2), mix: 10, has: "" }] })); setOpen(id); };
+  const add = () => { const id = uid(); setS((x) => ({ ...x, tiers: [...x.tiers, { id, name: "New tier", price: "", mix: "", has: "" }] })); setOpen(id); };
 
   return (
     <div className="tk">
@@ -110,7 +110,7 @@ function App() {
           <p className="tk-help au-keys pr-keys">{LINES.map(([k, t, c, , d]) => <span key={k}><i className={d ? "dash" : ""} style={{ "--c": c }} />{t}</span>)}<span><i className="band" />Accepted range</span><span><i className="mark" />Least pushback, normal price</span></p>
           <h3 className="tk-sub">Expected share of buyers by tier</h3>
           <ol className="pr-tiers">
-            {a.tiers.map((t) => <li key={t.id} className={a.inRange(t.price) ? "" : "out"}><span><b>{t.name}</b><small>{usd(t.price)} a month{a.inRange(t.price) ? "" : " · outside the range"}</small></span><i><motion.em initial={false} animate={{ width: `${a.mixSum ? (t.mix / a.mixSum) * 100 : 0}%` }} transition={spring} /></i><b className="pr-mix">{fmt(a.mixSum ? (t.mix / a.mixSum) * 100 : 0)}%</b></li>)}
+            {a.tiers.map((t) => <li key={t.id} className={a.inRange(t.price) ? "" : "out"}><span><b>{t.name}</b><small>{usd(t.price)} a month{t.price === "" ? " · no price yet" : a.inRange(t.price) ? "" : " · outside the range"}</small></span><i><motion.em initial={false} animate={{ width: `${a.mixSum && t.mix !== "" ? (t.mix / a.mixSum) * 100 : 0}%` }} transition={spring} /></i><b className="pr-mix">{t.mix === "" ? "–" : `${fmt(a.mixSum ? (t.mix / a.mixSum) * 100 : 0)}%`}</b></li>)}
           </ol>
         </div>
         <div className="panel sc-side ps-side">
@@ -136,7 +136,7 @@ function App() {
               <motion.li key={t.id} className="kano-row lc-row" layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring}>
                 <button type="button" className="lc-head-btn" aria-expanded={open === t.id} onClick={() => setOpen(open === t.id ? null : t.id)}>
                   <span className="kano-name">{t.name}<small>{t.has || "Say what's included"}</small></span>
-                  <span className="kano-cat" style={{ "--c": a.inRange(t.price) ? "var(--accent)" : "var(--orange)" }}>{usd(t.price)} a month</span>
+                  <span className="kano-cat" style={{ "--c": t.price === "" ? "var(--muted)" : a.inRange(t.price) ? "var(--accent)" : "var(--orange)" }}>{t.price === "" ? "No price yet" : `${usd(t.price)} a month`}</span>
                 </button>
                 <AnimatePresence initial={false}>
                   {open === t.id && (

@@ -1,5 +1,6 @@
 // Business Model Canvas: nine blocks, each entry rated for how much it matters and how much
 // evidence backs it, so the riskiest assumptions rise to the top. Costs and revenue carry monthly amounts.
+import { unset, missingOf, ratedCheck } from "./checks.js";
 export const BMKEY = "bmc";
 export const validBM = (v) => v?.blocks && typeof v.blocks === "object";
 export const BLOCKS = [
@@ -33,23 +34,26 @@ export const SAMPLE = () => ({
 });
 
 // Risk is how much an entry matters times how little evidence backs it. Proven entries carry no risk.
-export const risk = (x) => (+x.imp || 1) * (3 - Math.max(1, Math.min(3, +x.ev || 1)));
+export const risk = (x) => (unset(x.imp) || unset(x.ev) ? "" : (+x.imp || 1) * (3 - Math.max(1, Math.min(3, +x.ev || 1))));
+const RATED = [["imp", "how much it matters"], ["ev", "evidence"]];
 export function analyze(m) {
   const b = (k) => m.blocks[k] || [];
-  const all = BLOCKS.flatMap(([k, name]) => b(k).map((x) => ({ ...x, block: k, blockName: name, r: risk(x) })));
+  const all = BLOCKS.flatMap(([k, name]) => b(k).map((x) => ({ ...x, block: k, blockName: name, r: risk(x), missing: missingOf(x, RATED) })));
   const rev = b("revenue").reduce((a, x) => a + (+x.amt || 0), 0), cost = b("costs").reduce((a, x) => a + (+x.amt || 0), 0);
   const margin = rev > 0 ? (rev - cost) / rev : null;
   const empty = BLOCKS.filter(([k]) => !b(k).some((x) => String(x.text || "").trim())).map(([, n]) => n);
   const covered = new Set(b("vp").flatMap((v) => v.seg || []));
   const orphan = b("segments").filter((s) => !covered.has(s.id));
   const core = ["segments", "vp", "revenue"].filter((k) => !b(k).some((x) => +x.ev >= 2)).map((k) => BLOCKS.find((x) => x[0] === k)[1]);
-  const risky = all.filter((x) => x.r > 0 && String(x.text || "").trim()).sort((a, z) => z.r - a.r || z.imp - a.imp);
+  const risky = all.filter((x) => +x.r > 0 && String(x.text || "").trim()).sort((a, z) => z.r - a.r || z.imp - a.imp);
+  const unrated = all.filter((x) => String(x.text || "").trim() && x.missing.length);
   const checks = [
     ["All nine blocks filled", !empty.length, empty.length ? `${empty.join(", ")} ${empty.length > 1 ? "are" : "is"} empty` : "Every block has at least one entry"],
     ["Revenue covers costs", rev >= cost && rev > 0, rev <= 0 ? "Add revenue streams with monthly amounts" : rev >= cost ? `That leaves a ${Math.round(margin * 100)}% margin` : `Costs are ${Math.round(((cost - rev) / rev) * 100)}% more than revenue`],
     ["Every segment gets a value proposition", b("segments").length > 0 && !orphan.length, !b("segments").length ? "Add a customer segment first" : orphan.length ? `${orphan.map((s) => `“${s.text}”`).join(", ")} ${orphan.length > 1 ? "have" : "has"} no value proposition aimed at ${orphan.length > 1 ? "them" : "it"}` : "Each segment has a reason to pick you"],
     ["The core rests on evidence", !core.length, core.length ? `${core.join(", ")} ${core.length > 1 ? "run" : "runs"} on guesses alone` : "Segments, value and revenue each have evidence behind them"],
+    ratedCheck("Every entry is rated", unrated, (x) => x.text, "Each entry says how much it matters and what backs it"),
     ["Costs are counted", cost > 0, cost > 0 ? "The margin includes what it costs to run" : "Add the main costs, so the margin means something"],
   ];
-  return { all, rev, cost, margin, risky, checks, orphan };
+  return { all, rev, cost, margin, risky, checks, orphan, unrated };
 }

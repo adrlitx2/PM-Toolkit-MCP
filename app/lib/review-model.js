@@ -1,6 +1,7 @@
 // Product review brief: a one-page pre-read for a leadership review. It states the decision, the options
 // with their trade-offs, the recommendation, the risks and what you need from the room, and checks the
 // brief is ready to send. Shared by the live tool and the MCP server.
+import { unset } from "./checks.js";
 export const RVKEY = "review";
 export const validRV = (v) => Array.isArray(v?.options) && Array.isArray(v?.risks) && Array.isArray(v?.needs);
 export const RISK = ["Low", "Medium", "High"];
@@ -36,7 +37,10 @@ const words = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
 const has = (s) => String(s || "").trim().length > 0;
 const NOTHING = /\b(wait|nothing|status quo|keep (it|them|as)|hold|pause|later|don't)\b/i;
 // A simple 0 to 100 read of each option from the brief's own ratings: impact counts most, then how easy and how safe it is.
+// An option missing a rating has no score yet, rather than one built on a guess.
+export const optionGaps = (o) => [unset(o.impact) && "impact", unset(o.effort) && "effort", !RISK.includes(o.risk) && "risk"].filter(Boolean);
 export function optionScore(o) {
+  if (optionGaps(o).length) return "";
   const imp = Math.max(1, Math.min(5, +o.impact || 1)), eff = Math.max(1, Math.min(5, +o.effort || 1)), rk = Math.max(0, RISK.indexOf(o.risk));
   return Math.round(((imp - 1) / 4) * 50 + ((5 - eff) / 4) * 25 + ((2 - rk) / 2) * 25);
 }
@@ -47,13 +51,14 @@ export function wordCount(b) {
 export function analyze(b) {
   const options = b.options.map((o) => ({ ...o, score: optionScore(o), isRec: o.id === b.rec }));
   const rec = options.find((o) => o.isRec);
-  const best = [...options].sort((x, y) => y.score - x.score)[0];
+  const best = options.filter((o) => o.score !== "").sort((x, y) => y.score - x.score)[0];
   const wc = wordCount(b);
   const checks = [
     ["Asks one clear question", words(b.question) >= 5 && /\?\s*$/.test(String(b.question || "")), "Write the decision as a question the room can answer"],
     ["Two or more real options", options.filter((o) => has(o.name)).length >= 2, `${options.length} option${options.length === 1 ? "" : "s"}`],
     ["Includes waiting or doing nothing", options.some((o) => NOTHING.test(`${o.name} ${o.summary}`)), "Show what happens if the room says not yet"],
     ["Every option has a downside", options.length > 0 && options.every((o) => has(o.cons)), "An option with no downside reads as a sales pitch"],
+    ["Every option is rated", !options.some((o) => o.score === ""), options.some((o) => o.score === "") ? `Rate the ${options.filter((o) => o.score === "").map((o) => `${optionGaps(o).join(", ")} of “${o.name || "the new option"}”`).join("; ")}` : "Each option has impact, effort and risk"],
     ["Makes a recommendation", !!rec && words(b.why) >= 6, rec ? "Says which option and why" : "Pick one and say why in a sentence"],
     ["Risks have a plan", b.risks.length > 0 && b.risks.every((r) => has(r.plan)), b.risks.length ? "Each risk says what you'll do about it" : "Name the risk that worries you most"],
     ["Says what you need from the room", b.needs.some((n) => has(n.text)), "End with the yes, the money or the people you need"],
@@ -62,12 +67,12 @@ export function analyze(b) {
   ];
   const passed = checks.filter((c) => c[1]).length;
   const verdict = passed === checks.length ? "Ready to send" : passed >= checks.length - 2 ? "Almost ready" : "Needs work";
-  return { options, rec, best, wordCount: wc, checks, passed, verdict, recDiffers: !!rec && !!best && best.id !== rec.id && best.score - rec.score >= 10 };
+  return { options, rec, best, wordCount: wc, checks, passed, verdict, recDiffers: !!rec && !!best && rec.score !== "" && best.id !== rec.id && best.score - rec.score >= 10 };
 }
 // The brief as a proposed decision for the decision log, scored on the brief's own impact, ease and risk ratings.
 export function toDecision(b, uid) {
   const crit = [{ id: "c1", name: "Impact", w: 50 }, { id: "c2", name: "Ease", w: 25 }, { id: "c3", name: "Low risk", w: 25 }];
-  const options = b.options.map((o) => ({ id: o.id, name: o.name, s: { c1: Math.max(1, Math.min(5, +o.impact || 1)), c2: 6 - Math.max(1, Math.min(5, +o.effort || 1)), c3: [5, 3, 1][Math.max(0, RISK.indexOf(o.risk))] } }));
+  const options = b.options.map((o) => ({ id: o.id, name: o.name, s: { c1: unset(o.impact) ? "" : Math.max(1, Math.min(5, +o.impact || 1)), c2: unset(o.effort) ? "" : 6 - Math.max(1, Math.min(5, +o.effort || 1)), c3: RISK.includes(o.risk) ? [5, 3, 1][RISK.indexOf(o.risk)] : "" } }));
   return { id: uid, reviewId: b.id || "review", name: String(b.question || "").replace(/\?\s*$/, ""), date: iso(Date.now()), owner: "", status: "proposed", door: b.door === "two" ? "two" : "one",
     initId: "", metricId: "", revisit: "", context: b.context || "", criteria: crit, options, chosen: b.rec || "", why: b.why || "", outcome: "" };
 }

@@ -193,7 +193,7 @@ function App() {
       const items = [...sv.items];
       for (const r of a.roles.filter((x) => x.n)) {
         const node = toPersona(a, r.id), key = `iv:${r.id}`, at = items.findIndex((x) => x.ivKey === key);
-        if (at >= 0) items[at] = { ...items[at], ...node }; else { items.push({ id: uid(), ivKey: key, age: "", gender: "", occupation: "", location: "", devices: "", share: 3, value: 3, reach: 3, ...node }); added++; }
+        if (at >= 0) items[at] = { ...items[at], ...node }; else { items.push({ id: uid(), ivKey: key, age: "", gender: "", occupation: "", location: "", devices: "", share: "", value: "", reach: "", ...node }); added++; }
       }
       return { ...sv, items };
     }, validP);
@@ -205,7 +205,7 @@ function App() {
       const items = [...sv.items];
       for (const r of a.roles) for (const pr of toProblems(a, r.id)) {
         const { key, ...node } = pr, at = items.findIndex((x) => x.ivKey === key);
-        if (at >= 0) items[at] = { ...items[at], ...node }; else { items.push({ id: uid(), ivKey: key, when: "", today: "", status: "New", metric: "", idea: "", size: 3, sev: 3, fit: 3, ...node }); added++; }
+        if (at >= 0) items[at] = { ...items[at], ...node }; else { items.push({ id: uid(), ivKey: key, when: "", today: "", status: "New", metric: "", idea: "", size: "", sev: "", fit: "", ...node }); added++; }
       }
       return { ...sv, items };
     }, validPS);

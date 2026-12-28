@@ -1,5 +1,6 @@
 // Pricing: a Van Westendorp price-sensitivity survey gives the range buyers accept, and a Good, Better,
 // Best tier plan is checked against it. The blended price can set a segment's yearly value in market sizing.
+import { unset } from "./checks.js";
 export const PRKEY = "pricing";
 export const validPr = (v) => typeof v?.survey === "string" && Array.isArray(v?.tiers);
 
@@ -58,10 +59,15 @@ export function analyze(s) {
   const pme = rows.length ? cross(prices, c.tooExp, notExp) : null;
   const opp = rows.length ? cross(prices, c.tooCheap, c.tooExp) : null;
   const ipp = rows.length ? cross(prices, c.cheap, c.exp) : null;
-  const tiers = [...s.tiers].map((t) => ({ ...t, price: Math.max(0, +t.price || 0), mix: Math.max(0, +t.mix || 0) })).sort((a, b) => a.price - b.price);
+  // A tier with a blank price or share isn't a $0 tier: it's listed last and left out of the math until filled in.
+  const all = [...s.tiers].map((t) => ({ ...t, price: unset(t.price) ? "" : Math.max(0, +t.price || 0), mix: unset(t.mix) ? "" : Math.max(0, +t.mix || 0) }));
+  const unpriced = all.filter((t) => t.price === "" || t.mix === "");
+  const priced = all.filter((t) => !unpriced.includes(t)).sort((a, b) => a.price - b.price);
+  const tiersAll = [...priced, ...unpriced];
+  const tiers = priced;
   const mixSum = tiers.reduce((t, x) => t + x.mix, 0);
   const blended = mixSum ? tiers.reduce((t, x) => t + x.price * x.mix, 0) / mixSum : 0;
-  const inRange = (p) => pmc != null && pme != null && p >= pmc && p <= pme;
+  const inRange = (p) => p !== "" && pmc != null && pme != null && p >= pmc && p <= pme;
   const steps = tiers.slice(1).map((t, i) => ({ from: tiers[i], to: t, x: tiers[i].price ? t.price / tiers[i].price : 0 }));
   const offSteps = steps.filter((x) => x.x < 1.5 || x.x > 3);
   const mid = tiers.length === 3 ? tiers[1] : null;
@@ -71,7 +77,8 @@ export function analyze(s) {
     ["The entry price is inside the range", !!tiers.length && inRange(tiers[0].price), !tiers.length ? "Add a tier" : pmc == null ? "The survey needs answers first" : inRange(tiers[0].price) ? `${tiers[0].name} at $${tiers[0].price} sits between $${Math.round(pmc)} and $${Math.round(pme)}` : `${tiers[0].name} at $${tiers[0].price} is outside the range buyers accept, $${Math.round(pmc)} to $${Math.round(pme)}`],
     ["Each step up is a clear jump", tiers.length > 1 && !offSteps.length, tiers.length < 2 ? "Add a second tier to compare" : offSteps.length ? `${offSteps.map((x) => `${x.from.name} to ${x.to.name} is ${x.x.toFixed(1)}×`).join(", ")}. Steps of about 1.5× to 3× read as clearly different plans` : "Each tier costs 1.5× to 3× the one below"],
     ["Most buyers land in the middle", !!mid && tiers.every((t) => t === mid || t.mix <= mid.mix), !mid ? "With three tiers, the middle one is usually the one you want most people to pick" : tiers.every((t) => t === mid || t.mix <= mid.mix) ? `${mid.name} has the biggest share or ties for it` : `You expect more buyers on ${tiers.filter((t) => t !== mid && t.mix > mid.mix).map((t) => t.name).join(" and ")} than on ${mid.name}. Make the middle tier the obvious pick`],
-    ["Each tier says what's in it", tiers.length > 0 && tiers.every((t) => String(t.has || "").trim()), tiers.some((t) => !String(t.has || "").trim()) ? "Say what each tier includes, so buyers can see why it costs more" : "Buyers can see what each tier adds"],
+    ["Every tier has a price and a share", !unpriced.length, unpriced.length ? `Add the ${[...new Set(unpriced.flatMap((t) => [t.price === "" && "price", t.mix === "" && "expected share"].filter(Boolean)))].join(" and ")} for ${unpriced.map((t) => `“${t.name || "the new tier"}”`).join(", ")}, so ${unpriced.length > 1 ? "they count" : "it counts"}` : "Each tier has a price and an expected share"],
+    ["Each tier says what's in it", tiersAll.length > 0 && tiersAll.every((t) => String(t.has || "").trim()), tiersAll.some((t) => !String(t.has || "").trim()) ? "Say what each tier includes, so buyers can see why it costs more" : "Buyers can see what each tier adds"],
   ];
-  return { rows, bad, prices, c, notCheap, notExp, pmc, pme, opp, ipp, tiers, mixSum, blended, steps, checks, inRange };
+  return { rows, bad, prices, c, notCheap, notExp, pmc, pme, opp, ipp, tiers: tiersAll, mixSum, blended, steps, checks, inRange };
 }

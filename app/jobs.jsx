@@ -7,12 +7,13 @@ import { spring, fmt, useToast, copy, Text, Sel, Field, Dots, ExportMenu, mount,
 import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js";
 import { JKEY, validJ, SAMPLE, STEPS, analyze, story, KINDS, kindName, fillSample } from "./lib/job-model.js";
 import { PKEY, validP, SAMPLE as PASAMPLE, rolePhrase } from "./lib/persona-model.js";
+import { desc } from "./lib/checks.js";
 export { SAMPLE, analyze };
 
 const IMP = ["", "Barely matters", "Nice to have", "Matters", "Matters a lot", "Critical"];
 const SAT = ["", "Badly served today", "Poorly served", "Okay", "Well served", "Fully solved today"];
 const FREQ = ["", "Once in a while", "A few times a year", "Monthly", "Weekly", "Every day"];
-const ZONE_COLOR = { Underserved: "#0c7a6d", Served: "#2456c9", Overserved: "#b8460b", "Low priority": "#5b6168" };
+const ZONE_COLOR = { Underserved: "#0c7a6d", Served: "#2456c9", Overserved: "#b8460b", "Low priority": "#5b6168", "Needs data": "#8a8f96" };
 const stepName = (id) => (STEPS.find((s) => s[0] === id) || STEPS[4])[1];
 const cap = (s) => String(s || "").trim().replace(/^./, (c) => c.toUpperCase());
 const whoName = (list, id) => { const p = list.find((x) => x.id === id); return p ? `${p.name || "Unnamed"}, ${p.role ? rolePhrase(p.role) : "no role"}` : ""; };
@@ -50,15 +51,15 @@ function markdown(k, rows, people = PASAMPLE().items) {
 function csv(rows, people = PASAMPLE().items) {
   const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
   return [["step", "situation", "motivation", "outcome", "hired_today", "importance", "satisfaction", "frequency", "opportunity", "score", "zone", "kind", "persona", "why_switch", "holds_back"],
-    ...rows.map((r) => [stepName(r.step), q(r.situation), q(r.motivation), q(r.outcome), q(r.today), r.imp, r.sat, +r.freq || 1, r.opp, fmt(r.score, 1), r.zone, kindName(r.kind), q(whoName(people, r.persona)), q(r.push), q(r.hold)])].map((x) => x.join(",")).join("\n");
+    ...rows.map((r) => [stepName(r.step), q(r.situation), q(r.motivation), q(r.outcome), q(r.today), r.imp, r.sat, r.freq, r.opp, fmt(r.score, 1), r.zone, kindName(r.kind), q(whoName(people, r.persona)), q(r.push), q(r.hold)])].map((x) => x.join(",")).join("\n");
 }
-export function report(k, rows = k.items.map(analyze).sort((a, b) => b.score - a.score), people = PASAMPLE().items) {
+export function report(k, rows = k.items.map(analyze).sort(desc("score")), people = PASAMPLE().items) {
   const top = rows[0], under = rows.filter((r) => r.zone === "Underserved");
   const body = stats([["Jobs", String(rows.length)], ["Underserved", String(under.length), "good"], ["Overserved", String(rows.filter((r) => r.zone === "Overserved").length), "warn"], ["Job stories ready", `${rows.filter((r) => r.ready).length} of ${rows.length}`]]) +
     (top ? `<h2>The job to win first</h2><div class="callout"><p><b>${esc(story(top))}</b></p><p>${esc(stepName(top.step))} step. Importance ${top.imp} of 5, satisfaction today ${top.sat} of 5.${top.today ? ` Hired today: ${esc(top.today)}.` : ""}${whoName(people, top.persona) ? ` Done by ${esc(whoName(people, top.persona))}.` : ""}</p>${top.push || top.hold ? `<p>${top.push ? `Why they'd switch: ${esc(top.push)}. ` : ""}${top.hold ? `What holds them back: ${esc(top.hold)}.` : ""}</p>` : ""}</div>` : "") +
     `<h2>Where the gaps are on the job map</h2>` + table(["Step", "Jobs", "Underserved"], STEPS.map(([id, name]) => { const h = rows.filter((r) => (r.step || "execute") === id); return [esc(name), String(h.length), h.filter((r) => r.zone === "Underserved").length ? `<span style="color:${C.good}">${h.filter((r) => r.zone === "Underserved").length}</span>` : "0"]; })) +
     `<h2>Job opportunity</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${cap(r.motivation) || "New job"}`, sub: `${stepName(r.step)} · ${r.zone}`, value: r.score, parts: [{ v: r.score, c: ZONE_COLOR[r.zone] }] })), { max: 100, label: "Opportunity out of 100" }) +
-    legend(Object.entries(ZONE_COLOR).map(([z, c]) => [c, z])) +
+    legend(Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => [c, z])) +
     `<h2>Kinds of job</h2>` + table(["Kind", "Jobs", "Underserved"], KINDS.map(([id]) => { const h = rows.filter((r) => (r.kind || "functional") === id); return [esc(kindName(id)), String(h.length), String(h.filter((r) => r.zone === "Underserved").length)]; })) +
     `<p><small>Opportunity is importance plus the part of it today's options leave unmet (85%), with how often the job comes up (15%).</small></p>`;
   return reportHTML({ title: k.title, kicker: "Jobs to be done", body,
@@ -71,11 +72,11 @@ function App() {
   useEffect(() => { const n = fillSample(k); if (n) setK(n); }, []);
   const [open, setOpen] = useState(null);
   const [flash, toast] = useToast();
-  const rows = useMemo(() => k.items.map(analyze).sort((a, b) => b.score - a.score), [k]);
+  const rows = useMemo(() => k.items.map(analyze).sort(desc("score")), [k]);
   const deltas = useRankDeltas(rows);
   const cur = rows.find((r) => r.id === open) || rows[0];
   const up = (id, patch) => setK((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
-  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, step: "execute", situation: "", motivation: "", outcome: "", today: "", imp: 3, sat: 3, freq: 3, kind: "functional", persona: "", push: "", hold: "" }] })); setOpen(id); };
+  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, step: "execute", situation: "", motivation: "", outcome: "", today: "", imp: "", sat: "", freq: "", kind: "functional", persona: "", push: "", hold: "" }] })); setOpen(id); };
   const send = () => {
     const go = rows.filter((r) => r.ready && r.zone !== "Low priority");
     if (!go.length) { flash("Finish a job story first"); return; }
@@ -107,7 +108,7 @@ function App() {
       <div className="panel jb-panel">
         <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">The job <span className="tip-wrap">map<Tip term="job map">Every job, from moving house to filing taxes, runs through the same eight steps. Placing each job on a step shows where customers struggle most. Tap a number to open that job.</Tip></span></span></h2>
         <JobMap rows={rows} pick={cur?.id} onPick={(id) => setOpen(id)} />
-        <ul className="ps-key">{Object.entries(ZONE_COLOR).map(([z, c]) => <li key={z}><i style={{ background: c }} />{z}</li>)}</ul>
+        <ul className="ps-key">{Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => <li key={z}><i style={{ background: c }} />{z}</li>)}</ul>
       </div>
 
       {cur && (
@@ -152,7 +153,7 @@ function App() {
               <button type="button" className="kano-head sc-head ps" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="tk-idx">{n + 1}<Moved d={deltas[r.id]} t={deltas._t} /></span>
                 <span className="kano-name">{cap(r.motivation) || "New job"}<small>{stepName(r.step)} · {r.passed} of 4 checks</small></span>
-                <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: ZONE_COLOR[r.zone] }} animate={{ width: r.score + "%" }} transition={spring} /></span>
+                <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: ZONE_COLOR[r.zone] }} animate={{ width: (+r.score || 0) + "%" }} transition={spring} /></span>
                 <span className="kano-bw"><small>Opportunity</small><b>{fmt(r.score)}</b></span>
                 <span className="kano-cat" style={{ "--c": ZONE_COLOR[r.zone] }}>{r.zone}</span>
               </button>
@@ -167,7 +168,7 @@ function App() {
                   <Field label="Kind of job"><Sel label="Kind of job" value={r.kind || "functional"} onChange={(v) => up(r.id, { kind: v })} opts={KINDS} /></Field>
                   <Field label="Who does the job"><Sel label="Who does the job" value={r.persona || ""} onChange={(v) => up(r.id, { persona: v })} opts={[["", "No persona"], ...people.map((p) => [p.id, whoName(people, p.id)])]} /></Field>
                   <Field label="Step on the job map"><Sel label="Step on the job map" value={r.step || "execute"} onChange={(v) => up(r.id, { step: v })} opts={STEPS.map(([id, name, line]) => [id, `${name}: ${line}`])} /></Field>
-                  <Field label="How often it comes up" hint={FREQ[+r.freq || 1]}><Dots label="How often" value={+r.freq || 1} onChange={(v) => up(r.id, { freq: v })} /></Field>
+                  <Field label="How often it comes up" hint={r.freq === "" ? "Not rated yet" : FREQ[+r.freq || 1]}><Dots label="How often" value={r.freq === "" ? 0 : +r.freq || 1} onChange={(v) => up(r.id, { freq: v })} /></Field>
                   <Field label="How important it is" hint={IMP[r.imp]}><Dots label="How important" value={r.imp} onChange={(v) => up(r.id, { imp: v })} /></Field>
                   <Field label="How well it's served today" hint={SAT[r.sat]}><Dots label="How well served today" value={r.sat} onChange={(v) => up(r.id, { sat: v })} /></Field>
                   <button type="button" className="tk-remove" onClick={() => { setK((s) => ({ ...s, items: s.items.filter((x) => x.id !== r.id) })); setOpen(null); }}>Remove this job</button>

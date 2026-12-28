@@ -42,14 +42,14 @@ Sending key results to the KPI dashboard adds them as metrics with this period's
 
 ## Worked example
 
-*Sample: this quarter's goals for a local mover (made-up numbers).* This example is made up, to show the method. Replace it with your own.
+*Sample: this quarter’s goals for a local mover (made-up numbers).* This example is made up, to show the method. Replace it with your own.
 
-The overall score is 0.4 of 1.0 with 46% of the time gone. 2 objectives are behind pace.
+The overall score is 0.4 of 1.0 with 45% of the time gone. 2 objectives are behind pace.
 
 - Overall score: 0.4 of 1.0
-- Time gone: 46%
+- Time gone: 45%
 - Objectives: 3
-- Quality checks: 4 of 5
+- Quality checks: 5 of 6
 
 ### Objectives
 
@@ -73,6 +73,7 @@ The overall score is 0.4 of 1.0 with 46% of the time gone. 2 objectives are behi
 - **Pass** Two to five key results each. Each objective has enough to measure it, and no more.
 - **Fix** Key results measure outcomes. “Ship the web form import” reads like a task. Measure the change it should cause instead.
 - **Pass** Every Now item serves a goal. Nothing is in the roadmap's Now column.
+- **Pass** Every key result has its numbers and a confidence. Each key result has a baseline, target, current value and confidence.
 - **Pass** Every key result has an owner. Someone owns each key result.
 
 ### Every key result

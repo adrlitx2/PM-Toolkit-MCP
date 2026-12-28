@@ -1,6 +1,7 @@
 // Sample data, kept apart from the tool so other tools can seed it without mounting the app.
 import { article } from "./story-model.js";
 import { blankAI, aiMarkdown } from "./aispec-model.js";
+import { unset } from "./checks.js";
 export const blank = () => ({
   problem: "", who: "", evidence: "", goal: "", nonGoals: "", inScope: "", outScope: "",
   metrics: [], stories: [], risks: [], questions: "", launch: { date: "", rollout: "", comms: "" }, owner: "", status: "Draft", ai: blankAI(),
@@ -49,7 +50,7 @@ export const CHECKS = [
   { w: 15, label: "Metrics with a baseline and target", ok: (d) => d.metrics.some((m) => m.name && m.baseline !== "" && m.target !== "") },
   { w: 10, label: "What's out of scope", ok: (d) => (d.outScope + d.nonGoals).trim().length > 10 },
   { w: 15, label: "Stories with acceptance criteria", ok: (d) => d.stories.length > 0 && d.stories.every((s) => s.ac.trim().length > 20) },
-  { w: 10, label: "Risks with a plan", ok: (d) => d.risks.length > 0 && d.risks.every((r) => r.plan.trim()) },
+  { w: 10, label: "Risks with a plan", ok: (d) => d.risks.length > 0 && d.risks.every((r) => r.plan.trim() && !unset(r.likelihood) && !unset(r.impact)) },
   { w: 5, label: "Launch plan", ok: (d) => (d.launch.rollout + d.launch.comms).trim().length > 10 },
 ];
 export const readiness = (d) => CHECKS.reduce((a, c) => a + (c.ok(d) ? c.w : 0), 0);
@@ -68,7 +69,7 @@ export function markdown(d, it, lane) {
     L.push("");
   }
   if (d.risks.length) L.push("## Risks", "| Risk | Likelihood | Impact | Score | Plan |", "|---|---|---|---|---|",
-    ...[...d.risks].sort((a, b) => b.likelihood * b.impact - a.likelihood * a.impact).map((r) => `| ${r.text} | ${r.likelihood} | ${r.impact} | ${r.likelihood * r.impact} | ${r.plan} |`), "");
+    ...[...d.risks].sort((a, b) => (unset(a.likelihood) || unset(a.impact)) - (unset(b.likelihood) || unset(b.impact)) || b.likelihood * b.impact - a.likelihood * a.impact).map((r) => `| ${r.text} | ${r.likelihood === "" ? "–" : r.likelihood} | ${r.impact === "" ? "–" : r.impact} | ${unset(r.likelihood) || unset(r.impact) ? "Not rated" : r.likelihood * r.impact} | ${r.plan} |`), "");
   sec("Open questions", d.questions);
   if ((d.launch.date + d.launch.rollout + d.launch.comms).trim()) L.push("## Launch", d.launch.date && `Target date: ${d.launch.date}`, d.launch.rollout && `Rollout: ${d.launch.rollout}`, d.launch.comms && `Communication: ${d.launch.comms}`, "");
   const aiMd = aiMarkdown(d.ai, it ? it.name : "", d.goal);

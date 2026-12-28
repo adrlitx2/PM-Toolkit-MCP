@@ -47,7 +47,7 @@ Fit is 60% the share of pain weight answered and 40% the share of gain weight an
 - Fit: 77%
 - Pains answered: 82%
 - Gains answered: 70%
-- Checks: 4 of 5
+- Checks: 5 of 6
 
 ### Fit
 
@@ -109,6 +109,7 @@ Customer profile
 - **Pass** Jobs, pains and gains each listed. 3 jobs, 4 pains and 3 gains.
 - **Pass** The worst pains are relieved. Every pain rated 4 or 5 has a reliever.
 - **Fix** Every reliever and creator answers something. “Free boxes for repeat customers” isn't tied to a pain or gain.
+- **Pass** Every pain and gain is rated. Each pain and gain says how much it matters.
 - **Pass** Products and services named. 3 listed.
 - **Pass** The biggest gains are created. Every gain rated 4 or 5 has a creator.
 

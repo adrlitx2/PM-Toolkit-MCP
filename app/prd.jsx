@@ -19,6 +19,7 @@ import { CHECKS, readiness, markdown } from "./lib/prd-model.js";
 import { blankAI, AI_FIELDS, aiCheck, aiJSON } from "./lib/aispec-model.js";
 import { Modal } from "./lib/modal.jsx";
 import { Answer, shown } from "./lib/guided.jsx";
+import { unset } from "./lib/checks.js";
 
 function dumbbell(m) {
   const a = +m.baseline || 0, b = +m.target || 0, hi = Math.max(a, b, 1), w = 300, x = (v) => 10 + (v / hi) * (w - 20);
@@ -27,14 +28,15 @@ function dumbbell(m) {
 export function report(d, it, lane) {
   const ready = readiness(d);
   const box = (h, t) => t && t.trim() ? `<h3>${h}</h3><div class="box">${esc(t.trim())}</div>` : "";
-  const risks = [...d.risks].sort((a, b) => b.likelihood * b.impact - a.likelihood * a.impact);
+  const rated = (r) => r.likelihood !== "" && r.impact !== "";
+  const risks = [...d.risks].sort((a, b) => rated(b) - rated(a) || b.likelihood * b.impact - a.likelihood * a.impact);
   const body = stats([["Rank", it ? `#${it.rank}` : "–"], ["Score", it ? fmt(it.total) : "–"], ["Effort", it ? `${fmt(it.effort, 1)} wk` : "–"], ["Roadmap", lane || "By rank"], ["Status", d.status]]) +
     `<h2>Ready to build?</h2><div class="split">${ring(ready, { label: "Readiness", color: ready >= 80 ? C.good : ready >= 50 ? C.warn : C.bad })}<ul class="check">${CHECKS.map((c) => `<li>${c.ok(d) ? "✓" : "○"} ${esc(c.label)} <small>(${c.w})</small></li>`).join("")}</ul></div>` +
     `<h2>The problem</h2>` + box("Problem", d.problem) + box("Who it's for", d.who) + box("Evidence", d.evidence) + box("Goal", d.goal) +
     (d.metrics.length ? `<h2>How we'll know</h2>` + d.metrics.map((m) => `<div class="row"><div><b>${esc(m.name)}</b><br><small>${esc(m.baseline)} → ${esc(m.target)} ${esc(m.unit || "")}</small></div>${dumbbell(m)}</div>`).join("") + `<p class="legend"><span><i style="background:#fff;border:2px solid ${C.mute}"></i>Today</span><span><i style="background:${C.a}"></i>Target</span></p>` : "") +
     `<h2>Scope</h2>` + box("In scope", d.inScope) + box("Out of scope", d.outScope) + box("Non-goals", d.nonGoals) +
     (d.stories.length ? `<h2>Requirements</h2>` + d.stories.map((st, i) => `<div class="col" style="margin-top:10px"><span class="tag">${esc(st.pri)}</span><h3>${i + 1}. As ${article(st.as)} ${esc(st.as)}, I want ${esc(st.want)}, so that ${esc(st.so)}.</h3><div class="box">${esc(st.ac.trim())}</div></div>`).join("") : "") +
-    (risks.length ? `<h2>Risks</h2><div class="split">${riskGrid(risks.map((r) => ({ l: r.likelihood, i: r.impact })), { size: 240 })}${table(["#", "Risk", "Score", "Plan"], risks.map((r, k) => [k + 1, esc(r.text), `<b style="color:${r.likelihood * r.impact >= 12 ? C.bad : C.ink}">${r.likelihood * r.impact}</b>`, esc(r.plan)]))}</div>` : "") +
+    (risks.length ? `<h2>Risks</h2><div class="split">${riskGrid(risks.filter(rated).map((r) => ({ l: r.likelihood, i: r.impact })), { size: 240 })}${table(["#", "Risk", "Score", "Plan"], risks.map((r, k) => [k + 1, esc(r.text), (rated(r) ? `<b style="color:${r.likelihood * r.impact >= 12 ? C.bad : C.ink}">${r.likelihood * r.impact}</b>` : "Not rated"), esc(r.plan)]))}</div>` : "") +
     ((d.launch.date + d.launch.rollout + d.launch.comms + d.questions).trim() ? `<h2>Launch</h2>` + stats([["Target date", d.launch.date || "Not set"], ["Owner", d.owner || "Not set"]]) + box("Rollout", d.launch.rollout) + box("Communication", d.launch.comms) + box("Open questions", d.questions) : "");
   const ai = { ...blankAI(), ...(d.ai || {}) }, ac = aiCheck(ai);
   const aiHtml = ai.on ? `<h2>AI spec</h2><p>Completeness <b>${ac.score} of 100</b>${ac.ready ? ", ready for an agent team" : ""}. Scored apart from readiness, so a PRD without AI isn't marked down for it.</p><ul class="check">${ac.parts.map((p) => `<li>${p.ok ? "✓" : "○"} ${esc(p.label)} <small>(${p.pts})</small></li>`).join("")}</ul>` +
@@ -81,7 +83,7 @@ function App() {
     const ms = d.metrics.filter((m) => m.track && m.name);
     if (!ms.length) return flash("Tick “Track” on a metric first");
     updateOther(KKEY, KSAMPLE, (k) => {
-      for (const m of ms) if (!k.metrics.some((x) => x.from === m.id)) k.metrics.push({ id: uid(), from: m.id, name: m.name, unit: m.unit || "", baseline: +m.baseline || 0, target: +m.target || 0, current: +m.baseline || 0, dir: +m.target >= +m.baseline ? "up" : "down", start: new Date().toISOString().slice(0, 10), due: "", owner: d.owner, history: [], weight: 3, north: false, source: it ? it.name : "PRD" });
+      for (const m of ms) if (!k.metrics.some((x) => x.from === m.id)) k.metrics.push({ id: uid(), from: m.id, name: m.name, unit: m.unit || "", baseline: unset(m.baseline) ? "" : +m.baseline, target: unset(m.target) ? "" : +m.target, current: unset(m.baseline) ? "" : +m.baseline, dir: +m.target >= +m.baseline ? "up" : "down", start: new Date().toISOString().slice(0, 10), due: "", owner: d.owner, history: [], weight: "", north: false, source: it ? it.name : "PRD" });
       return k;
     }, validK);
     flash(`Sent ${ms.length} metric${ms.length > 1 ? "s" : ""} to the KPI dashboard`);
@@ -98,7 +100,7 @@ function App() {
         const key = `${cur}:${r.id}`, i = st.items.findIndex((x) => x.prdKey === key);
         const v = { as: r.as, want: r.want, so: r.so, pri: r.pri || "Should", ac: parse(r.ac) };
         if (i >= 0) st.items[i] = { ...st.items[i], ...v, ac: v.ac.length ? v.ac : st.items[i].ac };
-        else { st.items.push({ id: uid(), prdKey: key, pts: 0, dep: "", ...v }); added++; }
+        else { st.items.push({ id: uid(), prdKey: key, pts: "", dep: "", ...v }); added++; }
       }
       return st;
     }, validST);
@@ -191,12 +193,12 @@ function App() {
             <h2 className="tk-h"><span className="tk-step">5</span><span className="tk-ht">Risks</span></h2>
             <p className="tk-help">Score is likelihood × impact, 1 to 25. Anything 12 or over needs a plan before build.</p>
             <List items={d.risks} onChange={(v) => set({ risks: v })} addLabel="Add risk"
-              add={() => ({ id: uid(), text: "", likelihood: 3, impact: 3, plan: "" })}
+              add={() => ({ id: uid(), text: "", likelihood: "", impact: "", plan: "" })}
               render={(r, up) => <div className="prd-risk">
                 <Text label="Risk" placeholder="What could go wrong" value={r.text} onChange={(v) => up({ text: v })} />
                 <Sel numeric label="Likelihood" value={r.likelihood} onChange={(v) => up({ likelihood: v })} opts={[1, 2, 3, 4, 5].map((n) => [n, `Likelihood ${n}`])} />
                 <Sel numeric label="Impact" value={r.impact} onChange={(v) => up({ impact: v })} opts={[1, 2, 3, 4, 5].map((n) => [n, `Impact ${n}`])} />
-                <b className={"prd-rs " + (r.likelihood * r.impact >= 12 ? "bad" : r.likelihood * r.impact >= 6 ? "warn" : "good")}>{r.likelihood * r.impact}</b>
+                <b className={"prd-rs " + (r.likelihood === "" || r.impact === "" ? "" : r.likelihood * r.impact >= 12 ? "bad" : r.likelihood * r.impact >= 6 ? "warn" : "good")}>{r.likelihood === "" || r.impact === "" ? "–" : r.likelihood * r.impact}</b>
                 <Text label="Plan" placeholder="What you'll do about it" value={r.plan} onChange={(v) => up({ plan: v })} />
               </div>} />
 

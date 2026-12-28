@@ -1,4 +1,5 @@
 // Risk matrix data and math, shared so the ROI calculator and stakeholder map can read and add risks.
+import { unset } from "./checks.js";
 export const RKEY = "risk";
 export const validRisk = (v) => Array.isArray(v?.items);
 export const RESPONSES = ["Reduce", "Avoid", "Transfer", "Accept"];
@@ -18,15 +19,19 @@ export const SAMPLE = () => ({
 });
 
 export const band = (s) => (s >= 15 ? "High" : s >= 8 ? "Medium" : "Low");
-export const BAND_COLOR = { High: "#b42318", Medium: "#b8460b", Low: "#0f7a3d" };
+export const BAND_COLOR = { High: "#b42318", Medium: "#b8460b", Low: "#0f7a3d", "Not rated": "#5b6168" };
+// A blank likelihood or impact is missing, not a 1: the risk has no score until it's rated.
+// After the plan, a blank likelihood or impact falls back to today's, as it always has.
 export function analyze(r) {
-  const before = (+r.l || 1) * (+r.i || 1), after = (+r.l2 || +r.l || 1) * (+r.i2 || +r.i || 1);
-  return { ...r, before, after, band: band(before), band2: band(after), cut: before ? (before - after) / before : 0 };
+  const l2 = unset(r.l2) ? r.l : r.l2, i2 = unset(r.i2) ? r.i : r.i2;
+  if (unset(r.l) || unset(r.i)) return { ...r, before: "", after: "", band: "Not rated", band2: "Not rated", cut: "", missing: [unset(r.l) && "likelihood", unset(r.i) && "impact"].filter(Boolean) };
+  const before = (+r.l || 1) * (+r.i || 1), after = (+l2 || +r.l || 1) * (+i2 || +r.i || 1);
+  return { ...r, before, after, band: band(before), band2: band(after), cut: before ? (before - after) / before : 0, missing: [] };
 }
 // Delivery risk on the studio's 1 to 5 scale, from the worst open risk on that initiative.
 export const toStudioRisk = (score) => (score >= 20 ? 5 : score >= 15 ? 4 : score >= 10 ? 3 : score >= 5 ? 2 : 1);
 export function byInitiative(items) {
   const m = {};
-  items.map(analyze).forEach((r) => { if (!r.init) return; const x = (m[r.init] = m[r.init] || { worst: 0, worstAfter: 0, n: 0 }); x.worst = Math.max(x.worst, r.before); x.worstAfter = Math.max(x.worstAfter, r.after); x.n++; });
+  items.map(analyze).forEach((r) => { if (!r.init || r.before === "") return; const x = (m[r.init] = m[r.init] || { worst: 0, worstAfter: 0, n: 0 }); x.worst = Math.max(x.worst, r.before); x.worstAfter = Math.max(x.worstAfter, r.after); x.n++; });
   return m;
 }

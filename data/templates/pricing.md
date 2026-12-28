@@ -72,6 +72,7 @@ The shaded band is the range buyers accept: past its left edge too many think it
 - **Pass** The entry price is inside the range. Starter at $99 sits between $70 and $300.
 - **Pass** Each step up is a clear jump. Each tier costs 1.5× to 3× the one below.
 - **Fix** Most buyers land in the middle. You expect more buyers on Starter than on Pro. Make the middle tier the obvious pick.
+- **Pass** Every tier has a price and a share. Each tier has a price and an expected share.
 - **Pass** Each tier says what's in it. Buyers can see what each tier adds.
 
 ---

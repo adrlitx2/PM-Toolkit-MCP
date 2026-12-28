@@ -97,7 +97,7 @@ function App() {
         <input className="tk-scenario" aria-label="Survey title" value={o.title} onChange={(e) => setO({ ...o, title: e.target.value })} />
         <div className="tk-actions">
           <button type="button" className="btn" onClick={pull}>Pull needs from the tree</button>
-          <button type="button" className="btn" onClick={() => { const id = uid(); setO((s) => ({ ...s, items: [...s.items, { id, name: "New need", imp: 50, sat: 50 }] })); setOpen(id); }}>Add need</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setO((s) => ({ ...s, items: [...s.items, { id, name: "New need", imp: "", sat: "" }] })); setOpen(id); }}>Add need</button>
           <ExportMenu flash={flash} name="opportunity" report={() => report(o, rows)} markdown={() => markdown(o, rows)} csv={() => csv(rows)}
             onReset={() => { if (confirm("Replace your needs with the sample?")) setO(SAMPLE()); }} />
         </div>

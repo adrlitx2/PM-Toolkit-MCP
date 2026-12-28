@@ -1,5 +1,6 @@
 // Customer journey map: the stages one persona goes through, what they do, think and feel at each,
 // and where it hurts. Each stage gets a fix priority from how bad it feels and how much it matters.
+import { unset, missingOf } from "./checks.js";
 export const JMKEY = "journey";
 export const validJM = (v) => Array.isArray(v?.stages);
 export const SAMPLE = () => ({
@@ -18,16 +19,20 @@ export const SAMPLE = () => ({
 export const EV = ["", "A guess", "A team hunch", "A few customers said so", "Many customers said so", "Research and data agree"];
 const c5 = (v) => Math.max(1, Math.min(5, +v || 1));
 export function analyze(s, i) {
+  // Blank ratings are missing, not a guess: the stage waits as "Needs data" with no fix priority.
+  const missing = missingOf(s, [["feel", "how they feel"], ["imp", "importance"], ["ev", "how we know"]]);
+  if (missing.length) return { ...s, i, feel: unset(s.feel) ? "" : c5(s.feel), imp: unset(s.imp) ? "" : c5(s.imp), ev: unset(s.ev) ? "" : c5(s.ev), fix: "", zone: "Needs data", missing, sendable: false };
   const low = (5 - c5(s.feel)) / 4, imp = (c5(s.imp) - 1) / 4;
   const fix = (low * 0.6 + imp * 0.4) * 100;
   const zone = fix >= 65 ? "Fix first" : fix >= 35 ? "Improve" : "Working";
-  return { ...s, i, feel: c5(s.feel), imp: c5(s.imp), fix, zone, ev: c5(s.ev || 1), sendable: !!String(s.pain || "").trim() && !!String(s.need || "").trim() && zone !== "Working" };
+  return { ...s, i, feel: c5(s.feel), imp: c5(s.imp), fix, zone, ev: c5(s.ev || 1), missing, sendable: !!String(s.pain || "").trim() && !!String(s.need || "").trim() && zone !== "Working" };
 }
 
 const t = (v) => String(v || "").trim();
 // Checks on the whole map. A low point is a stage that feels frustrated or uneasy.
 export function checks(k, rows = k.stages.map(analyze)) {
-  const low = rows.filter((r) => r.feel <= 2);
+  const low = rows.filter((r) => r.feel !== "" && r.feel <= 2);
+  const unrated = rows.filter((r) => r.missing?.length);
   return [
     ["Follows one persona", !!t(k.persona)],
     ["Says what they're trying to get done", t(k.goal).split(/\s+/).length >= 4],
@@ -35,6 +40,7 @@ export function checks(k, rows = k.stages.map(analyze)) {
     ["Every low point has a pain and a need", low.every((r) => t(r.pain) && t(r.need))],
     ["Every stage has an owner", rows.length > 0 && rows.every((r) => t(r.owner))],
     ["The low points rest on what customers said", low.every((r) => r.ev >= 3)],
+    ["Every stage is rated", rows.length > 0 && !unrated.length],
   ];
 }
 // Older saved copies of the sample predate owners, evidence, ideas and the goal. Fill them in for the untouched sample only.

@@ -1,5 +1,6 @@
 // Value Proposition Canvas: a customer profile (jobs, pains, gains) on one side and a value map
 // (products, pain relievers, gain creators) on the other. Fit is how much of the profile the map answers.
+import { ratedCheck } from "./checks.js";
 export const VKEY = "vpc";
 export const validV = (v) => Array.isArray(v?.pains) && Array.isArray(v?.relievers);
 export const PARTS = [
@@ -28,7 +29,8 @@ export const SAMPLE = () => ({
 });
 
 const live = (l) => (l || []).filter((x) => String(x.text || "").trim());
-const w = (x) => Math.max(1, Math.min(5, +x.v || 1));
+// A pain or gain with a blank rating doesn't count toward fit until it's rated.
+const w = (x) => (x.v === "" ? 0 : Math.max(1, Math.min(5, +x.v || 1)));
 // Pains weigh 60% of fit and gains 40%, because taking a pain away moves people more than a nice extra.
 export function analyze(m) {
   const pains = live(m.pains), gains = live(m.gains), jobs = live(m.jobs);
@@ -46,6 +48,7 @@ export function analyze(m) {
     ["Jobs, pains and gains each listed", !missing.length, missing.length ? `Add ${missing.join(" and ")}` : `${jobs.length} jobs, ${pains.length} pains and ${gains.length} gains`],
     ["The worst pains are relieved", pains.length > 0 && !worst.length, !pains.length ? "List the pains first" : worst.length ? `Nothing relieves ${worst.map((x) => `“${x.text}”`).join(", ")}` : "Every pain rated 4 or 5 has a reliever"],
     ["Every reliever and creator answers something", live(m.relievers).length + live(m.creators).length > 0 && !loose.length, !(live(m.relievers).length + live(m.creators).length) ? "Add pain relievers and gain creators first" : loose.length ? `${loose.map((x) => `“${x.text}”`).join(", ")} ${loose.length > 1 ? "aren't" : "isn't"} tied to a pain or gain` : "Nothing on the value map is there for its own sake"],
+    ratedCheck("Every pain and gain is rated", [...pains, ...gains].map((x) => ({ ...x, missing: x.v === "" ? ["how much it matters"] : [] })), (x) => x.text, "Each pain and gain says how much it matters"),
     ["Products and services named", live(m.products).length > 0, live(m.products).length ? `${live(m.products).length} listed` : "Say what you actually offer"],
     ["The biggest gains are created", gains.length > 0 && !gains.some((x) => w(x) >= 4 && !created.has(x.id)), !gains.length ? "List the gains first" : gains.some((x) => w(x) >= 4 && !created.has(x.id)) ? `Nothing creates ${gains.filter((x) => w(x) >= 4 && !created.has(x.id)).map((x) => `“${x.text}”`).join(", ")}` : "Every gain rated 4 or 5 has a creator"],
   ];

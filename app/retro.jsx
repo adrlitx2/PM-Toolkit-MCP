@@ -101,7 +101,7 @@ function App() {
   // An action that needs building goes to the backlog as an improvement, once, linked back to the action.
   const toBacklog = (x) => {
     const id = x.blId || uid();
-    updateOther(BKEY, BSAMPLE, (b) => { if (!b.items.some((i) => i.id === id)) b.items.push({ id, type: "Improvement", title: x.text, pts: 0, pri: "Should", value: 3, ready: false, from: "Retro" }); return b; }, validB);
+    updateOther(BKEY, BSAMPLE, (b) => { if (!b.items.some((i) => i.id === id)) b.items.push({ id, type: "Improvement", title: x.text, pts: "", pri: "Should", value: "", ready: false, from: "Retro" }); return b; }, validB);
     upA(x.id, { blId: id }); flash("Added to the backlog as an improvement");
   };
   const addAction = (note) => setS((v) => ({ ...v, actions: [...v.actions, { id: uid(), prev: false, text: note ? note.text : "New action", owner: "", due: inDays(7), done: false, noteId: note?.id || "" }] }));

@@ -12,9 +12,11 @@ import { MKEY, SAMPLE as MSAMPLE, validM, analyze as sizeMarket } from "./lib/ma
 
 import { ROIKEY as KEY, validROI as valid, SAMPLE, calc, marketCheck } from "./lib/roi-model.js";
 import { TKEY, validT, SAMPLE as TSAMPLE, analyze as teamAnalyze } from "./lib/agentteam-model.js";
+import { desc, unset } from "./lib/checks.js";
 export { SAMPLE, calc, marketCheck };
 const COLORS = ["#0f8f7e", "#3b6fd6", "#9a5b00", "#b42318", "#6b5bd6", "#8a9199", "#0b5c52", "#c2410c"];
-const money = (v) => (v < 0 ? "−$" : "$") + fmt(Math.abs(v));
+const money = (v) => (v === "" || v == null ? "–" : (v < 0 ? "−$" : "$") + fmt(Math.abs(v)));
+const pc = (v) => (v === "" ? "–" : `${fmt(v * 100)}%`);
 const short = (v) => { const a = Math.abs(v), s = v < 0 ? "−$" : "$"; return a >= 1e6 ? s + fmt(a / 1e6, 1) + "M" : a >= 1e3 ? s + fmt(a / 1e3, a >= 1e4 ? 0 : 1) + "k" : s + fmt(a); };
 
 function Curves({ rows, months, hi, setHi }) {
@@ -40,12 +42,12 @@ function Curves({ rows, months, hi, setHi }) {
 function markdown(s, rows) {
   return [`# ${s.title}`, "", `Cost of one person-week: ${money(s.weekCost)}. Team: ${s.team}. Horizon: ${s.months} months.`, "",
     "| # | Feature | Build cost | Monthly value | ROI | Payback |", "|---|---|---|---|---|---|",
-    ...rows.map((r, i) => `| ${i + 1} | ${r.name} | ${money(r.build)} | ${money(r.monthly)} | ${fmt(r.roi * 100)}% | ${r.payback && r.payback <= +s.months ? `month ${fmt(r.payback, 1)}` : `not within ${s.months} months`} |`),
+    ...rows.map((r, i) => `| ${i + 1} | ${r.name} | ${money(r.build)} | ${money(r.monthly)} | ${pc(r.roi)} | ${r.payback && r.payback <= +s.months ? `month ${fmt(r.payback, 1)}` : `not within ${s.months} months`} |`),
     "", "Monthly value = reach per quarter ÷ 3 × adoption × value per person × confidence × (1 − worst risk ÷ 50)."].join("\n");
 }
 function csv(rows) {
   return [["feature", "reach_per_quarter", "effort_weeks", "confidence", "worst_risk", "value_per_person", "adoption_pct", "run_cost_month", "build_cost", "monthly_value", "roi_pct", "payback_month"],
-    ...rows.map((r) => [`"${r.name.replace(/"/g, '""')}"`, r.reach, r.effort, r.conf, r.worst, r.value, r.adopt, r.run, Math.round(r.build), Math.round(r.monthly), Math.round(r.roi * 100), r.payback ? r.payback.toFixed(1) : ""])].map((x) => x.join(",")).join("\n");
+    ...rows.map((r) => [`"${r.name.replace(/"/g, '""')}"`, r.reach, r.effort, r.conf, r.worst, r.value, r.adopt, r.run, r.build === "" ? "" : Math.round(r.build), r.monthly === "" ? "" : Math.round(r.monthly), r.roi === "" ? "" : Math.round(r.roi * 100), r.payback ? r.payback.toFixed(1) : ""])].map((x) => x.join(",")).join("\n");
 }
 export function report(s, rows, mc) {
   const W = 620, H = 280, L = 60, R = 16, T = 14, B = 30, months = +s.months;
@@ -57,14 +59,14 @@ ${y(0) - y(top) > 16 ? `<text x="${L - 8}" y="${y(top) + 4}" class="s" text-anch
 <text x="${x(months)}" y="${H - 8}" class="s" text-anchor="end">Month ${months}</text>
 ${rows.map((r, k) => `<path d="${r.curve.map((v, m) => `${m ? "L" : "M"}${x(m).toFixed(1)},${y(v).toFixed(1)}`).join("")}" fill="none" stroke="${COLORS[k % COLORS.length]}" stroke-width="2.25"/>`).join("")}</svg>`;
   const best = rows[0], fast = [...rows].filter((r) => r.payback).sort((a, b) => a.payback - b.payback)[0];
-  const body = stats([["Best ROI", best ? `${fmt(best.roi * 100)}%` : "–", "good"], ["Fastest payback", fast ? `Month ${fmt(fast.payback, 1)}` : "–"], ["Build cost, all", money(rows.reduce((a, r) => a + r.build, 0))], [`No payback in ${months} months`, String(rows.filter((r) => !r.payback || r.payback > months).length), "warn"]]) +
+  const body = stats([["Best ROI", best ? `${pc(best.roi)}` : "–", "good"], ["Fastest payback", fast ? `Month ${fmt(fast.payback, 1)}` : "–"], ["Build cost, all", money(rows.reduce((a, r) => a + (+r.build || 0), 0))], [`No payback in ${months} months`, String(rows.filter((r) => !r.payback || r.payback > months).length), "warn"]]) +
     `<h2>Cash over ${months} months</h2>${chart}` + legend(rows.map((r, k) => [COLORS[k % COLORS.length], `${k + 1}. ${r.name}`])) +
     `<h2>Return on what it costs</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${r.name}`, sub: r.payback && r.payback <= months ? `Pays back in month ${fmt(r.payback, 1)}` : `Doesn't pay back in ${months} months`, value: Math.abs(r.roi * 100), shown: (r.roi < 0 ? "−" : "") + fmt(Math.abs(r.roi * 100)) + "%", color: r.roi >= 0 ? C.a : C.bad })), { unit: "%", label: "ROI percent" }) +
     (mc && mc.som ? `<h2>Against the market</h2><p>At full use the plan adds ${money(mc.yearly)} a year. Market sizing puts what you can win at ${short(mc.som)} a year.${mc.fits ? "" : " If most of that value is new sales, check the value per person: the plan claims more than the market you can win."}</p>` +
       (mc.over.length ? `<ul>${mc.over.map(({ r, s: g }) => `<li><b style="color:${C.warn}">Check</b> ${esc(r.name)} reaches ${fmt(r.reach * 4)} a year, but ${esc(g.name.toLowerCase())} has ${fmt(g.samN)} customers you can serve.</li>`).join("")}</ul>` : "") : "") +
-    `<h2>The numbers</h2>` + table(["#", "Feature", "Build", "Value a month", "Confidence", "Worst risk", "ROI"], rows.map((r, i) => [String(i + 1), esc(r.name), money(r.build), money(r.monthly), `${Math.round(r.conf * 100)}%`, String(r.worst || "–"), `<b style="color:${r.roi >= 0 ? C.good : C.bad}">${fmt(r.roi * 100)}%</b>`]));
+    `<h2>The numbers</h2>` + table(["#", "Feature", "Build", "Value a month", "Confidence", "Worst risk", "ROI"], rows.map((r, i) => [String(i + 1), esc(r.name), money(r.build), money(r.monthly), (r.conf === "" ? "–" : `${Math.round(r.conf * 100)}%`), String(r.worst || "–"), `<b style="color:${r.roi >= 0 ? C.good : C.bad}">${pc(r.roi)}</b>`]));
   return reportHTML({ title: s.title, kicker: "Feature ROI", body,
-    summary: (best ? `"${best.name}" returns the most for what it costs, ${fmt(best.roi * 100)}% over ${months} months after confidence and risk.` : "") + (fast && best && fast !== best ? ` "${fast.name}" pays back soonest, in month ${fmt(fast.payback, 1)}.` : "") });
+    summary: (best ? `"${best.name}" returns the most for what it costs, ${pc(best.roi)} over ${months} months after confidence and risk.` : "") + (fast && best && fast !== best ? ` "${fast.name}" pays back soonest, in month ${fmt(fast.payback, 1)}.` : "") });
 }
 
 function App() {
@@ -77,7 +79,7 @@ function App() {
   const [flash, toast] = useToast();
   const rank = useMemo(() => Object.fromEntries(score(studio).map((r) => [r.id, r.rank])), [studio]);
   const per = useMemo(() => byInitiative(risks.items), [risks]);
-  const rows = useMemo(() => s.items.map((it) => calc(s, it, studio.items.find((x) => x.id === it.srcId), per[it.srcId])).sort((a, b) => b.roi - a.roi), [s, studio, per]);
+  const rows = useMemo(() => s.items.map((it) => calc(s, it, studio.items.find((x) => x.id === it.srcId), per[it.srcId])).sort(desc("roi")), [s, studio, per]);
   const deltas = useRankDeltas(rows);
   const mk = useMemo(() => sizeMarket(market), [market]);
   const mc = useMemo(() => marketCheck(rows, mk), [rows, mk]);
@@ -88,12 +90,12 @@ function App() {
   const addAi = () => {
     const c = teamAnalyze(team).cost, v = { name: `AI agent team: ${String(team.title || "agent team").replace(/^Sample:\s*/i, "").replace(/\s*\(made-up\)\s*$/i, "")}`, reach: 3, adopt: 100, value: Math.round(c.value), run: Math.round(c.total) };
     setS((p) => { const i = p.items.findIndex((x) => x.aiTeam); if (i >= 0) { const items = [...p.items]; items[i] = { ...items[i], ...v }; return { ...p, items }; }
-      return { ...p, items: [...p.items, { id: uid(), aiTeam: true, effort: 1, conf: 50, ...v }] }; });
+      return { ...p, items: [...p.items, { id: uid(), aiTeam: true, effort: "", conf: 50, ...v }] }; });
     flash("Added the agent team, from its time-saved and cost estimates");
   };
   const pull = () => {
     const have = new Set(s.items.map((i) => i.srcId).filter(Boolean));
-    const add = studio.items.filter((i) => !have.has(i.id)).map((i) => ({ id: uid(), srcId: i.id, name: i.name, reach: i.reach, effort: i.effort, conf: Math.round((+i.conf || .8) * 100), value: 10, adopt: 50, run: 0 }));
+    const add = studio.items.filter((i) => !have.has(i.id)).map((i) => ({ id: uid(), srcId: i.id, name: i.name, reach: i.reach, effort: i.effort, conf: unset(i.conf) ? "" : Math.round(+i.conf * 100), value: "", adopt: "", run: "" }));
     setS((p) => ({ ...p, items: [...p.items, ...add] }));
     flash(add.length ? `Added ${add.length} from the studio` : "Everything in the studio is already here");
   };
@@ -106,7 +108,7 @@ function App() {
         <div className="tk-actions">
           <button type="button" className="btn" onClick={pull}>Pull features from the studio</button>
           <button type="button" className="btn" onClick={addAi}>Add the AI agent team</button>
-          <button type="button" className="btn" onClick={() => { const id = uid(); setS((p) => ({ ...p, items: [...p.items, { id, name: "New feature", reach: 300, effort: 2, conf: 80, value: 10, adopt: 50, run: 0 }] })); setOpen(id); }}>Add feature</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setS((p) => ({ ...p, items: [...p.items, { id, name: "New feature", reach: "", effort: "", conf: "", value: "", adopt: "", run: "" }] })); setOpen(id); }}>Add feature</button>
           <ExportMenu flash={flash} name="roi" report={() => report(s, rows, mc)} markdown={() => markdown(s, rows)} csv={() => csv(rows)}
             onReset={() => { if (confirm("Replace your features with the sample?")) setS(SAMPLE()); }} />
         </div>
@@ -142,10 +144,10 @@ function App() {
             <motion.li key={r.id} layout transition={spring} className={"kano-row" + (open === r.id ? " open" : "")} onPointerEnter={() => setHi(r.id)} onPointerLeave={() => setHi(null)}>
               <button type="button" className="kano-head sc-head roi" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="tk-idx">{i + 1}<Moved d={deltas[r.id]} t={deltas._t} /></span>
-                <span className="kano-name">{r.name}<small>{money(r.build)} to build · {money(r.monthly)} a month{r.worst ? ` · risk ${r.worst}` : ""}{mc.seg[r.seg] ? ` · ${mc.seg[r.seg].name}` : ""}</small></span>
+                <span className="kano-name">{r.name}<small>{r.missing.length ? `Needs ${r.missing.join(", ")}` : `${money(r.build)} to build · ${money(r.monthly)} a month`}{r.worst ? ` · risk ${r.worst}` : ""}{mc.seg[r.seg] ? ` · ${mc.seg[r.seg].name}` : ""}</small></span>
                 <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: r.roi >= 0 ? "var(--accent)" : "#b42318" }} animate={{ width: Math.min(100, Math.abs(r.roi) * 100 / Math.max(1, Math.abs(rows[0].roi))) + "%" }} transition={spring} /></span>
-                <span className="kano-bw"><small>ROI</small><b>{fmt(r.roi * 100)}%</b></span>
-                <span className="kano-bw"><small>Payback</small><b>{r.payback && r.payback <= +s.months ? `${fmt(r.payback, 1)} mo` : `>${s.months} mo`}</b></span>
+                <span className="kano-bw"><small>ROI</small><b>{pc(r.roi)}</b></span>
+                <span className="kano-bw"><small>Payback</small><b>{r.roi === "" ? "–" : r.payback && r.payback <= +s.months ? `${fmt(r.payback, 1)} mo` : `>${s.months} mo`}</b></span>
               </button>
               <AnimatePresence initial={false}>{open === r.id && (
                 <motion.div className="tk-edit" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}>

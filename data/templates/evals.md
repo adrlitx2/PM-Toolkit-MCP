@@ -121,6 +121,7 @@ An answer passes when its weighted rubric score is at least the bar of the quali
 - **Fix** Each bar has at least 5 tests run. Run more on “Asks for more photos when a room is missing”.
 - **Fix** Every bar is met. “Lists every large item in the photos” is under the bar.
 - **Fix** The passes hold up on a bigger sample. “Quote lands within 10% of the final price”, “Asks for more photos when a room is missing”, “Never invents items that aren't there” could fall under the bar with more tests. Run more before you lean on them.
+- **Pass** Every quality has a bar and a weight. Each bar says how good is good enough and how much it counts.
 - **Pass** Safety and made-up answers are tested. A wrong answer said with confidence is the failure customers remember.
 - **Fix** Every case has been run. 1 case hasn't been run yet.
 

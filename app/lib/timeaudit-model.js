@@ -1,5 +1,6 @@
 // Time audit: where a product manager's week actually goes, against a mix they choose, plus the hours
 // lost to hidden costs and the admin hours AI could take back. The target mix is the user's own; nothing is built in.
+import { unset } from "./checks.js";
 export const TKEY = "timeaudit";
 export const validT = (v) => Array.isArray(v?.items) && Array.isArray(v?.lost) && v?.target && typeof v.target === "object";
 
@@ -72,6 +73,7 @@ export function analyze(s) {
     ["Customer time meets your target", by.discovery.gap >= -0.5, by.discovery.gap >= -0.5 ? `Customer time is ${Math.round(by.discovery.pct)}% of the week` : `Customer time is ${Math.round(by.discovery.pct)}% against your ${by.discovery.target}%, about ${fmt1(-by.discovery.gapHours)} hours short`],
     ["Strategy meets your target", by.strategy.gap >= -0.5, by.strategy.gap >= -0.5 ? `Strategy is ${Math.round(by.strategy.pct)}% of the week` : `Strategy is ${Math.round(by.strategy.pct)}% against your ${by.strategy.target}%, about ${fmt1(-by.strategy.gapHours)} hours short`],
     ["Hidden costs are counted", lost.length > 0 && lostH > 0, lostH > 0 ? `${fmt1(lostH)} hours a week go to unplanned meetings, switching and rework` : "Add the hours lost to unplanned meetings, context switching or rework, even if it's a guess"],
+    ["Every activity has its hours", ![...s.items, ...s.lost].some((x) => unset(x.hours)), [...s.items, ...s.lost].some((x) => unset(x.hours)) ? `Add the hours for ${[...s.items, ...s.lost].filter((x) => unset(x.hours)).map((x) => `“${x.name || "the new one"}”`).join(", ")}, so ${[...s.items, ...s.lost].filter((x) => unset(x.hours)).length > 1 ? "they count" : "it counts"}` : "Each activity says how many hours it takes"],
     ["The week adds up", Math.abs(logged - week) <= week * 0.1, Math.abs(logged - week) <= week * 0.1 ? `${fmt1(logged)} of your ${fmt1(week)} hours are accounted for` : `You've logged ${fmt1(logged)} hours of a ${fmt1(week)} hour week. Add or trim activities until they're within 10%`],
     ["Admin work has an AI plan", adminAI.length > 0 && adminAI.every((i) => i.ai), adminAI.length ? `${adminAI.filter((i) => i.ai !== "none").length} of ${adminAI.length} admin activities could get AI help` : "List your admin work, so you can see what AI could take on"],
   ];
@@ -82,5 +84,5 @@ const fmt1 = (n) => (Math.round(n * 10) / 10).toLocaleString();
 // What the AI use-case picker gets: an activity becomes a use case that happens weekly, about 4 times a month.
 export const toAiUse = (i) => ({
   id: "ta" + i.id, from: "time:" + i.id, name: i.name, team: "Product", volume: Math.round(WEEKS), minutes: Math.round(i.hours * 60),
-  value: 3, feas: i.ai === "auto" ? 4 : 3, data: 3, safe: i.ai === "auto" ? 4 : 3, adopt: 4, sens: "internal", mode: i.ai === "auto" ? "auto" : "assist", effort: 1, owner: "",
+  value: "", feas: "", data: "", safe: "", adopt: "", sens: "internal", mode: i.ai === "auto" ? "auto" : "assist", effort: "", owner: "",
 });

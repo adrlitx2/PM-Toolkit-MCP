@@ -47,7 +47,7 @@ Revenue of $104,000 a month against $82,000 in costs. The riskiest assumption is
 - Monthly revenue: $104,000
 - Monthly costs: $82,000
 - Margin: 21%
-- Checks: 4 of 5
+- Checks: 5 of 6
 
 ### The canvas
 
@@ -117,6 +117,7 @@ Revenue of $104,000 a month against $82,000 in costs. The riskiest assumption is
 - **Pass** Revenue covers costs. That leaves a 21% margin.
 - **Fix** Every segment gets a value proposition. “Retirees downsizing” has no value proposition aimed at it.
 - **Pass** The core rests on evidence. Segments, value and revenue each have evidence behind them.
+- **Pass** Every entry is rated. Each entry says how much it matters and what backs it.
 - **Pass** Costs are counted. The margin includes what it costs to run.
 
 ---

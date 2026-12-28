@@ -28,7 +28,7 @@ function Half({ m, a, side, hot, setHot }) {
             const on = k === "pains" ? a.relieved.has(x.id) : k === "gains" ? a.created.has(x.id) : null;
             return (
               <li key={x.id} className={(linked(x) ? "hl " : "") + (on === false ? "open" : "")} onMouseEnter={() => LINK[k] && setHot(x)} onMouseLeave={() => setHot(null)}>
-                {RATE[k] && <i className="vp-rate" style={{ "--r": x.v || 1 }} title={`${RATE[k]} ${x.v} of 5`} />}
+                {RATE[k] && <i className="vp-rate" style={{ "--r": x.v === "" ? 0 : x.v || 1 }} title={x.v === "" ? `${RATE[k]} not rated yet` : `${RATE[k]} ${x.v} of 5`} />}
                 <span>{x.text}</span>
                 {on != null && <b className={on ? "ok" : "no"}>{on ? "Answered" : "Open"}</b>}
                 {LINK[k] && <b className={(x.links || []).length ? "ok" : "no"}>{(x.links || []).length ? `${x.links.length} ${LINK[k] === "pains" ? "pain" : "gain"}${x.links.length > 1 ? "s" : ""}` : "Not tied"}</b>}
@@ -42,7 +42,7 @@ function Half({ m, a, side, hot, setHot }) {
 
 function markdown(m, a) {
   return [`# ${m.title}`, "", m.statement ? `> ${m.statement}` : "", "", `Fit: ${Math.round(a.fit * 100)}% (pains ${Math.round(a.painCov * 100)}%, gains ${Math.round(a.gainCov * 100)}%)`, "",
-    ...PARTS.flatMap(([k, nm]) => [`## ${nm}`, ...live(m[k]).map((x) => `- ${x.text}${RATE[k] ? ` (${RATE[k].toLowerCase()} ${x.v} of 5)` : ""}${LINK[k] ? ` → ${(x.links || []).map((id) => live(m[LINK[k]]).find((y) => y.id === id)?.text).filter(Boolean).join("; ") || "not tied"}` : ""}`), ""]),
+    ...PARTS.flatMap(([k, nm]) => [`## ${nm}`, ...live(m[k]).map((x) => `- ${x.text}${RATE[k] ? (x.v === "" ? " (not rated yet)" : ` (${RATE[k].toLowerCase()} ${x.v} of 5)`) : ""}${LINK[k] ? ` → ${(x.links || []).map((id) => live(m[LINK[k]]).find((y) => y.id === id)?.text).filter(Boolean).join("; ") || "not tied"}` : ""}`), ""]),
     ...a.checks.map(([n, ok, t]) => `- [${ok ? "x" : " "}] ${n}: ${t}`)].join("\n");
 }
 function csv(m) {
@@ -95,10 +95,10 @@ function App() {
     updateOther(BMKEY, BMSAMPLE, (b) => {
       const segs = b.blocks.segments || (b.blocks.segments = []);
       let seg = persona && segs.find((g) => g.personaId === persona.id);
-      if (persona && !seg) { seg = { id: uid(), text: persona.role || persona.name, ev: +persona.ev >= 4 ? 3 : +persona.ev >= 3 ? 2 : 1, imp: 4, personaId: persona.id }; segs.push(seg); made = true; }
+      if (persona && !seg) { seg = { id: uid(), text: persona.role || persona.name, ev: persona.ev === "" ? "" : +persona.ev >= 4 ? 3 : +persona.ev >= 3 ? 2 : 1, imp: "", personaId: persona.id }; segs.push(seg); made = true; }
       const vp = b.blocks.vp || (b.blocks.vp = []);
       const old = vp.find((x) => x.fromVpc) || vp.find((x) => x.text.trim().toLowerCase() === text.toLowerCase());
-      const entry = { text, ev, imp: 5, seg: seg ? [...new Set([...(old?.seg || []), seg.id])] : old?.seg || [], fromVpc: true };
+      const entry = { text, ev, imp: "", seg: seg ? [...new Set([...(old?.seg || []), seg.id])] : old?.seg || [], fromVpc: true };
       if (old) Object.assign(old, entry); else vp.push({ id: uid(), ...entry });
       return b;
     }, validBM);
@@ -154,8 +154,8 @@ function App() {
               <motion.li key={x.id} layout initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={spring}>
                 <div className="bm-row">
                   <Field wide label="Entry"><Text label="Entry" value={x.text} onChange={(v) => up(x.id, { text: v })} /></Field>
-                  {RATE[sel] && <div className="tk-field"><span>{RATE[sel]}</span><Dots label={RATE[sel]} value={+x.v || 1} onChange={(v) => up(x.id, { v })} /></div>}
-                  {target && <Field label="Evidence it works"><Sel label="Evidence" numeric value={x.ev || 1} onChange={(v) => up(x.id, { ev: v })} opts={EV} /></Field>}
+                  {RATE[sel] && <div className="tk-field"><span>{RATE[sel]}</span><Dots label={RATE[sel]} value={x.v === "" ? 0 : +x.v || 1} onChange={(v) => up(x.id, { v })} /></div>}
+                  {target && <Field label="Evidence it works"><Sel label="Evidence" numeric value={x.ev === "" ? "" : x.ev || 1} onChange={(v) => up(x.id, { ev: v })} opts={EV} /></Field>}
                   {target && <div className="dp-pick"><span className="label">Answers which {target}</span><div>{live(m[target]).map((g) => { const on = (x.links || []).includes(g.id); return (
                     <label key={g.id} className={on ? "on" : ""}><input type="checkbox" checked={on} onChange={() => up(x.id, { links: on ? x.links.filter((y) => y !== g.id) : [...(x.links || []), g.id] })} />{g.text}</label>); })}</div></div>}
                   <button type="button" className="tk-remove" onClick={() => setM((s) => ({ ...s, [sel]: s[sel].filter((y) => y.id !== x.id), ...(sel === "pains" ? { relievers: s.relievers.map((r) => ({ ...r, links: (r.links || []).filter((l) => l !== x.id) })) } : {}), ...(sel === "gains" ? { creators: s.creators.map((r) => ({ ...r, links: (r.links || []).filter((l) => l !== x.id) })) } : {}) }))}>Remove</button>
@@ -164,7 +164,7 @@ function App() {
             ))}
           </AnimatePresence>
         </ol>
-        <button type="button" className="btn" onClick={() => setList(sel, (l) => [...l, { id: uid(), text: "", v: RATE[sel] ? 3 : 0, ...(target ? { links: [], ev: 1 } : {}) }])}>Add to {meta[1].toLowerCase()}</button>
+        <button type="button" className="btn" onClick={() => setList(sel, (l) => [...l, { id: uid(), text: "", v: RATE[sel] ? "" : 0, ...(target ? { links: [], ev: "" } : {}) }])}>Add to {meta[1].toLowerCase()}</button>
       </div>
 
       <details className="tk-how">

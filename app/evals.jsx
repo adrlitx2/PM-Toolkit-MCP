@@ -76,7 +76,7 @@ function App() {
   const pass = a.checks.filter((c) => c[1]).length;
   const upC = (id, patch) => setS((x) => ({ ...x, criteria: x.criteria.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
   const upK = (id, patch) => setS((x) => ({ ...x, cases: x.cases.map((k) => (k.id === id ? { ...k, ...patch } : k)) }));
-  const addCrit = () => { const id = uid(); setS((x) => ({ ...x, criteria: [...x.criteria, { id, name: "New quality bar", kind: "cases", weight: 2, bar: 90, target: "", actual: "" }] })); setOpenC(id); };
+  const addCrit = () => { const id = uid(); setS((x) => ({ ...x, criteria: [...x.criteria, { id, name: "New quality bar", kind: "cases", weight: "", bar: "", target: "", actual: "" }] })); setOpenC(id); };
   const addCase = (critId) => { const id = uid(); setS((x) => ({ ...x, cases: [...x.cases, { id, critId, input: "New test case", expect: "", result: "untested", critical: false, note: "" }] })); setOpenK(id); };
   const addStandard = () => {
     const have = new Set(s.criteria.map((c) => c.name.toLowerCase()));

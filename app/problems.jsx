@@ -7,13 +7,14 @@ import { spring, fmt, useToast, copy, Text, Sel, Field, Dots, ExportMenu, mount,
 import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js";
 import { PSKEY, validPS, SAMPLE, analyze, statement, hmw, hypothesis, workaround, fillMetrics, STATUS, statusOf } from "./lib/problem-model.js";
 import { SAMPLE as OSAMPLE } from "./lib/ost-model.js";
+import { desc } from "./lib/checks.js";
 export { SAMPLE, analyze };
 
 const SIZE = ["", "A few people", "Some", "Many", "Most", "Nearly everyone"];
 const SEV = ["", "Mild annoyance", "Annoying", "Costs time", "Costs money", "Deal breaker"];
 const EV = ["", "A hunch", "A few stories", "Repeated in interviews", "Seen in data", "Measured and repeated"];
 const FIT = ["", "Off strategy", "Loose fit", "Fits", "Strong fit", "Core to the goal"];
-const ZONE_COLOR = { "Solve now": "#0c7a6d", "Research first": "#b8460b", "Keep an eye on": "#2456c9", "Park it": "#5b6168" };
+const ZONE_COLOR = { "Solve now": "#0c7a6d", "Research first": "#b8460b", "Keep an eye on": "#2456c9", "Park it": "#5b6168", "Needs data": "#8a8f96" };
 const label = (p) => `${p.who || "Someone"}: ${p.need || "a need"}`;
 
 function Plot({ rows, pick }) {
@@ -29,6 +30,7 @@ function Plot({ rows, pick }) {
       <text className="al" x={S / 2} y={S - 10} textAnchor="middle">How proven →</text>
       <text className="al" x="14" y={S / 2} textAnchor="middle" transform={`rotate(-90 14 ${S / 2})`}>How painful →</text>
       {rows.map((r, i) => {
+        if (r.pain === "") return null;
         const key = (+r.ev || 1) + "-" + r.pain, k = (seen[key] = (seen[key] || 0) + 1) - 1;
         return (
           <motion.g key={r.id} initial={false} animate={{ x: x(+r.ev || 1) + k * 18, y: y(r.pain) }} transition={spring}>
@@ -54,12 +56,12 @@ function csv(rows) {
   return [["who", "need", "when", "why", "today", "evidence_source", "status", "metric", "idea", "size", "severity", "evidence", "fit", "strength", "checks_passed", "zone"],
     ...rows.map((r) => [q(r.who), q(r.need), q(r.when), q(r.why), q(r.today), q(r.source), statusOf(r), q(r.metric), q(r.idea), r.size, r.sev, r.ev, r.fit, fmt(r.strength, 1), r.passed, r.zone])].map((x) => x.join(",")).join("\n");
 }
-export function report(k, rows = k.items.map(analyze).sort((a, b) => b.strength - a.strength)) {
+export function report(k, rows = k.items.map(analyze).sort(desc("strength"))) {
   const top = rows[0], ready = rows.filter((r) => r.ready);
   const body = stats([["Problems", String(rows.length)], ["Ready to share", `${ready.length} of ${rows.length}`, ready.length === rows.length ? "good" : "warn"], ["Solve now", String(rows.filter((r) => r.zone === "Solve now").length), "good"], ["Research first", String(rows.filter((r) => r.zone === "Research first").length), "warn"]]) +
     (top ? `<h2>The problem to start with</h2><div class="callout"><p><b>${esc(statement(top))}</b></p>${workaround(top) ? `<p>${esc(workaround(top))}</p>` : ""}<p>${esc(hmw(top))}</p><p><small>${esc(hypothesis(top))}</small></p></div>` : "") +
     `<h2>Problem strength</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${label(r)}`, sub: `${r.zone} · ${r.passed} of 5 checks`, value: r.strength, parts: [{ v: r.strength, c: ZONE_COLOR[r.zone] }] })), { max: 100, label: "Problem strength out of 100" }) +
-    legend(Object.entries(ZONE_COLOR).map(([z, c]) => [c, z])) +
+    legend(Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => [c, z])) +
     `<p><small>Strength weighs how many people it hits (30%), how much it hurts (30%), how proven it is (25%) and how well it fits the goal (15%).</small></p>` +
     `<h2>Where each problem stands</h2>` + table(["#", "Problem", "Status", "What they do today", "Evidence from"], rows.map((r, i) => [String(i + 1), esc(label(r)), esc(statusOf(r)), esc(r.today ? r.today.trim().replace(/^./, (c) => c.toUpperCase()) : "Not written yet"), esc(r.source || "Not named yet")])) +
     `<h2>Wording checks</h2>` + table(["#", "Problem", ...rows[0]?.checks.map((c) => c[0]) || []], rows.map((r, i) => [String(i + 1), esc(label(r)), ...r.checks.map(([, ok]) => ok ? `<span style="color:${C.good}">Yes</span>` : `<span style="color:${C.warn}">Not yet</span>`)]));
@@ -72,18 +74,18 @@ function App() {
   useEffect(() => { const n = fillMetrics(k); if (n !== k) setK(n); }, []);
   const [open, setOpen] = useState(null);
   const [flash, toast] = useToast();
-  const rows = useMemo(() => k.items.map(analyze).sort((a, b) => b.strength - a.strength), [k]);
+  const rows = useMemo(() => k.items.map(analyze).sort(desc("strength")), [k]);
   const deltas = useRankDeltas(rows);
   const cur = rows.find((r) => r.id === open) || rows[0];
   const up = (id, patch) => setK((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
-  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, who: "", need: "", when: "", why: "", today: "", source: "", status: "New", metric: "", idea: "", size: 3, sev: 3, ev: 2, fit: 3 }] })); setOpen(id); };
+  const addOne = () => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, who: "", need: "", when: "", why: "", today: "", source: "", status: "New", metric: "", idea: "", size: "", sev: "", ev: "", fit: "" }] })); setOpen(id); };
   const pull = () => {
     const o = readSlice("opportunity");
     if (!Array.isArray(o?.items)) { flash("Open opportunity scoring first"); return; }
     const have = new Set(k.items.map((x) => x.oppId).filter(Boolean));
     const add = o.items.map((it) => { const imp = (+it.imp || 0) / 10, sat = (+it.sat || 0) / 10; return { it, imp, score: imp + Math.max(imp - sat, 0) }; })
       .filter(({ it, score }) => score >= 10 && !have.has(it.id))
-      .map(({ it, imp, score }) => ({ id: uid(), oppId: it.id, who: "Customers", need: it.name, when: "", why: "", today: "", source: "From opportunity scoring", status: "New", metric: "", idea: "", size: Math.max(1, Math.min(5, Math.round(imp / 2))), sev: Math.max(1, Math.min(5, Math.round(score / 4))), ev: 3, fit: 3 }));
+      .map(({ it, imp, score }) => ({ id: uid(), oppId: it.id, who: "Customers", need: it.name, when: "", why: "", today: "", source: "From opportunity scoring", status: "New", metric: "", idea: "", size: Math.max(1, Math.min(5, Math.round(imp / 2))), sev: Math.max(1, Math.min(5, Math.round(score / 4))), ev: "", fit: "" }));
     setK((s) => ({ ...s, items: [...s.items, ...add] }));
     flash(add.length ? `Added ${add.length} problem${add.length > 1 ? "s" : ""} from opportunity scoring` : "No new needs scoring 10 or more");
   };
@@ -91,7 +93,7 @@ function App() {
     let fresh = false;
     updateOther("ost", OSAMPLE, (t) => {
       const opps = [...t.opps], at = opps.findIndex((o) => o.psId === p.id);
-      const node = { name: `${p.who}: ${p.need}`, importance: Math.max(1, Math.min(10, (+p.size || 1) + (+p.sev || 1))), satisfaction: Math.max(1, Math.min(10, 11 - (+p.sev || 1) * 2)) };
+      const node = { name: `${p.who}: ${p.need}`, importance: p.size === "" || p.sev === "" ? "" : Math.max(1, Math.min(10, (+p.size || 1) + (+p.sev || 1))), satisfaction: p.sev === "" ? "" : Math.max(1, Math.min(10, 11 - (+p.sev || 1) * 2)) };
       if (at >= 0) opps[at] = { ...opps[at], ...node }; else { opps.push({ id: uid(), psId: p.id, sols: [], ...node }); fresh = true; }
       return { ...t, opps };
     }, (v) => Array.isArray(v?.opps));
@@ -115,7 +117,7 @@ function App() {
         <div className="panel sc-chart">
           <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">Which problem <span className="tip-wrap">first<Tip term="painful and proven">Up: how many people it hits and how much it hurts. Across: how much evidence you have. Painful but unproven problems need research before anyone builds.</Tip></span></span></h2>
           <Plot rows={rows} pick={cur?.id} />
-          <ul className="ps-key">{Object.entries(ZONE_COLOR).map(([z, c]) => <li key={z}><i style={{ background: c }} />{z}</li>)}</ul>
+          <ul className="ps-key">{Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => <li key={z}><i style={{ background: c }} />{z}</li>)}</ul>
         </div>
         <div className="panel sc-side ps-side">
           <h2 className="tk-h"><span className="tk-step">2</span><span className="tk-ht">The <span className="tip-wrap">statement<Tip term="statement">Built from what you wrote. The problem says who and why, the question opens up ideas, and the hypothesis says how you'll know a fix worked.</Tip></span></span></h2>
@@ -150,7 +152,7 @@ function App() {
               <button type="button" className="kano-head sc-head ps" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="tk-idx">{n + 1}<Moved d={deltas[r.id]} t={deltas._t} /></span>
                 <span className="kano-name">{r.need ? r.need.trim().replace(/^./, (c) => c.toUpperCase()) : "New problem"}<small>{r.who || "Who is it for?"} · {statusOf(r)} · {r.passed} of 5 checks</small></span>
-                <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: ZONE_COLOR[r.zone] }} animate={{ width: r.strength + "%" }} transition={spring} /></span>
+                <span className="sc-meter" aria-hidden="true"><motion.i style={{ background: ZONE_COLOR[r.zone] }} animate={{ width: (+r.strength || 0) + "%" }} transition={spring} /></span>
                 <span className="kano-bw"><small>Strength</small><b>{fmt(r.strength)}</b></span>
                 <span className="kano-cat" style={{ "--c": ZONE_COLOR[r.zone] }}>{r.zone}</span>
               </button>
@@ -165,10 +167,10 @@ function App() {
                   <Field label="Status" hint="Where this problem stands"><Sel label="Status" value={statusOf(r)} opts={STATUS} onChange={(v) => up(r.id, { status: v })} /></Field>
                   <Field label="How you'll measure success" hint="A number to beat, like 22% to 30%"><Text label="How you'll measure success" value={r.metric} onChange={(v) => up(r.id, { metric: v })} /></Field>
                   <Field label="Idea to test" hint="Optional, used in the hypothesis"><Text label="Idea to test" value={r.idea} onChange={(v) => up(r.id, { idea: v })} /></Field>
-                  <Field label="How many people it hits" hint={SIZE[+r.size || 1]}><Dots label="How many people" value={+r.size || 1} onChange={(v) => up(r.id, { size: v })} /></Field>
-                  <Field label="How much it hurts" hint={SEV[+r.sev || 1]}><Dots label="How much it hurts" value={+r.sev || 1} onChange={(v) => up(r.id, { sev: v })} /></Field>
-                  <Field label="How proven it is" hint={EV[+r.ev || 1]}><Dots label="How proven" value={+r.ev || 1} onChange={(v) => up(r.id, { ev: v })} /></Field>
-                  <Field label="Fit with your goal" hint={FIT[+r.fit || 1]}><Dots label="Fit with your goal" value={+r.fit || 1} onChange={(v) => up(r.id, { fit: v })} /></Field>
+                  <Field label="How many people it hits" hint={r.size === "" ? "Not rated yet" : SIZE[+r.size || 1]}><Dots label="How many people" value={r.size === "" ? 0 : +r.size || 1} onChange={(v) => up(r.id, { size: v })} /></Field>
+                  <Field label="How much it hurts" hint={r.sev === "" ? "Not rated yet" : SEV[+r.sev || 1]}><Dots label="How much it hurts" value={r.sev === "" ? 0 : +r.sev || 1} onChange={(v) => up(r.id, { sev: v })} /></Field>
+                  <Field label="How proven it is" hint={r.ev === "" ? "Not rated yet" : EV[+r.ev || 1]}><Dots label="How proven" value={r.ev === "" ? 0 : +r.ev || 1} onChange={(v) => up(r.id, { ev: v })} /></Field>
+                  <Field label="Fit with your goal" hint={r.fit === "" ? "Not rated yet" : FIT[+r.fit || 1]}><Dots label="Fit with your goal" value={r.fit === "" ? 0 : +r.fit || 1} onChange={(v) => up(r.id, { fit: v })} /></Field>
                   <button type="button" className="tk-remove" onClick={() => { setK((s) => ({ ...s, items: s.items.filter((x) => x.id !== r.id) })); setOpen(null); }}>Remove this problem</button>
                 </motion.div>)}
               </AnimatePresence>

@@ -1,5 +1,6 @@
 // User stories with acceptance criteria, checked against INVEST and sized in story points.
 // Shared so the backlog and sprint tools can read the same stories.
+import { unset } from "./checks.js";
 export const STKEY = "stories";
 export const validST = (v) => Array.isArray(v?.items);
 export const PRI = ["Must", "Should", "Could", "Won't"];
@@ -36,7 +37,7 @@ export function checks(s) {
 export function analyze(s) {
   const c = checks(s), passed = c.filter((x) => x[3]).length;
   const status = passed === 6 ? "Ready" : passed === 5 ? "Almost" : "Needs work";
-  return { ...s, pts: +s.pts || 0, ac: Array.isArray(s.ac) ? s.ac : [], checks: c, passed, status, ready: passed === 6 };
+  return { ...s, pts: unset(s.pts) ? "" : +s.pts || 0, ac: Array.isArray(s.ac) ? s.ac : [], checks: c, passed, status, ready: passed === 6 };
 }
 const end = (x) => String(x || "").trim().replace(/[.!?]+$/, "");
 // "a" or "an" by sound: an hour, a user, a one-time buyer, an MBA, an account director.

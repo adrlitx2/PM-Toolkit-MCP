@@ -1,5 +1,6 @@
 // What the MCP server can run: each toolkit tool whose math lives in a plain model file.
 // sample() gives the input shape (the same made-up example the live tool opens with); run(input) returns the result.
+import { desc } from "../app/lib/checks.js";
 import * as AG from "../app/lib/agents-model.js";
 import * as AU from "../app/lib/aiuse-model.js";
 import * as BM from "../app/lib/bmc-model.js";
@@ -97,7 +98,7 @@ export const RUNNERS = {
     valid: (v) => !!(v?.experiments ? EX.validX(v.experiments) && opt(v.kpi, KP.validK) : EX.validX(v)),
     run: (s) => EX.analyze(s.experiments || s), report: (s, a) => R.experiments(s.experiments || s, (s.experiments && s.kpi) || { metrics: [] }, a) },
   funnel: one(FN, "SAMPLE", "analyze", FN.validF, (s, a) => R.funnel(s, a)),
-  jobs: { sample: JB.SAMPLE, valid: JB.validJ, run: (s) => ({ items: s.items.map(JB.analyze).sort((a, b) => b.score - a.score) }), report: (s, o) => R.jobs(s, o.items, []) },
+  jobs: { sample: JB.SAMPLE, valid: JB.validJ, run: (s) => ({ items: s.items.map(JB.analyze).sort(desc("score")) }), report: (s, o) => R.jobs(s, o.items, []) },
   // Takes { journey, personas } so "Whose journey" names the persona from your personas, or a bare journey whose
   // persona is an object like { name, role }. A persona id with no personas sent names no one (never the sample's).
   journey: (() => {
@@ -129,7 +130,7 @@ export const RUNNERS = {
   okr: { sample: () => ({ okr: OK.SAMPLE(), initiatives: I.SAMPLE(), roadmap: RM.RSAMPLE() }),
     valid: (v) => !!(v?.okr ? OK.validO(v.okr) && opt(v.initiatives, I.validP) && opt(v.roadmap, RM.validR) : OK.validO(v)),
     run: (s) => (s.okr ? OK.analyze(s.okr, s.initiatives && s.roadmap ? RM.plan(s.roadmap, I.score(s.initiatives)).byLane.now : []) : OK.analyze(s)), report: (s, a) => R.okr(s.okr || s, a) },
-  personas: { sample: PA.SAMPLE, valid: PA.validP, run: (s) => ({ items: s.items.map(PA.analyze).sort((a, b) => b.priority - a.priority) }), report: (s, o) => R.personas(s, o.items) },
+  personas: { sample: PA.SAMPLE, valid: PA.validP, run: (s) => ({ items: s.items.map(PA.analyze).sort(desc("priority")) }), report: (s, o) => R.personas(s, o.items) },
   pricing: one(PR, "SAMPLE", "analyze", PR.validPr, (s, a) => R.pricing(s, a)),
   // Blank blend or weights fall back to the Balanced profile; each item says what it still needs and why it ranks where it does.
   prioritize: { sample: I.SAMPLE, valid: (v) => I.validP(v) && v.items.every((it) => it && typeof it === "object"),
@@ -138,7 +139,7 @@ export const RUNNERS = {
       const ranked = scored.map((r) => (r.evidence === "None" ? { ...r, rank: null, position: r.rank } : { ...r, position: r.rank }));
       return { verdict, ranked, evidence_needed: I.evidenceNeeded(scored), ...(d.length ? { defaults_used: d } : {}) }; },
     report: (s, o) => R.prioritize(s, o.ranked.map((r) => ({ ...r, rank: r.position }))) },
-  problems: { sample: PS.SAMPLE, valid: PS.validPS, run: (s) => ({ items: s.items.map(PS.analyze).sort((a, b) => b.strength - a.strength) }), report: (s, o) => R.problems(s, o.items) },
+  problems: { sample: PS.SAMPLE, valid: PS.validPS, run: (s) => ({ items: s.items.map(PS.analyze).sort(desc("strength")) }), report: (s, o) => R.problems(s, o.items) },
   // Takes { retro, sprint, backlog, stories }: with all three, a retro set to use the sprint takes its points and
   // team size from sprint planning, as on the site. A bare retro object uses the numbers typed into it.
   retro: (() => {
@@ -151,7 +152,7 @@ export const RUNNERS = {
       run: (s) => { const n = nums(s); return { ...RT.analyze(s.retro || s, n.team), sprint: n }; },
       report: (s, a) => R.retro(s.retro || s, a.sprint, a) };
   })(),
-  risk: { sample: RK.SAMPLE, valid: RK.validRisk, run: (s) => ({ items: s.items.map(RK.analyze).sort((a, b) => b.before - a.before) }), report: (s, o) => R.risk(s, o.items, {}) },
+  risk: { sample: RK.SAMPLE, valid: RK.validRisk, run: (s) => ({ items: s.items.map(RK.analyze).sort(desc("before")) }), report: (s, o) => R.risk(s, o.items, {}) },
   roadmap: { sample: () => ({ roadmap: RM.RSAMPLE(), initiatives: I.SAMPLE() }), valid: (v) => RM.validR(v?.roadmap) && I.validP(v?.initiatives),
     run: (s) => RM.plan(s.roadmap, I.score(s.initiatives)), report: (s, o) => R.roadmap(s.roadmap, o) },
   stories: { sample: ST.SAMPLE, valid: ST.validST, run: (s) => ({ items: s.items.map(ST.analyze).sort(storyOrder) }), report: (s, o) => R.stories(s, o.items) },
@@ -183,7 +184,7 @@ export const RUNNERS = {
     run: (s) => {
       const r = { ...s.roi, months: Math.min(120, Math.max(1, Math.round(+s.roi.months) || 24)) };
       const studio = s.initiatives?.items || [], per = s.risks ? RK.byInitiative(s.risks.items) : {};
-      const rows = r.items.map((it) => RO.calc(r, it, studio.find((x) => x.id === it.srcId), per[it.srcId])).sort((a, b) => b.roi - a.roi);
+      const rows = r.items.map((it) => RO.calc(r, it, studio.find((x) => x.id === it.srcId), per[it.srcId])).sort(desc("roi"));
       const mc = s.market ? RO.marketCheck(rows, MK.analyze({ ...s.market, years: Math.min(30, Math.max(1, Math.round(+s.market.years) || 3)) })) : null;
       return { _mc: mc, features: rows, market_check: mc && { yearly_value: mc.yearly, can_win: mc.som, fits: mc.fits, tied_to_segments: mc.tied, over_segment: mc.over.map(({ r: f, s: g }) => ({ feature: f.name, segment: g.name })) } };
     },

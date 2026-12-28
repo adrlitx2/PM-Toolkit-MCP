@@ -14,7 +14,7 @@ function markdown(rm, { byLane, used }) {
   for (const l of LANES) {
     const L = rm.lanes[l];
     out.push(`## ${L.label}: ${L.window} (${L.note.toLowerCase()})`, `Capacity ${fmt(used[l], 1)} of ${fmt(L.capacity, 1)} person-weeks.`, "");
-    byLane[l].forEach((i) => out.push(`- ${i.name} (${fmt(i.effort, 1)} wk${i.rank ? `, rank ${i.rank}` : ""}${i.pinned ? ", placed by hand" : ""})${rm.themes[i.id] ? ` · ${rm.themes[i.id]}` : ""}`));
+    byLane[l].forEach((i) => out.push(`- ${i.name} (${i.effort === "" ? "no effort estimate yet" : `${fmt(i.effort, 1)} wk`}${i.rank ? `, rank ${i.rank}` : ""}${i.pinned ? ", placed by hand" : ""})${rm.themes[i.id] ? ` · ${rm.themes[i.id]}` : ""}`));
     if (!byLane[l].length) out.push("- Nothing yet");
     out.push("");
   }
@@ -24,10 +24,10 @@ function markdown(rm, { byLane, used }) {
 
 export function report(rm, { byLane, used }) {
   const cap = LANES.reduce((a, l) => a + (+rm.lanes[l].capacity || 0), 0);
-  const ask = [...LANES, "out"].reduce((a, l) => a + byLane[l].reduce((b, i) => b + i.effort, 0), 0);
+  const ask = [...LANES, "out"].reduce((a, l) => a + byLane[l].reduce((b, i) => b + (+i.effort || 0), 0), 0);
   const col = (l) => {
     const L = rm.lanes[l];
-    const items = byLane[l].map((i) => `<div class="card"><b>${esc(i.name)}</b><small>${fmt(i.effort, 1)} wk${i.rank ? ` · rank ${i.rank}` : ""}${i.pinned ? " · placed by hand" : ""}${rm.themes[i.id] ? ` · ${esc(rm.themes[i.id])}` : ""}</small></div>`).join("") || `<p><small>Nothing yet</small></p>`;
+    const items = byLane[l].map((i) => `<div class="card"><b>${esc(i.name)}</b><small>${i.effort === "" ? "No effort estimate yet" : `${fmt(i.effort, 1)} wk`}${i.rank ? ` · rank ${i.rank}` : ""}${i.pinned ? " · placed by hand" : ""}${rm.themes[i.id] ? ` · ${esc(rm.themes[i.id])}` : ""}</small></div>`).join("") || `<p><small>Nothing yet</small></p>`;
     return `<div class="col"><h3>${esc(L.label)}</h3><small>${esc(L.window)} · ${esc(L.note)}</small>${items}</div>`;
   };
   const body = stats([["Capacity", `${fmt(cap, 1)} wk`], ["Asked for", `${fmt(ask, 1)} wk`, ask > cap ? "bad" : "good"], ["In Now", String(byLane.now.length)], ["Not planned", String(byLane.out.length)]]) +
@@ -45,7 +45,7 @@ function Card({ it, rm, setRm }) {
     <motion.li layout layoutId={it.id} transition={spring} className={"rm-card" + (it.pinned ? " pinned" : "")}>
       <div className="rm-card-top">
         <b>{it.name}</b>
-        <span className="rm-meta">{fmt(it.effort, 1)} wk{it.rank ? ` · #${it.rank}` : ""}</span>
+        <span className="rm-meta">{it.effort === "" ? "No effort estimate yet" : `${fmt(it.effort, 1)} wk`}{it.rank ? ` · #${it.rank}` : ""}</span>
       </div>
       <input className="rm-theme" aria-label={`Theme or note for ${it.name}`} placeholder="Theme or note" value={rm.themes[it.id] || ""}
         onChange={(e) => setRm((p) => ({ ...p, themes: { ...p.themes, [it.id]: e.target.value } }))} />
@@ -66,10 +66,10 @@ function App() {
   const ranked = useMemo(() => score(studio), [studio]);
   const p = useMemo(() => plan(rm, ranked), [rm, ranked]);
   const [flash, toast] = useToast();
-  const [draft, setDraft] = useState({ name: "", effort: 2 });
+  const [draft, setDraft] = useState({ name: "", effort: "" });
   const setLane = (l, patch) => setRm((s) => ({ ...s, lanes: { ...s.lanes, [l]: { ...s.lanes[l], ...patch } } }));
   const total = LANES.reduce((a, l) => a + (+rm.lanes[l].capacity || 0), 0);
-  const demand = [...p.byLane.now, ...p.byLane.next, ...p.byLane.later, ...p.byLane.out].reduce((a, i) => a + i.effort, 0);
+  const demand = [...p.byLane.now, ...p.byLane.next, ...p.byLane.later, ...p.byLane.out].reduce((a, i) => a + (+i.effort || 0), 0);
 
   return (
     <div className="tk">
@@ -108,7 +108,7 @@ function App() {
             ? `You're asking for ${fmt(demand - total, 1)} more person-weeks than you have. The lowest-ranked work drops to Not planned.`
             : `Everything fits, with ${fmt(total - demand, 1)} person-weeks spare.`}</p>
           <h3 className="tk-sub">Add work that isn't in the studio</h3>
-          <form className="rm-add" onSubmit={(e) => { e.preventDefault(); if (!draft.name.trim()) return; setRm((s) => ({ ...s, extras: [...s.extras, { id: "x" + uid(), name: draft.name.trim(), effort: +draft.effort || 1 }] })); setDraft({ name: "", effort: 2 }); }}>
+          <form className="rm-add" onSubmit={(e) => { e.preventDefault(); if (!draft.name.trim()) return; setRm((s) => ({ ...s, extras: [...s.extras, { id: "x" + uid(), name: draft.name.trim(), effort: draft.effort === "" ? "" : +draft.effort || 1 }] })); setDraft({ name: "", effort: "" }); }}>
             <input className="tk-text" aria-label="Work item name" placeholder="For example, tech debt or a compliance fix" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             <Num label="Effort in person-weeks" min={0.5} step={0.5} value={draft.effort} onChange={(v) => setDraft({ ...draft, effort: v })} />
             <button className="btn" type="submit">Add</button>

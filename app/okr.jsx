@@ -10,6 +10,7 @@ import { SAMPLE as PSAMPLE, PKEY, validP, score as rank } from "./lib/initiative
 import { RSAMPLE, validR, plan } from "./lib/roadmap-model.js";
 import { KKEY, KSAMPLE, validK } from "./lib/kpi-model.js";
 import { OKEY, validO, SAMPLE, analyze, grade, onPace } from "./lib/okr-model.js";
+import { unset } from "./lib/checks.js";
 export { SAMPLE };
 
 // Theme colors, so the scores keep their contrast in dark mode too.
@@ -48,7 +49,7 @@ function Scores({ a }) {
 function markdown(o, a) {
   return [`# ${o.title}`, "", `${o.start} to ${o.end}. Overall score ${g1(a.score)} of 1.0.`, "",
     ...a.objs.flatMap((ob, i) => [`## ${i + 1}. ${ob.text} (${g1(ob.score)})`, "", "| Key result | Baseline | Now | Target | Score | Confidence | Owner |", "|---|---|---|---|---|---|---|",
-      ...ob.krs.map((k) => `| ${k.name} | ${k.baseline}${unitOf(k)} | ${k.current}${unitOf(k)} | ${k.target}${unitOf(k)} | ${g1(k.s.score)} | ${k.conf}/10 | ${k.owner || ""} |`), ""]),
+      ...ob.krs.map((k) => `| ${k.name} | ${k.baseline}${unitOf(k)} | ${k.current}${unitOf(k)} | ${k.target}${unitOf(k)} | ${g1(k.s.score)} | ${k.conf === "" ? "–" : k.conf}/10 | ${k.owner || ""} |`), ""]),
     ...a.checks.map(([n, ok, t]) => `- [${ok ? "x" : " "}] ${n}: ${t}`)].join("\n");
 }
 function csv(a) {
@@ -79,7 +80,7 @@ function App() {
   const [flash, toast] = useToast();
   const upO = (id, patch) => setO((s) => ({ ...s, objectives: s.objectives.map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
   const upK = (oid, kid, patch) => setO((s) => ({ ...s, objectives: s.objectives.map((x) => (x.id !== oid ? x : { ...x, krs: x.krs.map((k) => (k.id === kid ? { ...k, ...patch } : k)) })) }));
-  const addK = (oid) => setO((s) => ({ ...s, objectives: s.objectives.map((x) => (x.id !== oid ? x : { ...x, krs: [...x.krs, { id: uid(), name: "", unit: "", baseline: 0, target: 100, current: 0, conf: 5, owner: "" }] })) }));
+  const addK = (oid) => setO((s) => ({ ...s, objectives: s.objectives.map((x) => (x.id !== oid ? x : { ...x, krs: [...x.krs, { id: uid(), name: "", unit: "", baseline: "", target: "", current: "", conf: "", owner: "" }] })) }));
   const addO = () => { const id = uid(); setO((s) => ({ ...s, objectives: [...s.objectives, { id, text: "", inits: [], krs: [] }] })); setOpen(id); };
   const pass = a.checks.filter((c) => c[1]).length;
   const toKpi = () => {
@@ -87,7 +88,7 @@ function App() {
     let n = 0;
     updateOther(KKEY, KSAMPLE, (kp) => {
       const same = (m, k) => m.from === k.id || String(m.name).trim().toLowerCase() === String(k.name).trim().toLowerCase();
-      for (const { k, ob } of ks) { const hit = kp.metrics.find((m) => same(m, k)); if (hit) { hit.from = hit.from || k.id; continue; } n++; kp.metrics.push({ id: uid(), from: k.id, name: k.name, unit: k.unit || "", baseline: +k.baseline || 0, target: +k.target || 0, current: +k.current || 0, dir: +k.target >= +k.baseline ? "up" : "down", start: o.start, due: o.end, owner: k.owner || "", history: [+k.current || 0], weight: 3, north: false, source: `OKR: ${ob.text}` }); }
+      for (const { k, ob } of ks) { const hit = kp.metrics.find((m) => same(m, k)); if (hit) { hit.from = hit.from || k.id; continue; } n++; kp.metrics.push({ id: uid(), from: k.id, name: k.name, unit: k.unit || "", baseline: unset(k.baseline) ? "" : +k.baseline, target: unset(k.target) ? "" : +k.target, current: unset(k.current) ? "" : +k.current, dir: +k.target >= +k.baseline ? "up" : "down", start: o.start, due: o.end, owner: k.owner || "", history: unset(k.current) ? [] : [+k.current], weight: "", north: false, source: `OKR: ${ob.text}` }); }
       return kp;
     }, validK);
     flash(n ? `Sent ${n} key result${n > 1 ? "s" : ""} to the KPI dashboard` : "Every key result is already on the KPI dashboard");

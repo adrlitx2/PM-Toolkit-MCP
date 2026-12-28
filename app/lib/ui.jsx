@@ -8,7 +8,7 @@ import { mdCredit } from "./credit.js";
 export { mdCredit };
 
 export const spring = { type: "spring", stiffness: 420, damping: 34, mass: 0.7 };
-export const fmt = (n, d = 0) => Number.isFinite(+n) ? Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }) : "–";
+export const fmt = (n, d = 0) => n !== "" && n != null && Number.isFinite(+n) ? Number(n).toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d }) : "–";
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 export function download(text, name, type = "text/plain") {
@@ -66,8 +66,11 @@ export function Text({ value, onChange, label, placeholder, area, rows = 3 }) {
     ? <textarea className="tk-text" aria-label={label} placeholder={placeholder} rows={rows} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
     : <input className="tk-text" aria-label={label} placeholder={placeholder} value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
 }
+// A rating nobody has picked shows as "Not set", not as whichever option happens to come first.
 export function Sel({ value, onChange, opts, label, numeric }) {
-  return <select className="tk-sel" aria-label={label} value={value} onChange={(e) => onChange(numeric ? +e.target.value : e.target.value)}>
+  const known = opts.some((o) => String(Array.isArray(o) ? o[0] : o) === String(value ?? ""));
+  return <select className="tk-sel" aria-label={label} value={known ? value : ""} onChange={(e) => onChange(numeric ? +e.target.value : e.target.value)}>
+    {!known && <option value="" disabled>Not set</option>}
     {opts.map((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; return <option key={v} value={v}>{t}</option>; })}</select>;
 }
 export function Dots({ value, onChange, label, n = 5 }) {

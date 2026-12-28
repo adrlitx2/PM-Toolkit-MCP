@@ -10,7 +10,7 @@ license: CC BY 4.0 (credit required)
 
 **What it's for:** Rate five safety controls and see whether an AI feature can launch, with a stricter bar for finance, health, legal, children and critical systems.
 
-**Also asked as:** is the AI safe to launch; responsible AI checklist; prompt injection and PII before launch; AI compliance gate; bias testing before release; AI governance review
+**Also asked as:** is the AI safe to launch; responsible AI checklist; prompt injection and PII protection; AI compliance gate; bias checks on AI output; AI governance review
 
 **Who it's for:** Product managers and leads choosing what to build and making the case for it.
 

@@ -53,14 +53,14 @@ The lead test doubles each criterion's weight in turn and reruns the scores. If 
 
 | Date | Decision | Owner | Status | Picked |
 | --- | --- | --- | --- | --- |
-| Dec 18, 2026 | Price the property manager portal per building or per move | Founder | Proposed | Not yet |
-| Nov 26, 2026 | Launch photo quotes to everyone or to apartments first | Founder | Decided | Apartments first |
-| Oct 15, 2026 | Build the CRM import or use an off-the-shelf connector | Product | Decided · revisit due | Off-the-shelf connector |
-| Aug 26, 2026 | Ask for reviews by email | Operations | Reversed | Email |
+| Dec 22, 2026 | Price the property manager portal per building or per move | Founder | Proposed | Not yet |
+| Nov 30, 2026 | Launch photo quotes to everyone or to apartments first | Founder | Decided | Apartments first |
+| Oct 19, 2026 | Build the CRM import or use an off-the-shelf connector | Product | Decided · revisit due | Off-the-shelf connector |
+| Aug 30, 2026 | Ask for reviews by email | Operations | Reversed | Email |
 
 ### Price the property manager portal per building or per move
 
-(Dec 18, 2026 · Founder · Proposed · Hard to undo)
+(Dec 22, 2026 · Founder · Proposed · Hard to undo)
 
 Property managers expect their own pricing. Once a building signs, changing how we charge is hard.
 
@@ -73,7 +73,7 @@ Property managers expect their own pricing. Once a building signs, changing how 
 
 ### Launch photo quotes to everyone or to apartments first
 
-(Nov 26, 2026 · Founder · Decided · Hard to undo)
+(Nov 30, 2026 · Founder · Decided · Hard to undo)
 
 Photo quotes come out wrong for full houses. A bad first quote costs the move and the review.
 
@@ -89,7 +89,7 @@ Photo quotes come out wrong for full houses. A bad first quote costs the move an
 
 ### Build the CRM import or use an off-the-shelf connector
 
-(Oct 15, 2026 · Product · Decided · Easy to undo)
+(Oct 19, 2026 · Product · Decided · Easy to undo)
 
 Web leads go missing between the quote form and the CRM. Sales wants them in the CRM the moment a form is sent.
 
@@ -105,7 +105,7 @@ Web leads go missing between the quote form and the CRM. Sales wants them in the
 
 ### Ask for reviews by email
 
-(Aug 26, 2026 · Operations · Reversed · Easy to undo)
+(Aug 30, 2026 · Operations · Reversed · Easy to undo)
 
 We wanted more reviews without adding work for crews.
 
@@ -122,6 +122,7 @@ We wanted more reviews without adding work for crews.
 
 ### Checks
 
+- **Pass** Every option is rated on every criterion. Each score rests on a weight and a rating for every criterion.
 - **Pass** Every decision has an owner and a date. Anyone can see who decided and when.
 - **Fix** Hard-to-undo calls weigh at least three options. “Price the property manager portal per building or per move” is a one-way door with too few options or criteria. Add a third option before deciding.
 - **Pass** Picks that beat the score say why. Where judgment overruled the score, the reason is written down.

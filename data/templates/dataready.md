@@ -8,7 +8,7 @@ license: CC BY 4.0 (credit required)
 
 # Data readiness template
 
-**What it's for:** Check whether the data behind an AI idea is there, current and allowed, how often odd cases come up and how many examples that takes.
+**What it's for:** Find out whether the data behind an AI idea is there, current and allowed, how often odd cases come up and how many examples that takes.
 
 **Also asked as:** is our data ready for AI; do we have enough training data; cold start risk; how many examples do we need; data quality before building a model; edge cases in our data
 

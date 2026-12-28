@@ -146,6 +146,8 @@ export function verdict(ranked, defaulted = []) {
     headline: `Not ranked: none of the ${n} items has the numbers to be scored, so their order means nothing yet.`,
     reasons: [`None of the ${n} items has the numbers any method needs.`], firm_up: gaps };
   if (full.length < FIRM_MIN) reasons.push(`${full.length === n ? `There ${n === 1 ? "is only 1 item" : `are only ${n} items`} on the list` : `Only ${full.length} of ${n} items ${full.length === 1 ? "is" : "are"} fully scored`}. RICE and ICE are scored against the best item in the list, so with fewer than ${FIRM_MIN} to compare, a high score mostly reflects how few were measured.`);
+  const unscored = ranked.filter((r) => r.evidence !== "Full");
+  if (unscored.length && full.length * 2 >= n) reasons.push(`${unscored.length === 1 ? `${unscored[0].name} isn't` : `${unscored.length} items aren't`} fully scored yet, so the order may change once ${unscored.length === 1 ? "it is" : "they are"}.`);
   if (full.length * 2 < n) reasons.push(`Fewer than half the items are fully scored (${full.length} of ${n}), so the order covers only part of the backlog.`);
   const top = ranked[0];
   if (top.evidence === "Full" && num(top.conf) <= 0.5) { reasons.push(`The top item, ${top.name}, has ${pctOf(top.conf)} confidence, so its lead rests on a guess.`); firmUp.push(`Back the reach and impact behind ${top.name} with usage data, a quick test or customer interviews, then raise its confidence.`); }

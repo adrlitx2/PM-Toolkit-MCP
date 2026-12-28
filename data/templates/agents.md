@@ -50,11 +50,11 @@ Use cases from the AI use-case picker that are worth doing now or soon, and set 
 
 *Sample: agent crews for a small product team (made-up).* This example is made up, to show the method. Replace it with your own.
 
-Not ready. 4 of 6 crews are ready to run, and 10 of 15 team checks pass.
+Not ready. 4 of 6 crews are ready to run, and 11 of 16 team checks pass.
 
 - Verdict: Not ready
 - Crews ready: 4 of 6
-- Checks passing: 10 of 15
+- Checks passing: 11 of 16
 - High risk crews: 0
 
 ### Who does what
@@ -119,6 +119,7 @@ Risk is the cost of a mistake (60%) plus how hard it is to undo (40%), from 1 to
 - **Pass** Sensitive data has its owner setting limits. Crews that touch customer or restricted data have limits set by someone other than their director.
 - **Pass** No crew starts other agents on its own. Any crew that starts other agents waits for a person first.
 - **Fix** Every crew logs its assumptions. Turn on assumption logging for “Release notes crew”.
+- **Pass** Personal data is screened before it leaves. No crew can send customer or restricted data outside the team.
 - **Pass** Every crew has an escalation path. Each crew knows who to go to when it's stuck or out of bounds.
 - **Pass** No one is a bottleneck. No one directs or approves more than 3 crews.
 - **Pass** Every review threshold has an owner. A named person answers for each threshold, so no one can say the machine approved it.

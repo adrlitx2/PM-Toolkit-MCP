@@ -42,7 +42,7 @@ The target is the mix you choose. There's no standard split, so set what fits yo
 
 ## Worked example
 
-*Sample: a product manager's week (made-up).* This example is made up, to show the method. Replace it with your own.
+*Sample: a product manager’s week (made-up).* This example is made up, to show the method. Replace it with your own.
 
 Admin takes 30% of the week against a 15% target, and customer time is 9% against 25%. AI could take back about 12.4 hrs a week, enough to move toward your customer time target.
 
@@ -98,6 +98,7 @@ The after column moves the 12.4 hours AI could take back into customer time, the
 - **Fix** Customer time meets your target. Customer time is 9% against your 25%, about 7 hours short.
 - **Fix** Strategy meets your target. Strategy is 7% against your 20%, about 5.8 hours short.
 - **Pass** Hidden costs are counted. 7 hours a week go to unplanned meetings, switching and rework.
+- **Pass** Every activity has its hours. Each activity says how many hours it takes.
 - **Pass** The week adds up. 44 of your 45 hours are accounted for.
 - **Pass** Admin work has an AI plan. 4 of 4 admin activities could get AI help.
 

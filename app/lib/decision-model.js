@@ -1,6 +1,6 @@
 // Decision log: each decision keeps its options, the criteria they were weighed on, what was picked and why,
 // and how you'll know it was right. Options are scored 1 to 5 on each criterion and weighted into one score.
-import { noneYet } from "./checks.js";
+import { noneYet, unset } from "./checks.js";
 export const DKEY = "decisions";
 export const validD = (v) => Array.isArray(v?.items);
 export const STATUS = [["proposed", "Proposed"], ["decided", "Decided"], ["reversed", "Reversed"]];
@@ -36,26 +36,33 @@ export const SAMPLE = () => ({
 });
 
 // Weighted score on 0 to 100: the weighted average of 1-to-5 ratings, scaled so a 5 everywhere is 100.
+// Blank weights and blank ratings are missing, not zero: an option with any waits unscored.
+export const gapsOf = (d, o) => [
+  ...d.criteria.filter((c) => unset(c.w)).map((c) => `a weight for ${c.name || "a criterion"}`),
+  ...d.criteria.filter((c) => unset(o.s?.[c.id])).map((c) => `a rating on ${c.name || "a criterion"}`),
+];
 export function scoreOption(d, o, criteria = d.criteria) {
+  if (gapsOf({ criteria }, o).length) return "";
   const tw = criteria.reduce((t, c) => t + Math.max(0, +c.w || 0), 0);
   if (!tw) return 0;
   return (criteria.reduce((t, c) => t + Math.max(0, +c.w || 0) * (+o.s?.[c.id] || 0), 0) / tw / 5) * 100;
 }
 // Rank the options, then test the lead: does it hold if any one criterion's weight doubles?
 export function weigh(d) {
-  const ranked = d.options.map((o) => ({ ...o, score: scoreOption(d, o) })).sort((a, b) => b.score - a.score);
-  const top = ranked[0], second = ranked[1];
+  const ranked = d.options.map((o) => ({ ...o, score: scoreOption(d, o), missing: gapsOf(d, o) })).sort((a, b) => (a.score === "") - (b.score === "") || b.score - a.score);
+  const scored = ranked.filter((o) => o.score !== "");
+  const top = scored[0], second = scored[1];
   const gap = top && second ? top.score - second.score : top ? top.score : 0;
   let flip = null;
   if (top && second) for (const c of d.criteria) {
     const cr = d.criteria.map((x) => (x.id === c.id ? { ...x, w: (+x.w || 0) * 2 } : x));
-    const best = d.options.map((o) => ({ o, s: scoreOption(d, o, cr) })).sort((a, b) => b.s - a.s)[0];
+    const best = d.options.map((o) => ({ o, s: scoreOption(d, o, cr) })).filter((x) => x.s !== "").sort((a, b) => b.s - a.s)[0];
     if (best.o.id !== top.id) { flip = { crit: c.name, winner: best.o.name }; break; }
   }
   const chosen = d.options.find((o) => o.id === d.chosen);
   const override = !!(chosen && top && chosen.id !== top.id);
   const due = d.status === "decided" && d.revisit && d.revisit <= today();
-  return { ranked, top, gap, close: !!second && gap < 8, flip, chosen, override, due };
+  return { ranked, top, gap, close: !!second && gap < 8, flip, chosen, override, due, unscored: ranked.filter((o) => o.score === "") };
 }
 
 export function analyze(s) {
@@ -66,6 +73,7 @@ export function analyze(s) {
   const unexplained = items.filter((d) => d.w.override && !String(d.why || "").trim());
   const unchecked = items.filter((d) => d.status === "decided" && !d.revisit && !d.metricId);
   const checks = noneYet(items.length, "Add a decision first.", [
+    ["Every option is rated on every criterion", !items.some((d) => d.w.unscored.length), items.some((d) => d.w.unscored.length) ? items.filter((d) => d.w.unscored.length).slice(0, 3).map((d) => `In “${d.name || "Untitled"}”, add ${[...new Set(d.w.unscored.flatMap((o) => o.missing))].slice(0, 3).join(", ")}`).join(". ") : "Each score rests on a weight and a rating for every criterion"],
     ["Every decision has an owner and a date", !noOwner.length, noOwner.length ? `Add them to ${q(noOwner)}` : "Anyone can see who decided and when"],
     ["Hard-to-undo calls weigh at least three options", !thinOne.length, thinOne.length ? `${q(thinOne)} ${thinOne.length > 1 ? "are" : "is"} a one-way door with too few options or criteria. Add a third option before deciding` : "Every one-way door had real alternatives on the table"],
     ["Picks that beat the score say why", !unexplained.length, unexplained.length ? `${q(unexplained)} went against the top score with no reason written down` : "Where judgment overruled the score, the reason is written down"],

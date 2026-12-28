@@ -12,19 +12,19 @@ export const tone = (t) => ({ good: C.good, warn: C.warn, bad: C.bad }[t] || C.i
 export const clip = (t, k) => { t = String(t ?? ""); if (t.length <= k) return t; const cut = t.slice(0, k - 1); const sp = cut.lastIndexOf(" "); return (sp > k * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:·–-]+$/, "") + "…"; };
 export function bars(rows, { max, unit = "", w = 680, label = "Bar chart" } = {}) {
   const L = 250, R = 56, H = 34, top = 6;
-  const m = max ?? Math.max(1e-9, ...rows.map((r) => r.value));
+  const m = max ?? Math.max(1e-9, ...rows.map((r) => +r.value || 0));
   const bw = w - L - R;
   const h = top + rows.length * H + 4;
   const g = rows.map((r, i) => {
     const y = top + i * H;
     let x = L;
     const segs = (r.parts || [{ v: r.value, c: r.color || C.a }]).map((p) => {
-      const sw = Math.max(0, (p.v / m) * bw); const s = `<rect x="${x}" y="${y + 9}" width="${sw}" height="14" rx="2" fill="${p.c}"/>`; x += sw; return s;
+      const sw = Math.max(0, ((+p.v || 0) / m) * bw); const s = `<rect x="${x}" y="${y + 9}" width="${sw}" height="14" rx="2" fill="${p.c}"/>`; x += sw; return s;
     }).join("");
     return `<text x="0" y="${y + 15}" class="l"><title>${esc(r.label)}</title>${esc(clip(r.label, 30))}</text>` +
       (r.sub ? `<text x="0" y="${y + 28}" class="s">${esc(clip(r.sub, 38))}</text>` : "") +
       `<rect x="${L}" y="${y + 9}" width="${bw}" height="14" rx="2" fill="${C.soft}"/>${segs}` +
-      `<text x="${w - 4}" y="${y + 21}" class="v" text-anchor="end">${r.shown ?? n(r.value) + unit}</text>`;
+      `<text x="${w - 4}" y="${y + 21}" class="v" text-anchor="end">${r.shown ?? (r.value === "" || r.value == null ? "–" : n(r.value) + unit)}</text>`;
   }).join("");
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(label)}">${g}</svg>`;
 }
@@ -47,7 +47,7 @@ export function spark(vals, { target, w = 160, h = 40, color = C.a } = {}) {
 
 // Progress bar with an optional marker (for example, time elapsed).
 export function meter(pct, { mark, color = C.a, w = 220 } = {}) {
-  const p = Math.max(0, Math.min(100, pct));
+  const p = Math.max(0, Math.min(100, +pct || 0));
   const m = mark != null ? `<rect x="${(Math.max(0, Math.min(100, mark)) / 100) * w - 1}" y="0" width="2" height="16" fill="${C.ink}" opacity=".6"/>` : "";
   return `<svg viewBox="0 0 ${w} 16" width="${w}" height="16" role="img" aria-label="${n(p)} percent"><rect y="4" width="${w}" height="8" rx="4" fill="${C.soft}"/><rect y="4" width="${(p / 100) * w}" height="8" rx="4" fill="${color}"/>${m}</svg>`;
 }

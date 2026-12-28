@@ -9,8 +9,8 @@ import { CKEY, validC, SAMPLE, rank, gaps, toNeed } from "./lib/competitor-model
 export { SAMPLE, rank, gaps };
 
 const S_WORDS = ["", "Far behind", "Behind", "Average", "Strong", "Best in class"];
-const VS_COLOR = { "You": "#2456c9", "Ahead of you": "#b8460b", "Behind you": "#0c7a6d", "Level": "#5b6168", "Rival": "#5b6168" };
-const KIND_COLOR = { Gap: "#b8460b", Strength: "#0c7a6d", Even: "#5b6168" };
+const VS_COLOR = { "You": "#2456c9", "Ahead of you": "#b8460b", "Behind you": "#0c7a6d", "Level": "#5b6168", "Rival": "#5b6168", "Needs data": "#5b6168" };
+const KIND_COLOR = { Gap: "#b8460b", Strength: "#0c7a6d", Even: "#5b6168", "Needs data": "#5b6168" };
 
 function CMap({ k }) {
   const W = 420, H = 330, P = 42, x = (v) => P + ((v - 1) / 4) * (W - 2 * P), y = (v) => H - P - ((v - 1) / 4) * (H - 2 * P);
@@ -97,8 +97,8 @@ function App() {
     }, (v) => Array.isArray(v?.items));
     flash(add + upd ? `Sent ${add + upd} gap${add + upd > 1 ? "s" : ""} to opportunity scoring` : "No gaps to send");
   };
-  const addRival = () => { const id = uid(); setK((s) => ({ ...s, players: [...s.players, { id, name: "New rival", note: "", s: Object.fromEntries(s.criteria.map((c) => [c.id, 3])) }] })); setOpen(id); };
-  const addCrit = () => { const id = uid(); setK((s) => ({ ...s, criteria: [...s.criteria, { id, name: "New criterion", w: 10 }], players: s.players.map((p) => ({ ...p, s: { ...p.s, [id]: 3 } })) })); };
+  const addRival = () => { const id = uid(); setK((s) => ({ ...s, players: [...s.players, { id, name: "New rival", note: "", s: Object.fromEntries(s.criteria.map((c) => [c.id, ""])) }] })); setOpen(id); };
+  const addCrit = () => { const id = uid(); setK((s) => ({ ...s, criteria: [...s.criteria, { id, name: "New criterion", w: "" }], players: s.players.map((p) => ({ ...p, s: { ...p.s, [id]: "" } })) })); };
 
   return (
     <div className="tk">

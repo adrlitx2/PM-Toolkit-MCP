@@ -23,6 +23,7 @@ function Grid({ rows, view }) {
   // Spread risks that share a cell so every number stays readable.
   const at = (r) => view === "after" ? [+r.l2 || +r.l, +r.i2 || +r.i] : [+r.l, +r.i];
   const count = {}, seen = {};
+  rows = rows.filter((r) => r.before !== "");
   rows.forEach((r) => { const key = at(r).join("-"); count[key] = (count[key] || 0) + 1; });
   const placed = rows.map((r, k) => {
     const [l, i] = at(r), key = l + "-" + i, n = (seen[key] = (seen[key] || 0) + 1) - 1, c = count[key];
@@ -75,7 +76,7 @@ function App() {
   const [open, setOpen] = useState(null);
   const [flash, toast] = useToast();
   const view = k.view || "before";
-  const rows = useMemo(() => k.items.map(analyze).sort((a, b) => (view === "after" ? b.after - a.after : 0) || b.before - a.before), [k, view]);
+  const rows = useMemo(() => k.items.map(analyze).sort((a, b) => (a.before === "") - (b.before === "") || (view === "after" ? b.after - a.after : 0) || b.before - a.before), [k, view]);
   const deltas = useRankDeltas(rows);
   const names = Object.fromEntries(studio.items.map((i) => [i.id, i.name]));
   const per = byInitiative(k.items);
@@ -99,7 +100,7 @@ function App() {
         <input className="tk-scenario" aria-label="Risk register title" value={k.title} onChange={(e) => setK({ ...k, title: e.target.value })} />
         <div className="tk-actions">
           <button type="button" className="btn" onClick={pull}>Pull risks from PRDs</button>
-          <button type="button" className="btn" onClick={() => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, init: "", name: "New risk", l: 3, i: 3, response: "Reduce", plan: "", owner: "", l2: 3, i2: 3 }] })); setOpen(id); }}>Add risk</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, init: "", name: "New risk", l: "", i: "", response: "Reduce", plan: "", owner: "", l2: "", i2: "" }] })); setOpen(id); }}>Add risk</button>
           <ExportMenu flash={flash} name="risk" report={() => report(k, rows, names)} markdown={() => markdown(k, rows, names)} csv={() => csv(rows, names)}
             onReset={() => { if (confirm("Replace your risks with the sample?")) setK(SAMPLE()); }} />
         </div>

@@ -15,7 +15,7 @@ export { SAMPLE };
 
 // How each state reads after the metric's name in a sentence.
 const STATE_PHRASE = { "Hit": "has hit its target", "On track": "is on track", "At risk": "is at risk", "Off track": "is off track", "No dates": "has no dates yet, so its pace can't be judged" };
-const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "warn", "No dates": "muted" };
+const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "warn", "No dates": "muted", "Needs data": "muted" };
 const KIND_C = { Breadth: "#2456c9", Depth: "#0c7a6d", Frequency: "#6b5bd6", Efficiency: "#b5338a" };
 const u = (m) => (m.unit === "%" ? "%" : m.unit ? " " + m.unit : "");
 const nf = (v) => fmt(v, Number.isInteger(+v) ? 0 : 1);
@@ -88,7 +88,7 @@ function App() {
   const leverOpts = [...okr.objectives.map((o) => ({ key: "o:" + o.id, kind: "OKR", name: o.text || "Untitled objective" })), ...now.map((r) => ({ key: "n:" + r.id, kind: "Now", name: r.name }))];
   const track = (i) => {
     const id = uid();
-    updateOther(KKEY, KSAMPLE, (k) => { k.metrics.push({ id, name: i.name || "New input", unit: "", dir: "up", baseline: 0, target: 100, current: 0, start: new Date().toISOString().slice(0, 10), due: "", owner: "", history: [], weight: 3, north: false, source: "North Star tree" }); return k; }, validK);
+    updateOther(KKEY, KSAMPLE, (k) => { k.metrics.push({ id, name: i.name || "New input", unit: "", dir: "up", baseline: "", target: "", current: "", start: new Date().toISOString().slice(0, 10), due: "", owner: "", history: [], weight: "", north: false, source: "North Star tree" }); return k; }, validK);
     up(i.id, { kpiId: id });
     flash("Added to the KPI dashboard. Set its baseline and target there");
   };
@@ -99,7 +99,7 @@ function App() {
       <div className="tk-bar">
         <input className="tk-scenario" aria-label="Title" value={n.title} onChange={(e) => setN({ ...n, title: e.target.value })} />
         <div className="tk-actions">
-          <button type="button" className="btn" onClick={() => { const id = uid(); setN((s) => ({ ...s, inputs: [...s.inputs, { id, name: "", kpiId: "", kind: "Breadth", weight: 3, levers: [] }] })); setOpen(id); }}>Add input</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setN((s) => ({ ...s, inputs: [...s.inputs, { id, name: "", kpiId: "", kind: "Breadth", weight: "", levers: [] }] })); setOpen(id); }}>Add input</button>
           <ExportMenu flash={flash} name="north-star" report={() => report(n, a)} markdown={() => markdown(n, a)} csv={() => csv(a)}
             onReset={() => { if (confirm("Replace your tree with the sample?")) setN(SAMPLE()); }} />
         </div>
@@ -147,7 +147,7 @@ function App() {
                   <Field wide label="Input"><Text label="Input" value={i.name} onChange={(v) => up(i.id, { name: v })} /></Field>
                   <Field label="Metric on the KPI dashboard"><Sel label="Metric" value={i.kpiId} onChange={(v) => up(i.id, { kpiId: v })} opts={metricOpts} /></Field>
                   <Field label="Kind of value" hint={KIND_LINE[i.kind]}><Sel label="Kind" value={i.kind} onChange={(v) => up(i.id, { kind: v })} opts={KINDS} /></Field>
-                  <div className="tk-field"><span>Influence on the North Star</span><Dots label="Influence" value={+i.weight || 1} onChange={(v) => up(i.id, { weight: v })} /></div>
+                  <div className="tk-field"><span>Influence on the North Star</span><Dots label="Influence" value={i.weight === "" ? 0 : +i.weight || 1} onChange={(v) => up(i.id, { weight: v })} /></div>
                   {!i.m && <div className="tk-field"><span>No metric yet?</span><button type="button" className="btn" onClick={() => track(i)}>Add it to the KPI dashboard</button></div>}
                   <div className="dp-pick">
                     <span className="label">Work that moves it</span>
