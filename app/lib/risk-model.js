@@ -1,0 +1,32 @@
+// Risk matrix data and math, shared so the ROI calculator and stakeholder map can read and add risks.
+export const RKEY = "risk";
+export const validRisk = (v) => Array.isArray(v?.items);
+export const RESPONSES = ["Reduce", "Avoid", "Transfer", "Accept"];
+
+export const SAMPLE = () => ({
+  title: "Sample: risks on the moving company's planned tools (made-up)",
+  view: "before",
+  items: [
+    { id: "r1", init: "s1", prdId: "r1", name: "CRM API rate limits during evening spikes", l: 3, i: 3, response: "Reduce", plan: "Queue and retry, alert after 5 minutes", owner: "Engineering", l2: 2, i2: 2 },
+    { id: "r2", init: "s1", prdId: "r2", name: "Form fields don't map cleanly to CRM fields", l: 2, i: 4, response: "Reduce", plan: "Review the field map with sales before build", owner: "Product", l2: 1, i2: 4 },
+    { id: "r3", init: "s3", name: "Photo quotes come out wrong for full houses", l: 4, i: 5, response: "Reduce", plan: "A person checks any quote over three bedrooms", owner: "Sales lead", l2: 3, i2: 3 },
+    { id: "r4", init: "s3", name: "Customers won't photograph every room", l: 4, i: 3, response: "Avoid", plan: "Offer a video walk-through instead", owner: "Product", l2: 2, i2: 3 },
+    { id: "r5", init: "s4", name: "Dispatchers keep using the whiteboard", l: 3, i: 4, response: "Reduce", plan: "Design it with two dispatchers, run both for two weeks", owner: "Operations", l2: 2, i2: 3 },
+    { id: "r6", init: "s6", name: "Property managers expect their own pricing", l: 3, i: 3, response: "Accept", plan: "Decide pricing after five pilot buildings", owner: "Founder", l2: 3, i2: 3 },
+    { id: "r7", init: "s2", name: "Arrival texts go to a wrong number", l: 2, i: 2, response: "Reduce", plan: "Confirm the mobile number at booking", owner: "Sales", l2: 1, i2: 2 },
+  ],
+});
+
+export const band = (s) => (s >= 15 ? "High" : s >= 8 ? "Medium" : "Low");
+export const BAND_COLOR = { High: "#b42318", Medium: "#b8460b", Low: "#0f7a3d" };
+export function analyze(r) {
+  const before = (+r.l || 1) * (+r.i || 1), after = (+r.l2 || +r.l || 1) * (+r.i2 || +r.i || 1);
+  return { ...r, before, after, band: band(before), band2: band(after), cut: before ? (before - after) / before : 0 };
+}
+// Delivery risk on the studio's 1 to 5 scale, from the worst open risk on that initiative.
+export const toStudioRisk = (score) => (score >= 20 ? 5 : score >= 15 ? 4 : score >= 10 ? 3 : score >= 5 ? 2 : 1);
+export function byInitiative(items) {
+  const m = {};
+  items.map(analyze).forEach((r) => { if (!r.init) return; const x = (m[r.init] = m[r.init] || { worst: 0, worstAfter: 0, n: 0 }); x.worst = Math.max(x.worst, r.before); x.worstAfter = Math.max(x.worstAfter, r.after); x.n++; });
+  return m;
+}

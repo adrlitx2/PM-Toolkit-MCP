@@ -1,0 +1,1001 @@
+{
+  "name": "Product management toolkit",
+  "author": "Adam Roorda",
+  "url": "/toolkit",
+  "free": true,
+  "account_needed": false,
+  "license": "CC BY 4.0 (credit required)",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "templates": "/templates/index.md",
+  "mcp_server": "https://adamroorda.com/mcp",
+  "mcp_docs": "/toolkit/mcp",
+  "stages": [
+    {
+      "id": "discover",
+      "name": "Discover",
+      "summary": "Find the customer needs worth solving.",
+      "url": "/toolkit/discover"
+    },
+    {
+      "id": "decide",
+      "name": "Decide",
+      "summary": "Pick what to build, with people, risk and return in view.",
+      "url": "/toolkit/decide"
+    },
+    {
+      "id": "plan",
+      "name": "Plan",
+      "summary": "Turn the rank into a roadmap, a spec, stories, sprints, an agent team and a launch plan.",
+      "url": "/toolkit/plan"
+    },
+    {
+      "id": "measure",
+      "name": "Measure",
+      "summary": "Set the goals, see whether they're working, report up, hear back, check where your week goes and look back on how the team worked.",
+      "url": "/toolkit/measure"
+    }
+  ],
+  "tools": [
+    {
+      "id": "interviews",
+      "name": "Stakeholder interviews",
+      "summary": "Plan interviews with buyers, admins and end users, ask each role its own questions, and see when each role has been heard and where they pull apart.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/interviews",
+      "template": "/templates/interviews.md",
+      "sample_report": "/toolkit/samples/interviews-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "who should we interview",
+        "customer interview questions",
+        "what do buyers, admins and users each want",
+        "when have we talked to enough people",
+        "user interview guide",
+        "plan discovery interviews"
+      ],
+      "features": [
+        "Three roles, buyers, admins and end users, with four to six people each, chosen to differ in what changes their answer",
+        "A question guide for each role, with starter questions and a flag on any question that invites a yes or no",
+        "Each person marked real or simulated, and a prompt for your own AI assistant to try the questions first, with every answer kept marked as simulated",
+        "New points from each person and a stop rule: the planned number, plus one more while the last person still adds two or more, up to six",
+        "Where the roles pull apart, what every role raised, and hand-offs to Personas and Problem statements where simulated people never count as research"
+      ]
+    },
+    {
+      "id": "personas",
+      "name": "Personas",
+      "summary": "Describe who you design for from research, and pick who comes first.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/personas",
+      "template": "/templates/personas.md",
+      "sample_report": "/toolkit/samples/personas-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "who are our users",
+        "describe our target customer",
+        "user profiles from research",
+        "who do we build for first"
+      ]
+    },
+    {
+      "id": "journey",
+      "name": "Customer journey map",
+      "summary": "Map a persona's stages, see where it feels worst and fix that first.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/journey",
+      "template": "/templates/journey.md",
+      "sample_report": "/toolkit/samples/journey-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "map the customer experience end to end",
+        "where does the experience feel worst",
+        "pain points across the steps",
+        "walk through what a customer goes through"
+      ]
+    },
+    {
+      "id": "problems",
+      "name": "Problem statements",
+      "summary": "Define the problem, who has it and how you'll know it's solved, before any solution.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/problems",
+      "template": "/templates/problems.md",
+      "sample_report": "/toolkit/samples/problems-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what problem are we solving",
+        "frame the problem before a solution",
+        "how will we know it's solved",
+        "problem framing"
+      ]
+    },
+    {
+      "id": "jobs",
+      "name": "Jobs to be done",
+      "summary": "Write job stories, map them and find the jobs served badly today.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/jobs",
+      "template": "/templates/jobs.md",
+      "sample_report": "/toolkit/samples/jobs-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what are customers trying to get done",
+        "why do people hire our product",
+        "unmet needs and motivations",
+        "job stories"
+      ]
+    },
+    {
+      "id": "vpc",
+      "name": "Value Proposition Canvas",
+      "summary": "Set one customer's jobs, pains and gains against your offer and see how well it fits.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/vpc",
+      "template": "/templates/vpc.md",
+      "sample_report": "/toolkit/samples/vpc-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "does our offer fit what customers need",
+        "customer pains and gains against our product",
+        "product market fit check",
+        "value proposition"
+      ]
+    },
+    {
+      "id": "opportunity",
+      "name": "Opportunity scoring",
+      "summary": "Rank customer needs by how important and how unmet they are.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/opportunity",
+      "template": "/templates/opportunity.md",
+      "sample_report": "/toolkit/samples/opportunity-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "which customer needs matter most and are unmet",
+        "rank needs from survey answers",
+        "importance and satisfaction gaps",
+        "biggest unmet need"
+      ]
+    },
+    {
+      "id": "ost",
+      "name": "Opportunity solution tree",
+      "summary": "Go from one goal to the needs behind it and the ideas worth testing.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/ost",
+      "template": "/templates/ost.md",
+      "sample_report": "/toolkit/samples/ost-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "from one outcome to ideas worth testing",
+        "connect a goal to customer needs and solutions",
+        "which ideas to test",
+        "discovery tree"
+      ]
+    },
+    {
+      "id": "kano",
+      "name": "Kano analyzer",
+      "summary": "Sort features into must-haves, performance features and delighters.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/kano",
+      "template": "/templates/kano.md",
+      "sample_report": "/toolkit/samples/kano-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "which features are must haves and which delight",
+        "basic versus delighter features",
+        "what features customers expect",
+        "feature categories from a survey"
+      ]
+    },
+    {
+      "id": "competitors",
+      "name": "Competitor matrix",
+      "summary": "Score rivals on what customers weigh and find the gaps worth closing.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/competitors",
+      "template": "/templates/competitors.md",
+      "sample_report": "/toolkit/samples/competitors-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "how do we stack up against rivals",
+        "competitive analysis",
+        "feature comparison with competitors",
+        "where competitors beat us"
+      ]
+    },
+    {
+      "id": "swot",
+      "name": "SWOT",
+      "summary": "Weigh strengths, weaknesses, opportunities and threats, and pick the moves that follow.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/swot",
+      "template": "/templates/swot.md",
+      "sample_report": "/toolkit/samples/swot-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "strengths and weaknesses",
+        "threats and opportunities",
+        "strategic position",
+        "situation analysis"
+      ]
+    },
+    {
+      "id": "aifit",
+      "name": "AI capability and fit",
+      "summary": "Rate a problem on four things and get the simplest approach that fits it: rules in code, classic machine learning, generative AI or an agent.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/aifit",
+      "template": "/templates/aifit.md",
+      "sample_report": "/toolkit/samples/aifit-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "do we even need AI for this",
+        "should this be rules, machine learning or an LLM",
+        "is an agent overkill",
+        "which AI approach fits this problem",
+        "are we over-engineering with AI",
+        "AI or plain code"
+      ],
+      "features": [
+        "Four ratings from 1 to 5 (how open-ended, room for error, what it reads, what it does) and a count of marked examples, answered one question at a time",
+        "A recommended approach: rules in code, classic machine learning, generative AI with retrieval or an agent",
+        "Never an agent when there's no room for error",
+        "An over-engineering flag against what you planned to build, and the biggest risk",
+        "Weights and cutoffs you can change, and a pull from the AI use-case picker"
+      ]
+    },
+    {
+      "id": "dataready",
+      "name": "Data readiness",
+      "summary": "Find out whether the data behind an AI idea is there, current and allowed, how often odd cases come up and how many examples that takes.",
+      "stage": "discover",
+      "for": "Product managers, designers and researchers working out what customers need",
+      "url": "/toolkit/dataready",
+      "template": "/templates/dataready.md",
+      "sample_report": "/toolkit/samples/dataready-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "is our data ready for AI",
+        "do we have enough training data",
+        "cold start risk",
+        "how many examples do we need",
+        "data quality before building a model",
+        "edge cases in our data"
+      ],
+      "features": [
+        "Coverage, freshness, sensitivity and odd cases, scored 0 to 100",
+        "Cold-start risk and how many examples it takes to see 30 odd cases",
+        "What to fix first",
+        "Sends readiness to the AI use-case picker's Data is ready rating"
+      ]
+    },
+    {
+      "id": "bmc",
+      "name": "Business Model Canvas",
+      "summary": "Lay out the nine blocks of the business, check the money adds up and find the guesses to test first.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/bmc",
+      "template": "/templates/bmc.md",
+      "sample_report": "/toolkit/samples/bmc-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "how does the business make money",
+        "business model on one page",
+        "revenue streams and costs",
+        "test our business assumptions"
+      ]
+    },
+    {
+      "id": "stakeholders",
+      "name": "Stakeholder map",
+      "summary": "See who to manage closely and where support is thin.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/stakeholders",
+      "template": "/templates/stakeholders.md",
+      "sample_report": "/toolkit/samples/stakeholders-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "who do I need to keep happy",
+        "who needs managing closely",
+        "influence and interest of the people involved",
+        "buy-in and support from executives, teams and partners",
+        "who has a say and where support is thin"
+      ]
+    },
+    {
+      "id": "risk",
+      "name": "Risk matrix",
+      "summary": "Rate each risk before and after its plan.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/risk",
+      "template": "/templates/risk.md",
+      "sample_report": "/toolkit/samples/risk-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what could go wrong",
+        "risk register",
+        "likelihood and impact of each risk",
+        "mitigation plan"
+      ]
+    },
+    {
+      "id": "aiuse",
+      "name": "AI use-case picker",
+      "summary": "Score where AI would help most on value and readiness, pick how much to automate and see the hours saved.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/aiuse",
+      "template": "/templates/aiuse.md",
+      "sample_report": "/toolkit/samples/aiuse-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "where should we use AI",
+        "which tasks could AI automate",
+        "AI opportunities by value and readiness",
+        "hours AI could save the team"
+      ]
+    },
+    {
+      "id": "prioritize",
+      "name": "Prioritization studio",
+      "summary": "Blend RICE, ICE and weighted scoring into one rank.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/prioritize",
+      "template": "/templates/prioritize.md",
+      "sample_report": "/toolkit/samples/prioritize-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what do we build first",
+        "stack rank the ideas, bets or tickets",
+        "score and order the backlog",
+        "which improvements give the most for the effort",
+        "defensible weighted ordering of candidates",
+        "pick the top projects from a long list"
+      ],
+      "features": [
+        "RICE, ICE and a weighted matrix blended into one rank",
+        "A plain reason for each rank and the evidence each item still needs",
+        "Marks the whole ranking provisional when the evidence is thin, says why and what would firm it up",
+        "A WSJF cross-check"
+      ]
+    },
+    {
+      "id": "pricing",
+      "name": "Pricing",
+      "summary": "Find the price range buyers accept from a quick survey, set Good, Better, Best tiers and check them against it.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/pricing",
+      "template": "/templates/pricing.md",
+      "sample_report": "/toolkit/samples/pricing-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what should we charge",
+        "willingness to pay",
+        "are we charging too little or too much",
+        "price tiers and packaging",
+        "price band buyers accept",
+        "test a new price"
+      ]
+    },
+    {
+      "id": "market",
+      "name": "Market sizing",
+      "summary": "Size the market bottom-up into TAM, SAM and SOM, rank the segments to start with, and check feature ROI against it.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/market",
+      "template": "/templates/market.md",
+      "sample_report": "/toolkit/samples/market-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "how big is the market",
+        "how many customers could buy this and what is it worth",
+        "addressable opportunity and revenue ceiling",
+        "back-of-envelope market size",
+        "how many customers or companies could use it"
+      ]
+    },
+    {
+      "id": "roi",
+      "name": "Feature ROI",
+      "summary": "Put a dollar return and a payback month on each feature.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/roi",
+      "template": "/templates/roi.md",
+      "sample_report": "/toolkit/samples/roi-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "is this feature worth building",
+        "dollar return and payback",
+        "business case for a feature",
+        "what does each feature earn back"
+      ],
+      "features": [
+        "Return and payback for each feature",
+        "Reach, effort and confidence from prioritization",
+        "Risk from the risk matrix",
+        "Adds the AI agent team's estimated value and cost as an item"
+      ]
+    },
+    {
+      "id": "aicost",
+      "name": "AI unit economics",
+      "summary": "Work out what each run of an AI feature costs in tokens and human review, the monthly bill at your volume and how much of the value is left.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/aicost",
+      "template": "/templates/aicost.md",
+      "sample_report": "/toolkit/samples/aicost-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what will the AI feature cost to run",
+        "token costs at our volume",
+        "LLM cost per user",
+        "inference cost and margin",
+        "does the AI feature pay for itself",
+        "cost of human review on AI output"
+      ],
+      "features": [
+        "Cost per run from input and output tokens, a prompt cache discount and human review",
+        "Monthly AI cost, net value and the share of value left",
+        "Runs a month before the cost passes the value",
+        "Sends the monthly AI cost to Feature ROI as the running cost"
+      ]
+    },
+    {
+      "id": "rai",
+      "name": "Responsible AI audit",
+      "summary": "Rate five safety controls and see whether an AI feature can launch, with a stricter bar for finance, health, legal, children and critical systems.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/rai",
+      "template": "/templates/rai.md",
+      "sample_report": "/toolkit/samples/rai-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "is the AI safe to launch",
+        "responsible AI checklist",
+        "prompt injection and PII protection",
+        "AI compliance gate",
+        "bias checks on AI output",
+        "AI governance review"
+      ],
+      "features": [
+        "Five controls rated not done, partly done or done and checked",
+        "A pass bar of 70, 90 or 100 by what the product touches, and prompt injection defense required for all",
+        "The controls left to finish",
+        "A responsible AI gate on the launch checklist"
+      ]
+    },
+    {
+      "id": "review",
+      "name": "Product review brief",
+      "summary": "Write a one-page pre-read for a leadership review with the decision, options, your pick, risks and what you need from the room.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/review",
+      "template": "/templates/review.md",
+      "sample_report": "/toolkit/samples/review-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "leadership review pre-read",
+        "one-pager for an exec decision",
+        "steering committee brief",
+        "decision memo for the room"
+      ]
+    },
+    {
+      "id": "decisions",
+      "name": "Decision log",
+      "summary": "Record each call with its options, a weighted score, who decided, why, and when to check it was right.",
+      "stage": "decide",
+      "for": "Product managers and leads choosing what to build and making the case for it",
+      "url": "/toolkit/decisions",
+      "template": "/templates/decisions.md",
+      "sample_report": "/toolkit/samples/decisions-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "record why we decided",
+        "decision record",
+        "keep track of calls we made",
+        "revisit a past decision"
+      ]
+    },
+    {
+      "id": "roadmap",
+      "name": "Roadmap builder",
+      "summary": "Fill Now, Next and Later from the rank and your capacity.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/roadmap",
+      "template": "/templates/roadmap.md",
+      "sample_report": "/toolkit/samples/roadmap-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "now next later plan",
+        "what ships this quarter and next",
+        "turn the priority list into a roadmap",
+        "plan releases against capacity"
+      ]
+    },
+    {
+      "id": "prd",
+      "name": "PRD generator",
+      "summary": "Draft a requirements doc from your numbers and check it's ready, with an optional AI spec that exports as JSON for an agent team.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/prd",
+      "template": "/templates/prd.md",
+      "sample_report": "/toolkit/samples/prd-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "write a spec",
+        "requirements document",
+        "one-pager engineering and design can build from",
+        "write up what it has to do",
+        "hand the developers something clear",
+        "design doc with requirements and success metrics",
+        "spec for an AI feature an agent team can build from"
+      ]
+    },
+    {
+      "id": "stories",
+      "name": "User story builder",
+      "summary": "Write stories with acceptance criteria, size them and check they're ready for a sprint.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/stories",
+      "template": "/templates/stories.md",
+      "sample_report": "/toolkit/samples/stories-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "break the feature into user stories",
+        "acceptance criteria",
+        "tickets ready for development",
+        "definition of ready"
+      ]
+    },
+    {
+      "id": "estimate",
+      "name": "Story point estimator",
+      "summary": "Size stories planning poker style, catch votes that are far apart and send the agreed sizes to the backlog.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/estimate",
+      "template": "/templates/estimate.md",
+      "sample_report": "/toolkit/samples/estimate-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "size the work",
+        "estimate effort for stories",
+        "planning poker",
+        "how big is each ticket"
+      ]
+    },
+    {
+      "id": "backlog",
+      "name": "Backlog manager",
+      "summary": "Order the work, see where your velocity cuts it into sprints and keep the top refined.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/backlog",
+      "template": "/templates/backlog.md",
+      "sample_report": "/toolkit/samples/backlog-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "groom the backlog",
+        "order the tickets and see which sprint they land in",
+        "keep the top of the backlog refined",
+        "product backlog"
+      ]
+    },
+    {
+      "id": "velocity",
+      "name": "Velocity and release forecast",
+      "summary": "Log what each sprint finished, read a steady velocity and see when the backlog lands, best to worst case.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/velocity",
+      "template": "/templates/velocity.md",
+      "sample_report": "/toolkit/samples/velocity-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "when will it be done",
+        "release date forecast",
+        "how much do we finish per sprint",
+        "delivery forecast best to worst case"
+      ]
+    },
+    {
+      "id": "deps",
+      "name": "Dependency mapper",
+      "summary": "Map what waits on what, find the longest chain and give outside work a plan.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/deps",
+      "template": "/templates/deps.md",
+      "sample_report": "/toolkit/samples/deps-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "what is blocked by what",
+        "dependencies between teams",
+        "critical path",
+        "outside work we are waiting on"
+      ]
+    },
+    {
+      "id": "sprint",
+      "name": "Sprint planning",
+      "summary": "Set capacity, commit ready work with a sprint goal, track the burndown and carry unfinished work into the next sprint.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/sprint",
+      "template": "/templates/sprint.md",
+      "sample_report": "/toolkit/samples/sprint-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "plan the next sprint, iteration or build cycle",
+        "what can the team get done in the next two weeks",
+        "commit work against capacity with people out",
+        "iteration commitment",
+        "what goes into the next iteration"
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "Agent controls planner",
+      "summary": "Set who directs, approves and limits each AI agent crew, add guardrails, review gates and review thresholds with a named owner, work out when each crew acts alone or asks a person from its estimate or its track record, make sure personal data is screened before a crew sends anything outside, and check the team is ready to run them.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/agents",
+      "template": "/templates/agents.md",
+      "sample_report": "/toolkit/samples/agents-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "guardrails for AI agents",
+        "who approves what an agent does",
+        "human sign-off on agent actions",
+        "AI governance and review thresholds",
+        "when should the AI escalate to a human",
+        "human in the loop design"
+      ]
+    },
+    {
+      "id": "evals",
+      "name": "AI eval scorecard",
+      "summary": "Hold an AI feature to quality bars on real test cases, size a golden test set with a judging rubric, and get a ship or hold call the launch checklist reads.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/evals",
+      "template": "/templates/evals.md",
+      "sample_report": "/toolkit/samples/evals-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "is our AI feature good enough to ship",
+        "test an AI feature on real cases",
+        "quality bar for model output",
+        "AI evaluation",
+        "how many test cases do we need for our AI",
+        "golden dataset and rubric for an LLM judge"
+      ]
+    },
+    {
+      "id": "aitrust",
+      "name": "AI UX trust audit",
+      "summary": "Check an AI screen for six patterns that help people trust it the right amount, and get the missing ones in the order to add them.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/aitrust",
+      "template": "/templates/aitrust.md",
+      "sample_report": "/toolkit/samples/aitrust-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "will people trust the AI",
+        "AI UX patterns",
+        "does the AI screen show sources and confidence",
+        "make the AI feature less of a black box",
+        "trust in AI answers",
+        "AI design review"
+      ],
+      "features": [
+        "Six trust patterns, each there or not",
+        "Calibrated, partial or black box risk",
+        "Missing patterns in the order to add them",
+        "Sends the gaps to the backlog"
+      ]
+    },
+    {
+      "id": "launch",
+      "name": "Launch checklist",
+      "summary": "Check a release is ready, call go or no-go from the blockers and roll it out in steps.",
+      "stage": "plan",
+      "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
+      "url": "/toolkit/launch",
+      "template": "/templates/launch.md",
+      "sample_report": "/toolkit/samples/launch-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "are we ready to launch",
+        "go or no-go",
+        "release readiness checklist",
+        "staged rollout plan"
+      ]
+    },
+    {
+      "id": "northstar",
+      "name": "North Star tree",
+      "summary": "Pick the one metric that shows customer value, the inputs that drive it and the work behind each.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/northstar",
+      "template": "/templates/northstar.md",
+      "sample_report": "/toolkit/samples/northstar-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "the one metric that matters",
+        "metric that shows customer value and its levers",
+        "input metrics under the main metric",
+        "what should we measure above all"
+      ]
+    },
+    {
+      "id": "okr",
+      "name": "OKR builder",
+      "summary": "Write objectives and key results, score them against time and link them to the roadmap.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/okr",
+      "template": "/templates/okr.md",
+      "sample_report": "/toolkit/samples/okr-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "set goals for the quarter",
+        "objectives and measurable targets",
+        "team goals that aren't just a list of tickets",
+        "targets everyone can rally around",
+        "how we'll know we got there"
+      ]
+    },
+    {
+      "id": "funnel",
+      "name": "AARRR funnel",
+      "summary": "Count each stage from first visit to referral, find the step that leaks most and see what fixing it is worth.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/funnel",
+      "template": "/templates/funnel.md",
+      "sample_report": "/toolkit/samples/funnel-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "where do we lose users",
+        "conversion from visit to paying",
+        "activation and retention drop-off",
+        "growth funnel leaks"
+      ]
+    },
+    {
+      "id": "experiments",
+      "name": "Experiment planner",
+      "summary": "Write the hypothesis, size the test, see how long it runs and read the result without fooling yourself.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/experiments",
+      "template": "/templates/experiments.md",
+      "sample_report": "/toolkit/samples/experiments-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "A/B test plan",
+        "how long should the test run",
+        "test a hypothesis",
+        "read a test result honestly"
+      ]
+    },
+    {
+      "id": "kpi",
+      "name": "KPI dashboard",
+      "summary": "See if each metric is on pace to hit its target, and which features people actually use.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/kpi",
+      "template": "/templates/kpi.md",
+      "sample_report": "/toolkit/samples/kpi-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "are we on track to hit our numbers",
+        "metrics dashboard against targets",
+        "which features people actually use",
+        "weekly metrics check"
+      ],
+      "features": [
+        "Pace toward each target by its deadline, with overall health weighted by importance",
+        "A North Star metric with its trend",
+        "Feature usage from pasted daily counts: each feature's share of all uses, its trend against the period before, and the features almost nobody uses",
+        "Sends barely used features to the retro"
+      ]
+    },
+    {
+      "id": "drift",
+      "name": "Model drift tracker",
+      "summary": "Compare an AI feature's quality, fallbacks, overrides and speed with launch, and see whether to revert it, dig into it or leave it.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/drift",
+      "template": "/templates/drift.md",
+      "sample_report": "/toolkit/samples/drift-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "has the model gotten worse",
+        "AI quality dropping since launch",
+        "more hallucinations lately",
+        "when to roll back a prompt or model",
+        "monitor the AI feature after launch",
+        "model drift"
+      ],
+      "features": [
+        "Eval pass rate, fallbacks, overrides and slowest answers now against launch",
+        "A drift index with critical, warning or healthy",
+        "The main cause and what to do about it",
+        "Pass rates from the AI eval scorecard, and warnings to the backlog"
+      ]
+    },
+    {
+      "id": "update",
+      "name": "Stakeholder update",
+      "summary": "Write a monthly update for investors or leadership with the headline, wins and misses, numbers, risks, decisions and asks.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/update",
+      "template": "/templates/update.md",
+      "sample_report": "/toolkit/samples/update-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "write the monthly update",
+        "investor or leadership update",
+        "status report with wins and misses",
+        "update for the board"
+      ],
+      "features": [
+        "Headline, wins and misses",
+        "Metrics against last period and target",
+        "Risks, decisions needed and asks",
+        "Pulls metrics from the KPI dashboard and open decisions from the decision log",
+        "Adds the AI agent team's estimated hours saved as a metric"
+      ]
+    },
+    {
+      "id": "survey",
+      "name": "Feedback survey builder",
+      "summary": "Write a short survey for investors, leaders or customers, then score the answers into themes and a simple sentiment read.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/survey",
+      "template": "/templates/survey.md",
+      "sample_report": "/toolkit/samples/survey-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "write a feedback survey",
+        "ask customers or investors what they think",
+        "score survey answers into themes",
+        "sentiment from feedback"
+      ]
+    },
+    {
+      "id": "timeaudit",
+      "name": "Time audit",
+      "summary": "See where your week goes across admin, delivery, strategy and customer time, against a mix you set, and the admin hours AI could take back.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/timeaudit",
+      "template": "/templates/timeaudit.md",
+      "sample_report": "/toolkit/samples/timeaudit-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "where does my week go",
+        "how much of my time is meetings, admin and reporting",
+        "break down my working hours",
+        "time on strategy versus overhead",
+        "what could I hand off",
+        "I never get time with customers"
+      ],
+      "features": [
+        "Weekly hours by activity, sorted into admin, delivery, strategy and customer time",
+        "A target mix you set, with the gap in points and hours",
+        "Hidden costs like unplanned meetings, context switching and rework",
+        "The admin hours AI could take back, and where they would move the mix",
+        "Sends AI-ready activities to the AI use-case picker"
+      ]
+    },
+    {
+      "id": "retro",
+      "name": "Retro",
+      "summary": "Vote on what to change, check in on how the team feels, check time saved by AI agents and carry a few owned actions into the next sprint.",
+      "stage": "measure",
+      "for": "Product managers and teams setting goals, checking what's working and reporting to stakeholders",
+      "url": "/toolkit/retro",
+      "template": "/templates/retro.md",
+      "sample_report": "/toolkit/samples/retro-report",
+      "free": true,
+      "license": "CC BY 4.0 (credit required)",
+      "asked": [
+        "look back on the last sprint",
+        "what went well and what didn't",
+        "blameless review with owned actions",
+        "lessons learned session",
+        "postmortem of the iteration",
+        "team talks about what went wrong without blame"
+      ],
+      "features": [
+        "Notes and votes on what to change",
+        "A team check-in",
+        "An optional check of time saved by AI agents against the agent team builder's estimate",
+        "Owned actions that carry into the next retro and can go to the backlog"
+      ]
+    }
+  ]
+}

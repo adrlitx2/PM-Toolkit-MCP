@@ -1,0 +1,18 @@
+{
+  "name": "pm-toolkit-mcp",
+  "version": "1.3.0",
+  "description": "MCP server for Adam Roorda's free product management toolkit: find a tool, read its template, and run its method on your own data.",
+  "private": true,
+  "type": "module",
+  "license": "CC-BY-4.0",
+  "author": "Adam Roorda (https://adamroorda.com)",
+  "homepage": "https://adamroorda.com/mcp",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "bun scripts/build-reports.mjs",
+    "start": "node index.mjs"
+  },
+  "dependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

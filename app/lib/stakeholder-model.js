@@ -1,0 +1,30 @@
+// Stakeholder map: where each person sits on influence and interest, and how much the people with a say
+// back each initiative. Shared by the tool page and the MCP server.
+export const SHKEY = "stakeholders";
+export const validSH = (v) => Array.isArray(v?.people);
+export const SAMPLE = () => ({
+  title: "Sample: who has a say in the moving company's plans (made-up roles)",
+  people: [
+    { id: "h1", name: "Owner", role: "Signs off on spend", inf: 5, int: 4, st: { s1: 2, s2: 1, s3: 1, s4: 0, s6: 2 } },
+    { id: "h2", name: "Sales lead", role: "Runs the quote team", inf: 4, int: 5, st: { s1: 2, s2: 1, s3: -1, s4: 0, s6: 1 } },
+    { id: "h3", name: "Dispatch lead", role: "Owns the daily crew schedule", inf: 4, int: 4, st: { s1: 1, s2: 2, s3: 0, s4: -1, s6: -1 } },
+    { id: "h4", name: "Crew chiefs", role: "Lead each moving crew", inf: 2, int: 3, st: { s2: 1, s4: -1 } },
+    { id: "h5", name: "Finance", role: "Watches cash and contracts", inf: 3, int: 2, st: { s1: 1, s3: -2, s6: -1 } },
+    { id: "h6", name: "Outside IT contractor", role: "Maintains the CRM", inf: 2, int: 2, st: { s1: -1, s3: -1 } },
+  ],
+});
+export const STANCE = [[-2, "Opposed", "#b42318"], [-1, "Skeptical", "#c2410c"], [0, "Neutral", "#8a9199"], [1, "Supportive", "#3fa796"], [2, "Champion", "#0f8f7e"]];
+export const quad = (p) => (p.inf >= 3 ? (p.int >= 3 ? "Manage closely" : "Keep satisfied") : (p.int >= 3 ? "Keep informed" : "Monitor"));
+export const avg = (p) => { const v = Object.values(p.st || {}); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+
+// -100 (everyone with a say is opposed) to +100 (everyone champions it), weighted by influence.
+export function alignment(people, id) {
+  let num = 0, den = 0;
+  people.forEach((p) => { if (p.st && id in p.st) { num += p.inf * p.st[id]; den += p.inf * 2; } });
+  return den ? (num / den) * 100 : null;
+}
+export function talkFirst(people, cols) {
+  return cols.flatMap((c, ci) => people.filter((p) => p.st && c.id in p.st && p.st[c.id] < 1).map((p) => ({ p, c, w: p.inf * (2 - p.st[c.id]) * (cols.length - ci) })))
+    .sort((a, b) => b.w - a.w).slice(0, 4);
+}
+
