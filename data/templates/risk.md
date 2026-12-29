@@ -10,7 +10,7 @@ license: CC BY 4.0 (credit required)
 
 **What it's for:** Rate each risk before and after its plan.
 
-**Also asked as:** what could go wrong; risk register; likelihood and impact of each risk; mitigation plan
+**Also asked as:** what could go wrong; risk register; likelihood and impact of each risk; mitigation plan; when to review each risk; which risks are getting worse
 
 **Who it's for:** Product managers and leads choosing what to build and making the case for it.
 
@@ -42,7 +42,7 @@ Sending to the studio uses today's score, not the hoped-for one, so a plan only 
 
 *Sample: risks on the moving company’s planned tools (made-up).* This example is made up, to show the method. Replace it with your own.
 
-1 risk is high today. The biggest is "Photo quotes come out wrong for full houses". With the plans in place, none would stay high.
+1 risk is high today. The biggest is "Photo quotes come out wrong for full houses". With the plans in place, none would stay high. 1 review is overdue. 2 risks are rising.
 
 - High: 1
 - Medium: 5
@@ -68,6 +68,18 @@ Sending to the studio uses today's score, not the hoped-for one, so a plan only 
 | 5 | Property managers expect their own pricing | B2B portal for property managers | **9** | **9** | Accept: Decide pricing after five pilot buildings |
 | 6 | Form fields don't map cleanly to CRM fields | Auto-import web form leads into the CRM | **8** | **4** | Reduce: Review the field map with sales before build |
 | 7 | Arrival texts go to a wrong number | Text customers a crew arrival window | **4** | **2** | Reduce: Confirm the mobile number at booking |
+
+### When each owner looks again
+
+| # | Risk | Owner | Next review | Trend |
+| --- | --- | --- | --- | --- |
+| 1 | Photo quotes come out wrong for full houses | Sales lead | **Dec 27, overdue** | ↑ Rising |
+| 2 | Customers won't photograph every room | Product | Jan 12 | → Steady |
+| 3 | Dispatchers keep using the whiteboard | Operations | Jan 3 | ↑ Rising |
+| 4 | CRM API rate limits during evening spikes | Engineering | Jan 5 | → Steady |
+| 5 | Property managers expect their own pricing | Founder | Jan 28 | → Steady |
+| 6 | Form fields don't map cleanly to CRM fields | Product | Jan 1 | ↓ Falling |
+| 7 | Arrival texts go to a wrong number | Sales | Jan 19 | ↓ Falling |
 
 ---
 

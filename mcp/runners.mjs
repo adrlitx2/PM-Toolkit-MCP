@@ -172,7 +172,7 @@ export const RUNNERS = {
       const people = s.stakeholders.people, cols = s.initiatives ? I.score(s.initiatives).slice(0, 5) : [];
       const stance = Object.fromEntries(SH.STANCE.map(([v, n]) => [v, n]));
       return {
-        people: people.map((p) => ({ ...p, approach: SH.quad(p), average_stance: SH.avg(p), stances: Object.fromEntries(Object.entries(p.st || {}).map(([k, v]) => [k, stance[v]])) })),
+        people: people.map((p) => ({ ...p, approach: SH.quad(p), average_stance: SH.avg(p), since_last_check: SH.shift(p).label || null, stances: Object.fromEntries(Object.entries(p.st || {}).map(([k, v]) => [k, stance[v]])) })),
         alignment: cols.map((c) => ({ id: c.id, name: c.name, rank: c.rank, alignment: SH.alignment(people, c.id) })),
         talk_first: SH.talkFirst(people, cols).map(({ p, c }) => ({ person: p.name, initiative: c.name, stance: stance[p.st[c.id]] })),
       };

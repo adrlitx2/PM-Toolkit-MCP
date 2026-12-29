@@ -10,7 +10,7 @@ license: CC BY 4.0 (credit required)
 
 **What it's for:** See who to manage closely and where support is thin.
 
-**Also asked as:** who do I need to keep happy; who needs managing closely; influence and interest of the people involved; buy-in and support from executives, teams and partners; who has a say and where support is thin
+**Also asked as:** who do I need to keep happy; who needs managing closely; influence and interest of the people involved; buy-in and support from executives, teams and partners; who has a say and where support is thin; is stakeholder support changing; what would win them over
 
 **Who it's for:** Product managers and leads choosing what to build and making the case for it.
 
@@ -42,7 +42,7 @@ Pushback from someone with influence 3 or more can go to the risk matrix as a ri
 
 *Sample: who has a say in the moving company’s plans (made-up roles).* This example is made up, to show the method. Replace it with your own.
 
-2 of 5 top initiatives have broad support. "Dispatcher drag-and-drop crew board" has the least, at -20. Talk to Outside IT contractor first, about "Auto-import web form leads into the CRM".
+2 of 5 top initiatives have broad support. "Dispatcher drag-and-drop crew board" has the least, at -20. Talk to Outside IT contractor first, about "Auto-import web form leads into the CRM". Dispatch lead has cooled since your last check.
 
 - Auto-import web form leads…: +64
 - Text customers a crew…: +63
@@ -78,6 +78,17 @@ Pushback from someone with influence 3 or more can go to the risk matrix as a ri
 | Crew chiefs | – | Supportive | – | Skeptical | – |
 | Finance | Supportive | – | – | – | Opposed |
 | Outside IT contractor | Skeptical | – | – | – | Skeptical |
+
+### How each person is moving
+
+| Stakeholder | Since your last check | What moves them |
+| --- | --- | --- |
+| Owner | **Holding** (since Nov 29) | Cash back within a quarter |
+| Sales lead | **Warming** (since Nov 29) | Fewer quotes redone by hand |
+| Dispatch lead | **Cooling** (since Nov 29) | No surprises on the morning schedule |
+| Crew chiefs | **Holding** (since Nov 14) | Less paperwork at the truck |
+| Finance | **Holding** (since Nov 29) | Contracts it can read before signing |
+| Outside IT contractor | Not checked yet | Keeping the CRM work |
 
 ### Talk to first
 

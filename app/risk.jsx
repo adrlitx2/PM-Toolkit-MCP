@@ -7,7 +7,7 @@ import { spring, useToast, Sel, Text, Field, Dots, ExportMenu, mount, Tip, useRa
 import { reportHTML, bars, legend, stats, table, riskGrid, esc, C } from "./lib/report.js";
 import { PKEY, SAMPLE as PSAMPLE, validP } from "./lib/initiatives.js";
 import { SAMPLE as PRDSAMPLE } from "./lib/prd-model.js";
-import { RKEY, validRisk, SAMPLE, RESPONSES, analyze, band, BAND_COLOR, toStudioRisk, byInitiative } from "./lib/risk-model.js";
+import { RKEY, validRisk, SAMPLE, RESPONSES, TRENDS, TREND_ARROW, analyze, band, BAND_COLOR, toStudioRisk, byInitiative } from "./lib/risk-model.js";
 export { SAMPLE, analyze };
 
 const L_WORDS = ["", "Rare", "Unlikely", "Possible", "Likely", "Almost certain"];
@@ -45,15 +45,20 @@ function Grid({ rows, view }) {
   );
 }
 
+const fmtDay = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
+// The owner's next look at the risk, and which way it was heading at the last one.
+const reviewText = (r) => (r.review ? `${r.reviewState === "overdue" ? "Review overdue since" : "Next review"} ${fmtDay(r.review)}` : "No review date");
+const trendText = (r) => (r.trend ? `${TREND_ARROW[r.trend]} ${r.trend}` : "Trend not set");
+
 function markdown(k, rows, names) {
-  return [`# ${k.title}`, "", "| # | Risk | Initiative | Before | After | Response | Plan | Owner |", "|---|---|---|---|---|---|---|---|",
-    ...rows.map((r, n) => `| ${n + 1} | ${r.name} | ${names[r.init] || "None"} | ${r.before} (${r.band}) | ${r.after} (${r.band2}) | ${r.response} | ${r.plan} | ${r.owner} |`),
+  return [`# ${k.title}`, "", "| # | Risk | Initiative | Before | After | Response | Plan | Owner | Next review | Trend |", "|---|---|---|---|---|---|---|---|---|---|",
+    ...rows.map((r, n) => `| ${n + 1} | ${r.name} | ${names[r.init] || "None"} | ${r.before} (${r.band}) | ${r.after} (${r.band2}) | ${r.response} | ${r.plan} | ${r.owner} | ${r.review || "Not set"}${r.reviewState === "overdue" ? " (overdue)" : ""} | ${r.trend || "Not set"} |`),
     "", "Score = likelihood × impact, each 1 to 5. 15 and up is high, 8 to 14 is medium."].join("\n");
 }
 function csv(rows, names) {
   const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
-  return [["risk", "initiative", "likelihood", "impact", "score", "band", "response", "plan", "owner", "likelihood_after", "impact_after", "score_after"],
-    ...rows.map((r) => [q(r.name), q(names[r.init] || ""), r.l, r.i, r.before, r.band, r.response, q(r.plan), q(r.owner), r.l2, r.i2, r.after])].map((x) => x.join(",")).join("\n");
+  return [["risk", "initiative", "likelihood", "impact", "score", "band", "response", "plan", "owner", "likelihood_after", "impact_after", "score_after", "next_review", "trend"],
+    ...rows.map((r) => [q(r.name), q(names[r.init] || ""), r.l, r.i, r.before, r.band, r.response, q(r.plan), q(r.owner), r.l2, r.i2, r.after, r.review || "", r.trend || ""])].map((x) => x.join(",")).join("\n");
 }
 export function report(k, rows, names = {}) {
   const hi = rows.filter((r) => r.band === "High");
@@ -64,9 +69,13 @@ export function report(k, rows, names = {}) {
     `<h2>How much each plan lowers the score</h2>` + bars(rows.map((r, n) => ({ label: `${n + 1}. ${r.name}`, sub: `${r.response} · ${r.owner || "no owner"}`, value: r.before, parts: [{ v: r.after, c: BAND_COLOR[r.band2] }, { v: r.before - r.after, c: C.line }] })), { max: 25, label: "Risk score before and after" }) +
     legend([[C.good, "Left after the plan, low"], [C.warn, "Medium"], [C.bad, "High"], [C.line, "Taken away by the plan"]]) +
     `<h2>The numbers</h2>` + table(["#", "Risk", "Initiative", "Before", "After", "Plan"], rows.map((r, n) => [String(n + 1), esc(r.name), esc(names[r.init] || "–"),
-      `<b style="color:${BAND_COLOR[r.band]}">${r.before}</b>`, `<b style="color:${BAND_COLOR[r.band2]}">${r.after}</b>`, esc(`${r.response}: ${r.plan}`)]));
+      `<b style="color:${BAND_COLOR[r.band]}">${r.before}</b>`, `<b style="color:${BAND_COLOR[r.band2]}">${r.after}</b>`, esc(`${r.response}: ${r.plan}`)])) +
+    `<h2>When each owner looks again</h2>` + table(["#", "Risk", "Owner", "Next review", "Trend"], rows.map((r, n) => [String(n + 1), esc(r.name), esc(r.owner || "No owner"),
+      r.review ? (r.reviewState === "overdue" ? `<b style="color:${C.bad}">${esc(fmtDay(r.review))}, overdue</b>` : esc(fmtDay(r.review))) : "Not set", esc(r.trend ? `${TREND_ARROW[r.trend]} ${r.trend}` : "Not set")]));
+  const late = rows.filter((r) => r.reviewState === "overdue"), rising = rows.filter((r) => r.trend === "Rising");
   return reportHTML({ title: k.title, kicker: "Risk matrix", body,
-    summary: !rows.length ? "No risks are listed yet." : (hi.length ? `${hi.length} risk${hi.length > 1 ? "s are" : " is"} high today. The biggest is "${hi[0].name}". With the plans in place, ${rows.filter((r) => r.band2 === "High").length || "none"} would stay high.` : "No risk is high today.") + (hi.some((r) => !String(r.owner || "").trim()) ? ` ${hi.filter((r) => !String(r.owner || "").trim()).length} high risk${hi.filter((r) => !String(r.owner || "").trim()).length > 1 ? "s have" : " has"} no owner yet.` : "") });
+    summary: !rows.length ? "No risks are listed yet." : (hi.length ? `${hi.length} risk${hi.length > 1 ? "s are" : " is"} high today. The biggest is "${hi[0].name}". With the plans in place, ${rows.filter((r) => r.band2 === "High").length || "none"} would stay high.` : "No risk is high today.") + (hi.some((r) => !String(r.owner || "").trim()) ? ` ${hi.filter((r) => !String(r.owner || "").trim()).length} high risk${hi.filter((r) => !String(r.owner || "").trim()).length > 1 ? "s have" : " has"} no owner yet.` : "") +
+      (late.length ? ` ${late.length} review${late.length > 1 ? "s are" : " is"} overdue.` : "") + (rising.length ? ` ${rising.length} risk${rising.length > 1 ? "s are" : " is"} rising.` : "") });
 }
 
 function App() {
@@ -100,7 +109,7 @@ function App() {
         <input className="tk-scenario" aria-label="Risk register title" value={k.title} onChange={(e) => setK({ ...k, title: e.target.value })} />
         <div className="tk-actions">
           <button type="button" className="btn" onClick={pull}>Pull risks from PRDs</button>
-          <button type="button" className="btn" onClick={() => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, init: "", name: "New risk", l: "", i: "", response: "Reduce", plan: "", owner: "", l2: "", i2: "" }] })); setOpen(id); }}>Add risk</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setK((s) => ({ ...s, items: [...s.items, { id, init: "", name: "New risk", l: "", i: "", response: "Reduce", plan: "", owner: "", l2: "", i2: "", review: "", trend: "" }] })); setOpen(id); }}>Add risk</button>
           <ExportMenu flash={flash} name="risk" report={() => report(k, rows, names)} markdown={() => markdown(k, rows, names)} csv={() => csv(rows, names)}
             onReset={() => { if (confirm("Replace your risks with the sample?")) setK(SAMPLE()); }} />
         </div>
@@ -136,7 +145,7 @@ function App() {
             <motion.li key={r.id} layout transition={spring} className={"kano-row" + (open === r.id ? " open" : "")}>
               <button type="button" className="kano-head sc-head rk" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="tk-idx">{n + 1}<Moved d={deltas[r.id]} t={deltas._t} /></span>
-                <span className="kano-name">{r.name}<small>{names[r.init] || "No initiative"}{r.owner ? " · " + r.owner : ""}</small></span>
+                <span className="kano-name">{r.name}<small>{names[r.init] || "No initiative"}{r.owner ? " · " + r.owner : ""}{r.trend ? ` · ${TREND_ARROW[r.trend]} ${r.trend}` : ""}{r.review ? <> · <span className={r.reviewState === "overdue" ? "rk-late" : undefined}>{reviewText(r)}</span></> : ""}</small></span>
                 <span className="rk-move"><b className="rk-chip" style={{ "--c": BAND_COLOR[r.band] }}>{r.before}</b><i aria-hidden="true">→</i><b className="rk-chip" style={{ "--c": BAND_COLOR[r.band2] }}>{r.after}</b></span>
                 <span className="kano-cat" style={{ "--c": BAND_COLOR[view === "after" ? r.band2 : r.band] }}>{view === "after" ? r.band2 : r.band}</span>
               </button>
@@ -145,6 +154,8 @@ function App() {
                   <Field wide label="Risk"><Text label="Risk" value={r.name} onChange={(v) => up(r.id, { name: v })} /></Field>
                   <Field label="Initiative"><Sel label="Initiative" value={r.init || ""} onChange={(v) => up(r.id, { init: v })} opts={[["", "None"], ...studio.items.map((i) => [i.id, i.name])]} /></Field>
                   <Field label="Owner"><Text label="Owner" value={r.owner} onChange={(v) => up(r.id, { owner: v })} /></Field>
+                  <Field label="Owner's next review" hint={r.reviewState === "overdue" ? "Overdue" : r.reviewState === "due" ? "This week" : ""}><input type="date" className="tk-num" aria-label="Owner's next review" value={r.review || ""} onChange={(e) => up(r.id, { review: e.target.value })} /></Field>
+                  <Field label="Trend since the last review"><Sel label="Trend since the last review" value={r.trend || ""} onChange={(v) => up(r.id, { trend: v })} opts={[["", "Not set"], ...TRENDS.map((t) => [t, `${TREND_ARROW[t]} ${t}`])]} /></Field>
                   <Field label="Likelihood today" hint={L_WORDS[r.l]}><Dots label="Likelihood" value={+r.l} onChange={(v) => up(r.id, { l: v })} /></Field>
                   <Field label="Impact today" hint={I_WORDS[r.i]}><Dots label="Impact" value={+r.i} onChange={(v) => up(r.id, { i: v })} /></Field>
                   <Field label="Response"><Sel label="Response" value={r.response} onChange={(v) => up(r.id, { response: v })} opts={RESPONSES} /></Field>

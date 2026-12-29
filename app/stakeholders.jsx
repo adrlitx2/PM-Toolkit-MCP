@@ -4,14 +4,18 @@
 import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { uid, useSlice, useOther, updateOther } from "./lib/store.js";
-import { spring, fmt, useToast, Text, Field, Dots, ExportMenu, mount, Tip } from "./lib/ui.jsx";
+import { spring, fmt, useToast, Text, Field, Dots, Sel, ExportMenu, mount, Tip } from "./lib/ui.jsx";
 import { reportHTML, bars, legend, stats, table, esc, C, clip } from "./lib/report.js";
 import { PKEY, SAMPLE as PSAMPLE, validP, score } from "./lib/initiatives.js";
 import { RKEY, SAMPLE as RSAMPLE, validRisk } from "./lib/risk-model.js";
 
-import { SHKEY as KEY, validSH as valid, SAMPLE, STANCE, quad, avg, alignment, talkFirst, placed } from "./lib/stakeholder-model.js";
+import { SHKEY as KEY, validSH as valid, SAMPLE, STANCE, quad, avg, alignment, talkFirst, placed, shift } from "./lib/stakeholder-model.js";
 import { phrase, who } from "./lib/words.js";
-export { SAMPLE, STANCE, quad, alignment, talkFirst };
+export { SAMPLE, STANCE, quad, alignment, talkFirst, shift };
+const fmtDay = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
+const SHIFT_COLOR = { Warming: "var(--accent)", Cooling: "var(--bad)", Holding: "var(--muted)" };
+// "Warming since Nov 29": the change since your last check, or nothing when there's no earlier check.
+const shiftText = (p) => { const sh = shift(p); return sh.label ? `${sh.label}${p.prevOn ? " since " + fmtDay(p.prevOn) : ""}` : ""; };
 const SNAME = Object.fromEntries(STANCE.map(([v, n]) => [v, n])), SCOLOR = Object.fromEntries(STANCE.map(([v, , c]) => [v, c]));
 const NEXT = { 0: 1, 1: 2, 2: -2, "-2": -1, "-1": 0 };
 const mix = (a) => (a >= 0.75 ? SCOLOR[2] : a >= 0.25 ? SCOLOR[1] : a > -0.25 ? SCOLOR[0] : a > -0.75 ? SCOLOR[-1] : SCOLOR[-2]);
@@ -46,11 +50,13 @@ function markdown(s, cols) {
   const al = cols.map((c) => alignment(s.people, c.id));
   return [`# ${s.title}`, "", `| Stakeholder | Influence | Interest | Approach | ${cols.map((c) => c.name).join(" | ")} |`, `|---|---|---|---|${cols.map(() => "---").join("|")}|`,
     ...s.people.map((p) => `| ${p.name} (${p.role}) | ${p.inf} | ${p.int} | ${quad(p)} | ${cols.map((c) => (p.st && c.id in p.st ? SNAME[p.st[c.id]] : "–")).join(" | ")} |`),
-    `| **Alignment** | | | | ${al.map((a) => (a == null ? "–" : `${fmt(a)}`)).join(" | ")} |`, "", "Alignment = sum of influence × stance ÷ sum of influence × 2, from −100 to +100."].join("\n");
+    `| **Alignment** | | | | ${al.map((a) => (a == null ? "–" : `${fmt(a)}`)).join(" | ")} |`, "", "Alignment = sum of influence × stance ÷ sum of influence × 2, from −100 to +100.",
+    "", "## How each person is moving", "", "| Stakeholder | Last check | Then | Now | Change | What moves them |", "|---|---|---|---|---|---|",
+    ...s.people.map((p) => `| ${p.name} | ${p.prevOn || "Not set"} | ${p.prev === "" || p.prev == null ? "–" : SNAME[p.prev]} | ${Object.keys(p.st || {}).length ? SNAME[Math.round(avg(p))] : "–"} | ${shift(p).label || "–"} | ${p.moves || "–"} |`)].join("\n");
 }
 function csv(s, cols) {
   const q = (t) => `"${String(t ?? "").replace(/"/g, '""')}"`;
-  return [["stakeholder", "role", "influence", "interest", "approach", ...cols.map((c) => q(c.name))], ...s.people.map((p) => [q(p.name), q(p.role), p.inf, p.int, quad(p), ...cols.map((c) => (p.st && c.id in p.st ? p.st[c.id] : ""))])].map((x) => x.join(",")).join("\n");
+  return [["stakeholder", "role", "influence", "interest", "approach", ...cols.map((c) => q(c.name)), "last_check", "stance_then", "change", "what_moves_them"], ...s.people.map((p) => [q(p.name), q(p.role), p.inf, p.int, quad(p), ...cols.map((c) => (p.st && c.id in p.st ? p.st[c.id] : "")), p.prevOn || "", p.prev ?? "", shift(p).label, q(p.moves)])].map((x) => x.join(",")).join("\n");
 }
 export function report(s, cols) {
   const al = cols.map((c) => ({ c, a: alignment(s.people, c.id) }));
@@ -70,10 +76,12 @@ ${s.people.map((p, i) => { if (!placed(p)) return ""; const n = (seen[p.inf + "-
     `<p><small>Red bars are net pushback.</small></p>` +
     `<h2>Where each person stands</h2>` + table(["Stakeholder", ...cols.map((c) => c.name)], s.people.map((p) => [esc(p.name), ...cols.map((c) => (p.st && c.id in p.st ? `<span class="tag" style="color:${SCOLOR[p.st[c.id]]}">${SNAME[p.st[c.id]]}</span>` : "–"))])) +
     legend(STANCE.map(([, n, c]) => [c, n])) +
+    (s.people.some((p) => p.moves || shift(p).label) ? `<h2>How each person is moving</h2>` + table(["Stakeholder", "Since your last check", "What moves them"], s.people.map((p) => {
+      const sh = shift(p); return [esc(p.name), sh.label ? `<b style="color:${sh.label === "Cooling" ? C.bad : sh.label === "Warming" ? C.good : C.mute}">${sh.label}</b>${p.prevOn ? `<br><small>since ${esc(fmtDay(p.prevOn))}</small>` : ""}` : "Not checked yet", esc(p.moves || "–")]; })) : "") +
     (tf.length ? `<h2>Talk to first</h2><ul class="check">${tf.map(({ p, c }) => `<li><b>${esc(p.name)}</b> on ${esc(c.name)}: ${SNAME[p.st[c.id]].toLowerCase()}, influence ${p.inf} of 5</li>`).join("")}</ul>` : "");
-  const worst = al.filter((x) => x.a != null).sort((a, b) => a.a - b.a)[0];
+  const worst = al.filter((x) => x.a != null).sort((a, b) => a.a - b.a)[0], cooling = s.people.filter((p) => shift(p).label === "Cooling");
   return reportHTML({ title: s.title, kicker: "Stakeholder map", body,
-    summary: (worst ? `${al.filter((x) => (x.a ?? 0) >= 25).length} of ${cols.length} top initiatives have broad support. "${worst.c.name}" has the least, at ${fmt(worst.a)}.` : "") + (tf[0] ? ` Talk to ${tf[0].p.name} first, about "${tf[0].c.name}".` : "") });
+    summary: (worst ? `${al.filter((x) => (x.a ?? 0) >= 25).length} of ${cols.length} top initiatives have broad support. "${worst.c.name}" has the least, at ${fmt(worst.a)}.` : "") + (tf[0] ? ` Talk to ${tf[0].p.name} first, about "${tf[0].c.name}".` : "")  + (cooling.length ? ` ${cooling.map((p) => p.name).join(" and ")} ${cooling.length > 1 ? "have" : "has"} cooled since your last check.` : "")});
 }
 
 function App() {
@@ -100,7 +108,7 @@ function App() {
       <div className="tk-bar">
         <input className="tk-scenario" aria-label="Title" value={s.title} onChange={(e) => setS({ ...s, title: e.target.value })} />
         <div className="tk-actions">
-          <button type="button" className="btn" onClick={() => { const id = uid(); setS((p) => ({ ...p, people: [...p.people, { id, name: "New stakeholder", role: "", inf: "", int: "", st: {} }] })); setOpen(id); }}>Add stakeholder</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setS((p) => ({ ...p, people: [...p.people, { id, name: "New stakeholder", role: "", inf: "", int: "", st: {}, moves: "", prev: "", prevOn: "" }] })); setOpen(id); }}>Add stakeholder</button>
           <ExportMenu flash={flash} name="stakeholders" report={() => report(s, cols)} markdown={() => markdown(s, cols)} csv={() => csv(s, cols)}
             onReset={() => { if (confirm("Replace your stakeholders with the sample?")) setS(SAMPLE()); }} />
         </div>
@@ -151,7 +159,7 @@ function App() {
             <motion.li key={p.id} layout transition={spring} className={"kano-row" + (open === p.id ? " open" : "")}>
               <button type="button" className="kano-head sc-head sh" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
                 <span className="tk-idx">{i + 1}</span>
-                <span className="kano-name">{p.name}<small>{p.role || "No role yet"}</small></span>
+                <span className="kano-name">{p.name}<small>{p.role || "No role yet"}{shiftText(p) ? <> · <span style={{ color: SHIFT_COLOR[shift(p).label] }}>{shiftText(p)}</span></> : ""}</small></span>
                 <span className="kano-bw"><small>Influence</small><b>{p.inf === "" ? "–" : p.inf}</b></span>
                 <span className="kano-bw"><small>Interest</small><b>{p.int === "" ? "–" : p.int}</b></span>
                 <span className="kano-cat" style={{ "--c": p.inf >= 3 && p.int >= 3 ? "var(--accent)" : "#8a9199" }}>{quad(p)}</span>
@@ -162,6 +170,9 @@ function App() {
                   <Field label="Role"><Text label="Role" value={p.role} onChange={(v) => up(p.id, { role: v })} /></Field>
                   <Field label="Influence" hint="How much they can change the outcome"><Dots label="Influence" value={p.inf} onChange={(v) => up(p.id, { inf: v })} /></Field>
                   <Field label="Interest" hint="How much they care about it"><Dots label="Interest" value={p.int} onChange={(v) => up(p.id, { int: v })} /></Field>
+                  <Field wide label="What moves them" hint="What they need to see to come on board"><Text label="What moves them" value={p.moves || ""} onChange={(v) => up(p.id, { moves: v })} /></Field>
+                  <Field label="Overall stance at your last check" hint={shiftText(p) || "Compared with where they stand today"}><Sel label="Overall stance at your last check" value={p.prev === "" || p.prev == null ? "" : String(p.prev)} onChange={(v) => up(p.id, { prev: v === "" ? "" : +v })} opts={[["", "Not set"], ...STANCE.map(([v, n]) => [String(v), n])]} /></Field>
+                  <Field label="Last checked on"><input type="date" className="tk-num" aria-label="Last checked on" value={p.prevOn || ""} onChange={(e) => up(p.id, { prevOn: e.target.value })} /></Field>
                   <button type="button" className="tk-remove" onClick={() => { setS((x) => ({ ...x, people: x.people.filter((y) => y.id !== p.id) })); setOpen(null); }}>Remove this person</button>
                 </motion.div>)}
               </AnimatePresence>

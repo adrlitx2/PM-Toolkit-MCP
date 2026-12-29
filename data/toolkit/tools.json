@@ -330,7 +330,8 @@
         "who needs managing closely",
         "influence and interest of the people involved",
         "buy-in and support from executives, teams and partners",
-        "who has a say and where support is thin"
+        "who has a say and where support is thin",
+        "is stakeholder support changing"
       ]
     },
     {
@@ -348,7 +349,9 @@
         "what could go wrong",
         "risk register",
         "likelihood and impact of each risk",
-        "mitigation plan"
+        "mitigation plan",
+        "when to review each risk",
+        "which risks are getting worse"
       ]
     },
     {
