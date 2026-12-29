@@ -184,9 +184,10 @@ export const RUNNERS = {
     run: (s) => {
       const r = { ...s.roi, months: Math.min(120, Math.max(1, Math.round(+s.roi.months) || 24)) };
       const studio = s.initiatives?.items || [], per = s.risks ? RK.byInitiative(s.risks.items) : {};
-      const rows = r.items.map((it) => RO.calc(r, it, studio.find((x) => x.id === it.srcId), per[it.srcId])).sort(desc("roi"));
+      const rows = r.items.map((it) => { const src = studio.find((x) => x.id === it.srcId), over = RO.overridden(it, src); return { ...RO.calc(r, it, src, per[it.srcId]), ...(over.length ? { overridden: over } : {}) }; }).sort(desc("roi"));
+      const notes = RO.rankingNotes(rows);
       const mc = s.market ? RO.marketCheck(rows, MK.analyze({ ...s.market, years: Math.min(30, Math.max(1, Math.round(+s.market.years) || 3)) })) : null;
-      return { _mc: mc, features: rows, market_check: mc && { yearly_value: mc.yearly, can_win: mc.som, fits: mc.fits, tied_to_segments: mc.tied, over_segment: mc.over.map(({ r: f, s: g }) => ({ feature: f.name, segment: g.name })) } };
+      return { _mc: mc, ...(notes.length ? { notes } : {}), features: rows, market_check: mc && { yearly_value: mc.yearly, can_win: mc.som, fits: mc.fits, tied_to_segments: mc.tied, over_segment: mc.over.map(({ r: f, s: g }) => ({ feature: f.name, segment: g.name })) } };
     },
     report: (s, o) => R.roi(s.roi, o.features, o._mc) },
   prd: {

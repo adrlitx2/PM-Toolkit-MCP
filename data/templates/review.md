@@ -44,12 +44,12 @@ Send to the decision log adds the question as a proposed decision, with these op
 
 *Sample: should photo quotes open to houses this quarter? (made-up).* This example is made up, to show the method. Replace it with your own.
 
-Decision needed by Wed, Dec 30, 2026: Should we open photo quotes to full houses this quarter, or keep them to apartments? We recommend Houses with a crew lead check.
+Decision needed by Mon, Jan 4, 2027: Should we open photo quotes to full houses this quarter, or keep them to apartments? We recommend Houses with a crew lead check.
 
-- Decide by: Wed, Dec 30, 2026
+- Decide by: Mon, Jan 4, 2027
 - Options: 3
 - Recommendation: Houses with a crew lead check
-- Brief checks: 9 of 9
+- Brief checks: 10 of 10
 
 > **Should we open photo quotes to full houses this quarter, or keep them to apartments?**
 > We recommend **Houses with a crew lead check**. It gets houses live before spring and keeps a person on the price until the quotes prove themselves.

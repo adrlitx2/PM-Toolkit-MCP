@@ -42,9 +42,9 @@ Feature ROI reads these segments. Tie a feature to a segment there and it flags 
 
 ## Worked example
 
-*Sample: a moving company's market in one metro area (made-up).* This example is made up, to show the method. Replace it with your own.
+*Sample: a moving company’s market in one metro area (made-up).* This example is made up, to show the method. Replace it with your own.
 
-Bottom-up, the market is $279M a year. You can serve $198M of it and could win about $5.8M within 3 years. Start with local household moves.
+Bottom-up, the market is $279M a year. You can serve $198M of it and could win about $5.8M within 3 years. Start with “Local household moves”.
 
 - TAM: $279M
 - SAM: $198M

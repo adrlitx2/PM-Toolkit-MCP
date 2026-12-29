@@ -8,6 +8,7 @@ import { KKEY, validK, KSAMPLE } from "./lib/kpi-model.js";
 import { TKEY, validT, SAMPLE as TSAMPLE, analyze as teamAnalyze } from "./lib/agentteam-model.js";
 import { UKEY, validU, SAMPLE, AUDIENCE, OVERALL, LEVEL, analyze, pullKpi, pullDecisions, emailText } from "./lib/update-model.js";
 import { DKEY, validD, SAMPLE as DSAMPLE } from "./lib/decision-model.js";
+import { who } from "./lib/words.js";
 export { SAMPLE, analyze };
 
 const TONE = { "On track": "var(--accent)", "At risk": "var(--blue)", "Off track": "var(--orange)" };
@@ -38,7 +39,7 @@ export function report(u, a = analyze(u)) {
     (u.decisions.length ? `<h2>Decisions coming up</h2>${li(u.decisions, (x) => `${esc(x.text)}${x.by ? `, <b>${esc(x.by)}</b> decides` : ""}${x.due ? ` by ${esc(x.due)}` : ""}`)}` : "") +
     (u.asks.length ? `<h2>How you can help</h2>${li(u.asks, (x) => `<b>${esc(x.text)}</b>${x.who ? ` (${esc(x.who)})` : ""}`)}` : "") +
     (u.next.length ? `<h2>Next month</h2>${li(u.next, (x) => esc(x.text))}` : "");
-  return reportHTML({ title: u.title, kicker: `${u.period ? u.period + " " : ""}update for ${String(u.audience || "stakeholders").toLowerCase()}`, body, summary: `${u.overall}. ${u.headline}` });
+  return reportHTML({ title: u.title, kicker: `${u.period ? u.period + " " : ""}update for ${who(u.audience || "stakeholders")}`, body, summary: `${u.overall}. ${u.headline}` });
 }
 
 // A short editable list: text plus optional extra fields.
@@ -165,12 +166,6 @@ function App() {
         <Lines items={u.next} onChange={set("next")} label="Next" placeholder="What you'll focus on" addLabel="Add a focus" />
       </div>
 
-      <details className="tk-how">
-        <summary>How the update works</summary>
-        <p>A good update leads with one headline, shows a few numbers against last period and the target, says what went well and what didn't, and ends with specific asks. Readers skim, so the checks keep it short and push for the parts people skip: the misses and the asks.</p>
-        <p>Each metric's bar shows how much of the gap between last period and the target this period closed. Pull from the KPI dashboard adds its metrics, using the second-to-last point in each history as last period, and refreshes the current number and target of metrics already pulled. Pull from the decision log brings in every decision the decision log still lists as proposed, with its owner, and takes off any you pulled before that the log now shows as made.</p>
-        <p>Copy as email gives plain text with a subject line. The report export is the same update as a one-page summary with charts.</p>
-      </details>
     </div>
   );
 }

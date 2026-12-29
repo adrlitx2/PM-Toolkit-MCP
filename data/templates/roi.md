@@ -42,7 +42,7 @@ Build cost is effort times the cost of a person-week. Shipping takes effort divi
 
 ## Worked example
 
-*Sample: return on the moving company's planned tools (made-up numbers).* This example is made up, to show the method. Replace it with your own.
+*Sample: return on the moving company’s planned tools (made-up numbers).* This example is made up, to show the method. Replace it with your own.
 
 "Auto-import web form leads into the CRM" returns the most for what it costs, 761% over 24 months after confidence and risk.
 

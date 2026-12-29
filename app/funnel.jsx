@@ -9,6 +9,7 @@ import { SAMPLE as PSAMPLE, PKEY, validP, score as rank } from "./lib/initiative
 import { RSAMPLE, validR, plan } from "./lib/roadmap-model.js";
 import { OKEY, validO, SAMPLE as OSAMPLE } from "./lib/okr-model.js";
 import { FKEY, validF, SAMPLE, STAGES, analyze, whatIf } from "./lib/funnel-model.js";
+import { phrase } from "./lib/words.js";
 export { SAMPLE };
 
 // Theme colors, so the numbers keep their contrast in dark mode too.
@@ -68,7 +69,7 @@ export function report(f, a = analyze(f)) {
     `<h2>Checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>`;
   const extra = a.worst ? whatIf(a.st, a.worst.i, 5, 3) : 0;
   return reportHTML({ title: f.title, kicker: "AARRR funnel", body,
-    summary: a.worst ? `${a.worst.name} leaks the most: ${p1(a.worst.conv)} convert against a ${a.worst.target ? a.worst.target + "%" : "missing"} target.${extra >= 1 ? ` Five points better there would mean about ${fmt(extra)} more paying customers ${f.period.toLowerCase().startsWith("this") ? f.period.toLowerCase() : "each period"}.` : ""}` : "Add counts to see the funnel." });
+    summary: a.worst ? `${a.worst.name} leaks the most: ${p1(a.worst.conv)} convert against a ${a.worst.target ? a.worst.target + "%" : "missing"} target.${extra >= 1 ? ` Five points better there would mean about ${fmt(extra)} more at the ${a.st[3].name} step ${f.period.toLowerCase().startsWith("this") ? phrase(f.period) : "each period"}.` : ""}` : "Add counts to see the funnel." });
 }
 
 function App() {
@@ -102,7 +103,7 @@ function App() {
       <div className="sc-top">
         <div className="panel sc-chart">
           <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">The <span className="tip-wrap">funnel<Tip term="AARRR">Five stages most products move people through: find you, try it, come back, pay, tell others. Each step's conversion is the share of one stage that reaches the next.</Tip></span></span></h2>
-          <p className="tk-help">{f.period}, with the change from {f.prev.toLowerCase()}. Bar widths use a log scale so the small stages stay visible.</p>
+          <p className="tk-help">{f.period}, with the change from {phrase(f.prev)}. Bar widths use a log scale so the small stages stay visible.</p>
           <Funnel a={a} />
         </div>
         <div className="panel sc-side ps-side">
@@ -119,7 +120,7 @@ function App() {
               <Num label="Points" min={1} max={50} value={pts} onChange={(v) => setPts(+v || 1)} />
               <span>points</span>
             </div>
-            <p className="fn-res"><b>+{fmt(extraPay)}</b> paying, <b>+{fmt(extraEnd)}</b> referring, {f.period.toLowerCase()}</p>
+            <p className="fn-res"><b>+{fmt(extraPay)}</b> at {a.st[3].name}, <b>+{fmt(extraEnd)}</b> at {a.st[4].name}, {phrase(f.period)}</p>
           </div>
           <div className="pa-top"><div><b>{pass} of {a.checks.length} checks pass</b></div></div>
           <Checks list={a.checks} />
@@ -158,12 +159,6 @@ function App() {
         ))}
       </ol>
 
-      <details className="tk-how">
-        <summary>How the funnel works</summary>
-        <p>Each step's conversion is the count at that stage divided by the count at the stage before. End to end is the last stage divided by the first.</p>
-        <p>The leakiest step is the one furthest below its target. The what-if raises one step by the points you choose, keeps every other step's conversion the same, and counts how many more people reach Revenue and Referral.</p>
-        <p>Bar widths use a log scale, because the first stage is often a hundred times the last. Read the numbers for size, and the widths for shape.</p>
-      </details>
     </div>
   );
 }

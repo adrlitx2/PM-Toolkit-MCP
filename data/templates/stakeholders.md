@@ -40,14 +40,14 @@ Pushback from someone with influence 3 or more can go to the risk matrix as a ri
 
 ## Worked example
 
-*Sample: who has a say in the moving company's plans (made-up roles).* This example is made up, to show the method. Replace it with your own.
+*Sample: who has a say in the moving company’s plans (made-up roles).* This example is made up, to show the method. Replace it with your own.
 
 2 of 5 top initiatives have broad support. "Dispatcher drag-and-drop crew board" has the least, at -20. Talk to Outside IT contractor first, about "Auto-import web form leads into the CRM".
 
 - Auto-import web form leads…: +64
-- Text customers a crew arri…: +63
+- Text customers a crew…: +63
 - Post-move review request: –
-- Dispatcher drag-and-drop c…: -20
+- Dispatcher drag-and-drop…: -20
 
 ### Who to manage closely
 

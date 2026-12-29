@@ -179,12 +179,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the builder works</summary>
-        <p>A good problem statement names who has the problem, what they need to do, when it comes up and why it matters, before anyone suggests a fix. The builder turns your answers into a problem statement, a "How might we" question and a hypothesis you can test.</p>
-        <p>What people do about it today, and where your evidence comes from, show how real the problem is. A clumsy workaround that people use anyway is often the strongest sign. Status tracks each problem from a new hunch through research to a fix, or parks it.</p>
-        <p>Strength ranks problems by how many people they hit, how much they hurt, how proven they are and how well they fit your goal. Five wording checks catch the usual slips, like describing a feature instead of a need.</p>
-      </details>
     </div>
   );
 }

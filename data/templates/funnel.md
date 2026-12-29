@@ -42,9 +42,9 @@ Bar widths use a log scale, because the first stage is often a hundred times the
 
 ## Worked example
 
-*Sample: a local mover's monthly funnel (made-up numbers).* This example is made up, to show the method. Replace it with your own.
+*Sample: a local mover’s monthly funnel (made-up numbers).* This example is made up, to show the method. Replace it with your own.
 
-Retention leaks the most: 62% convert against a 70% target. Five points better there would mean about 16 more paying customers this month.
+Retention leaks the most: 62% convert against a 70% target. Five points better there would mean about 16 more at the Revenue step this month.
 
 - End to end: 0.3%
 - Leakiest step: Retention

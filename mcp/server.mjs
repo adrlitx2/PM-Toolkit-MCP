@@ -75,7 +75,7 @@ export function makeMcp(siteDir) {
       try { raw = r.run(input); } catch (e) { return toolErr(`${byId[id].name} couldn't read that input (${String(e?.message || e).slice(0, 160)}). Call get_sample_input with tool_id "${id}" to see the shape it expects.`); }
       const wantChart = args.include_chart !== false, wantReport = args.include_report !== false;
       if ((wantChart || wantReport) && r.report) { try { html = r.report(input, raw); } catch { html = null; } }
-      if (wantChart && html) { try { const cc = chartCard({ html, tool: byId[id].name, title: byId[id].name, url: `adamroorda.com/toolkit/${id}` }); if (cc) png = renderPng(cc); } catch { png = null; } }
+      if (wantChart && html) { try { const cc = chartCard({ html, tool: byId[id].name, title: byId[id].name, url: `adamroorda.com/toolkit/${id}`, ...(id === "interviews" ? { most: 3, minH: 40 } : {}) }); if (cc) png = renderPng(cc); } catch { png = null; } }
       let out = shape[id] ? shape[id](raw) : raw;
       if (out && typeof out === "object" && !Array.isArray(out)) out = Object.fromEntries(Object.entries(out).filter(([k]) => !k.startsWith("_")));
       out = safe(out);

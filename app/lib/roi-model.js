@@ -22,6 +22,16 @@ export function roiGaps(it, src) {
   const theirs = [["reach", "reach"], ["effort", "effort"], ["conf", "confidence"]];
   return [...missingOf(src || it, theirs).map((l) => (src ? `${l} in the studio` : l)), ...missingOf(it, own)];
 }
+// Numbers sent with a feature that its linked ranking item overrides, so an answer can say which ones it used.
+export function overridden(it, src) {
+  if (!src) return [];
+  return [["reach", +src.reach, it.reach, src.reach], ["effort", +src.effort, it.effort, src.effort], ["confidence", Math.round(+src.conf * 100), it.conf, src.conf]]
+    .filter(([, used, sent, from]) => !unset(from) && !unset(sent) && Number.isFinite(used) && +sent !== used).map(([field, used, sent]) => ({ field, sent: +sent, used }));
+}
+// The same thing as a sentence for each feature. Only the assistant connector marks rows this way: on the page, a
+// linked feature shows the ranking's numbers and has no boxes of its own.
+const say = (o, v) => `${v.toLocaleString("en-US", { maximumFractionDigits: 1 })}${o.field === "confidence" ? "%" : ""}`;
+export const rankingNotes = (rows) => rows.filter((r) => r.overridden?.length).map((r) => `“${r.name}” is linked to the ranking, so this uses the ranking's ${r.overridden.map((o) => `${o.field} of ${say(o, o.used)}, not the ${say(o, o.sent)} you sent`).join("; ")}. To use your own, leave out its srcId.`);
 export function calc(s, it, src, risk) {
   const missing = roiGaps(it, src);
   if (missing.length) return { ...it, linked: !!src, reach: src ? src.reach : it.reach, effort: src ? src.effort : it.effort, conf: src ? src.conf : unset(it.conf) ? "" : +it.conf / 100, worst: risk?.worst || 0, riskCut: "", ship: "", gross: "", monthly: "", net: "", build: "", cost: "", benefit: "", roi: "", payback: null, curve: [], total: "", missing };

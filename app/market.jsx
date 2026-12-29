@@ -6,9 +6,12 @@ import { uid, useSlice } from "./lib/store.js";
 import { spring, fmt, useToast, Num, Text, Dots, Field, Slider, ExportMenu, mount, Tip, Count, Checks } from "./lib/ui.jsx";
 import { reportHTML, bars, stats, table, meter, esc, C } from "./lib/report.js";
 import { MKEY, validM, SAMPLE, CRIT, DEFAULT_W, MAX_WIN, analyze } from "./lib/market-model.js";
+import { count } from "./lib/words.js";
 export { SAMPLE };
 
 export const short = (v) => { const a = Math.abs(+v || 0); return a >= 1e9 ? "$" + fmt(a / 1e9, 1) + "B" : a >= 1e6 ? "$" + fmt(a / 1e6, a >= 1e8 ? 0 : 1) + "M" : a >= 1e3 ? "$" + fmt(a / 1e3, a >= 1e4 ? 0 : 1) + "k" : "$" + fmt(a); };
+// A typed share keeps its small digits, so 0.05% reads as 0.05% and not 0%.
+const share = (v) => (v === "" || v == null || !Number.isFinite(+v) ? "–" : `${+(+v).toPrecision(3)}%`);
 const LAYERS = [["tam", "TAM", "Everyone who could buy", "var(--surface-2)"], ["sam", "SAM", "The part you can serve", "var(--blue)"], ["som", "SOM", "What you can win", "var(--accent)"]];
 
 function Rings({ m }) {
@@ -32,7 +35,7 @@ function Rings({ m }) {
 function markdown(s, m) {
   return [`# ${s.title}`, "", `TAM ${short(m.tam)} · SAM ${short(m.sam)} · SOM ${short(m.som)} a year, built bottom-up.`, "",
     "| # | Segment | Customers | Worth a year | Can serve | Can win | TAM | SAM | SOM | Score |", "|---|---|---|---|---|---|---|---|---|---|",
-    ...m.items.map((i, n) => `| ${n + 1} | ${i.name} | ${fmt(i.customers)} | ${short(i.value)} | ${fmt(+i.serve)}% | ${fmt(+i.win)}% | ${short(i.tam)} | ${short(i.sam)} | ${short(i.som)} | ${fmt(i.score)} |`), "",
+    ...m.items.map((i, n) => `| ${n + 1} | ${i.name} | ${fmt(i.customers)} | ${short(i.value)} | ${share(i.serve)} | ${share(i.win)} | ${short(i.tam)} | ${short(i.sam)} | ${short(i.som)} | ${fmt(i.score)} |`), "",
     `## Revenue toward SOM`, ...m.byYear.map((v, k) => `- Year ${k + 1}: ${short(v)}`), "",
     "## Sources", ...m.items.map((i) => `- ${i.name}: ${i.source || "not given"}`), "",
     "## Checks", ...m.checks.map(([n, ok, t]) => `- [${ok ? "x" : " "}] ${n}: ${t}`)].join("\n");
@@ -52,13 +55,13 @@ ${[["TAM", m.tam, "Everyone who could buy"], ["SAM", m.sam, "The part you can se
 export function report(s, m = analyze(s)) {
   const body = stats([["TAM", short(m.tam)], ["SAM", short(m.sam)], ["SOM", short(m.som), "good"], ["Start with", m.best?.name || "None"]]) +
     `<h2>Your market, a year</h2>` + ringsSVG(m) +
-    `<h2>What you can win, by segment</h2>` + bars(m.items.map((i) => ({ label: i.name, sub: `${fmt(i.somN)} customers · ${short(i.value)} each a year`, value: i.som, shown: short(i.som), color: i === m.best ? C.a : C.b })), { label: "SOM by segment" }) +
+    `<h2>What you can win, by segment</h2>` + bars(m.items.map((i) => ({ label: i.name, sub: `${count(fmt(i.somN), "customer")} · ${short(i.value)} each a year`, value: i.som, shown: short(i.som), color: i === m.best ? C.a : C.b })), { label: "SOM by segment" }) +
     `<h2>Revenue toward SOM</h2>` + bars(m.byYear.map((v, k) => ({ label: `Year ${k + 1}`, value: v, shown: short(v), color: C.a2 })), { max: m.som || 1, label: "Revenue by year" }) +
     `<h2>Where to start</h2>` + table(["#", "Segment", "Score", "", ...CRIT.slice(1).map((c) => c.label)], m.items.map((i, n) => [String(n + 1), esc(i.name), fmt(i.score), meter(i.score), String(i.growth), String(i.access), String(i.fit)])) +
-    `<h2>The numbers</h2>` + table(["Segment", "Customers", "Worth a year", "Serve", "Win", "Source"], m.items.map((i) => [esc(i.name), fmt(i.customers), short(i.value), `${fmt(+i.serve)}%`, `${fmt(+i.win)}%`, esc(i.source || "Not given")])) +
+    `<h2>The numbers</h2>` + table(["Segment", "Customers", "Worth a year", "Serve", "Win", "Source"], m.items.map((i) => [esc(i.name), fmt(i.customers), short(i.value), `${share(i.serve)}`, `${share(i.win)}`, esc(i.source || "Not given")])) +
     `<h2>Checks</h2><ul>${m.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>`;
   return reportHTML({ title: s.title, kicker: "Market sizing", body,
-    summary: `Bottom-up, the market is ${short(m.tam)} a year. You can serve ${short(m.sam)} of it and could win about ${short(m.som)} within ${m.years} years. ${m.best ? `Start with ${m.best.name.toLowerCase()}.` : ""}` });
+    summary: `Bottom-up, the market is ${short(m.tam)} a year. You can serve ${short(m.sam)} of it and could win about ${short(m.som)} within ${count(m.years, "year")}. ${m.best ? `Start with “${m.best.name}”.` : ""}` });
 }
 
 function App() {
@@ -105,7 +108,7 @@ function App() {
                 <motion.li key={i.id} layout transition={spring}>
                   <span className="tk-idx">{n + 1}</span>
                   <button type="button" className="au-name" onClick={() => setOpen(open === i.id ? null : i.id)}>
-                    <b>{i.name}</b><small>{short(i.som)} to win · {fmt(i.somN)} customers</small>
+                    <b>{i.name}</b><small>{short(i.som)} to win · {count(fmt(i.somN), "customer")}</small>
                   </button>
                   <span className="tk-badge" aria-label={`Score ${fmt(i.score)} of 100`}><b>{fmt(i.score)}</b><i><motion.em animate={{ width: `${i.score}%` }} transition={spring} /></i></span>
                 </motion.li>
@@ -124,7 +127,7 @@ function App() {
             {m.items.map((i) => (
               <motion.li key={i.id} className="kano-row lc-row" layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={spring}>
                 <button type="button" className="lc-head-btn" aria-expanded={open === i.id} onClick={() => setOpen(open === i.id ? null : i.id)}>
-                  <span className="kano-name">{i.name}<small>{fmt(i.customers)} customers · {short(i.value)} each a year · serve {fmt(+i.serve)}% · win {fmt(+i.win)}%</small></span>
+                  <span className="kano-name">{i.name}<small>{count(fmt(i.customers), "customer")} · {short(i.value)} each a year · serve {share(i.serve)} · win {share(i.win)}</small></span>
                   <span className="mk-bar" aria-hidden="true"><motion.i initial={false} animate={{ width: `${(i.som / maxSom) * 100}%` }} transition={spring} /></span>
                   <span className="kano-cat" style={{ "--c": +i.win > MAX_WIN ? "var(--orange)" : "var(--accent)" }}>{short(i.som)}</span>
                 </button>
@@ -136,7 +139,7 @@ function App() {
                         <Field label="Customers" hint="How many could buy, a year"><Num label="Customers" min={0} value={raw(i.id).customers} onChange={(x) => up(i.id, { customers: x })} /></Field>
                         <Field label="Worth a year ($)" hint="Average spend from one customer in a year"><Num label="Worth a year" min={0} value={raw(i.id).value} onChange={(x) => up(i.id, { value: x })} /></Field>
                         <Field label="Share you can serve (%)" hint="Where you work and what you offer today"><Num label="Share you can serve" min={0} max={100} value={raw(i.id).serve} onChange={(x) => up(i.id, { serve: x })} /></Field>
-                        <Field label="Share you can win (%)" hint={`Of what you can serve, in ${m.years} years. Over ${MAX_WIN}% is rare`}><Num label="Share you can win" min={0} max={100} step={0.5} value={raw(i.id).win} onChange={(x) => up(i.id, { win: x })} /></Field>
+                        <Field label="Share you can win (%)" hint={`Of what you can serve, in ${count(m.years, "year")}. Over ${MAX_WIN}% is rare`}><Num label="Share you can win" min={0} max={100} step={0.5} value={raw(i.id).win} onChange={(x) => up(i.id, { win: x })} /></Field>
                         {CRIT.slice(1).map((c) => <div className="tk-field" key={c.k}><span>{c.label}</span><Dots label={c.label} value={i[c.k]} onChange={(x) => up(i.id, { [c.k]: x })} /><small>{c.hint}</small></div>)}
                         <Field wide label="Where the customer count comes from" hint="A census table, a trade group, a license list, your own data"><Text label="Source" placeholder="Name the source so anyone can check it" value={raw(i.id).source} onChange={(x) => up(i.id, { source: x })} /></Field>
                         <div className="tk-calc"><span>TAM <b>{short(i.tam)}</b></span><span>SAM <b>{short(i.sam)}</b></span><span>SOM <b>{short(i.som)}</b></span></div>
@@ -164,12 +167,6 @@ function App() {
         <div className="dl-adds"><button type="button" className="btn ghost dl-btn" onClick={() => setS((x) => ({ ...x, weights: { ...DEFAULT_W } }))}>Reset the weights</button></div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>For each segment, TAM is customers × what one is worth a year. SAM keeps the share you can serve today, and SOM keeps the share of that you can win over your horizon. The totals add the segments up.</p>
-        <p>The revenue ramp starts slow and reaches the full SOM in the last year. The segment score turns size (each segment's SOM against the largest) and your 1 to 5 ratings into 0 to 100, averaged by your weights.</p>
-        <p>Feature ROI reads these segments. Tie a feature to a segment there and it flags any feature that claims to reach more customers than the segment has, and checks that the plan's yearly value fits inside what you can win.</p>
-      </details>
     </div>
   );
 }

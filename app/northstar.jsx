@@ -14,8 +14,8 @@ import { NKEY, validN, SAMPLE, KINDS, KIND_LINE, analyze } from "./lib/northstar
 export { SAMPLE };
 
 // How each state reads after the metric's name in a sentence.
-const STATE_PHRASE = { "Hit": "has hit its target", "On track": "is on track", "At risk": "is at risk", "Off track": "is off track", "No dates": "has no dates yet, so its pace can't be judged" };
-const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "warn", "No dates": "muted", "Needs data": "muted" };
+const STATE_PHRASE = { "Hit": "has hit its target", "On track": "is on track", "At risk": "is at risk", "Off track": "is off track", "No dates": "has no dates yet, so its pace can't be judged", "Not started": "hasn't started yet" };
+const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "warn", "No dates": "muted", "Not started": "muted", "Needs data": "muted" };
 const KIND_C = { Breadth: "#2456c9", Depth: "#0c7a6d", Frequency: "#6b5bd6", Efficiency: "#b5338a" };
 const u = (m) => (m.unit === "%" ? "%" : m.unit ? " " + m.unit : "");
 const nf = (v) => fmt(v, Number.isInteger(+v) ? 0 : 1);
@@ -64,7 +64,7 @@ export function report(n, a = analyze(n, KSAMPLE(), OSAMPLE(), [])) {
   const pass = a.checks.filter((c) => c[1]).length;
   const body = stats([["North Star now", a.ns ? `${fmt(a.ns.current, 1)}${u(a.ns)}` : "Not set"], ["Target", a.ns ? `${fmt(a.ns.target, 1)}${u(a.ns)}` : "–"], ["Input health", a.health == null ? "–" : `${fmt(a.health)} of 100`, a.health >= 85 ? "good" : "warn"], ["Checks", `${pass} of ${a.checks.length}`, pass === a.checks.length ? "good" : "warn"]]) +
     (a.ns ? `<h2>${esc(a.ns.name)}</h2>${n.why ? `<p>${esc(n.why)}</p>` : ""}` : "") +
-    `<h2>Inputs, by how far along they are</h2>` + bars(a.inputs.map((i) => ({ label: i.name, sub: `${i.kind} · influence ${i.weight} of 5`, value: i.s ? pc(i.s.progress) : 0, color: i.s ? (TONE[i.s.state] === "good" ? C.good : C.warn) : C.line, shown: i.s ? `${Math.round(pc(i.s.progress))}%` : "–" })), { max: 100, label: "Input progress" }) +
+    `<h2>Inputs, by how far along they are</h2>` + bars(a.inputs.map((i) => ({ label: i.name, sub: `${i.kind} · influence ${i.weight} of 5`, value: i.s ? pc(i.s.progress) : 0, color: i.s ? (TONE[i.s.state] === "good" ? C.good : i.s.state === "Not started" ? C.mute : C.warn) : C.line, shown: i.s ? `${Math.round(pc(i.s.progress))}%` : "–" })), { max: 100, label: "Input progress" }) +
     legend([[C.good, "On track or hit"], [C.warn, "Behind pace"], [C.line, "Not tracked"]]) +
     `<h2>Checks</h2><ul>${a.checks.map(([t, ok, d]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(t)}. ${esc(d)}.</li>`).join("")}</ul>` +
     `<h2>Work behind each input</h2>` + table(["Input", "Kind", "Work"], a.inputs.map((i) => [esc(i.name), esc(i.kind), i.lv.length ? i.lv.map((l) => `${esc(l.kind)}: ${esc(l.name)}`).join("<br>") : `<span style="color:${C.warn}">None yet</span>`]));
@@ -140,7 +140,7 @@ function App() {
                 <span className="tk-idx">{x + 1}</span>
                 <span className="kano-name">{i.name || "New input"}<small>{i.kind} · influence {i.weight} of 5 · {i.lv.length ? `${i.lv.length} linked item${i.lv.length > 1 ? "s" : ""}` : "no work linked"}</small></span>
                 <span className="kano-bw"><small>Now</small><b>{i.m ? `${nf(i.m.current)}${i.m.unit === "%" ? "%" : ""}` : "–"}</b></span>
-                <span className="kano-cat" style={{ "--c": i.s ? (TONE[i.s.state] === "good" ? "#0c7a6d" : "#b8460b") : "#5b6168" }}>{i.s ? i.s.state : "Not tracked"}</span>
+                <span className="kano-cat" style={{ "--c": i.s ? (TONE[i.s.state] === "good" ? "#0c7a6d" : i.s.state === "Not started" ? "#5b6168" : "#b8460b") : "#5b6168" }}>{i.s ? i.s.state : "Not tracked"}</span>
               </button>
               <AnimatePresence initial={false}>{open === i.id && (
                 <motion.div className="tk-edit" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}>
@@ -162,12 +162,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the tree works</summary>
-        <p>The North Star and every input read their numbers from the KPI dashboard, so you update a number once. Status uses the dashboard's pace math: how far a metric has moved against how much of its time window has gone.</p>
-        <p>Input health averages the tracked inputs' pace, using the influence you set as the weight. Inputs with no metric don't count toward it, and the checks flag them.</p>
-        <p>Levers come from the OKR builder's objectives and the roadmap's Now column, so you can see which work is meant to move which number.</p>
-      </details>
     </div>
   );
 }

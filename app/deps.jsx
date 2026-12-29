@@ -173,11 +173,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the map works</summary>
-        <p>Each item sits one column to the right of the last thing it waits on, so the left column is work that can start now. The longest chain is the path with the most story points.</p>
-        <p>The checks look for loops, backlog order that puts an item above work it needs, outside dependencies with no ROAM status or expected date, and any one item that holds up three or more.</p>
-      </details>
     </div>
   );
 }

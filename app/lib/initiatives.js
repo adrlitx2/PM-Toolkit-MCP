@@ -24,12 +24,12 @@ export const SAMPLE = () => ({
   ...structuredClone(PROFILES.Balanced),
   deriveEase: true,
   items: [
-    { id: "s1", name: "Auto-import web form leads into the CRM", reach: 900, impact: 2, conf: 0.8, effort: 3, ease: 7, value: 5, fit: 5, urgency: 4, risk: 2, enable: 3, moscow: "" },
-    { id: "s2", name: "Text customers a crew arrival window", reach: 700, impact: 1, conf: 1, effort: 2, ease: 8, value: 4, fit: 3, urgency: 3, risk: 1, enable: 2, moscow: "" },
-    { id: "s3", name: "Instant quote from inventory photos", reach: 400, impact: 3, conf: 0.5, effort: 10, ease: 3, value: 5, fit: 4, urgency: 2, risk: 5, enable: 4, moscow: "" },
-    { id: "s4", name: "Dispatcher drag-and-drop crew board", reach: 60, impact: 2, conf: 0.8, effort: 6, ease: 4, value: 4, fit: 4, urgency: 3, risk: 3, enable: 3, moscow: "" },
-    { id: "s5", name: "Post-move review request", reach: 650, impact: 0.5, conf: 1, effort: 1, ease: 9, value: 2, fit: 2, urgency: 2, risk: 1, enable: 1, moscow: "" },
-    { id: "s6", name: "B2B portal for property managers", reach: 120, impact: 2, conf: 0.5, effort: 12, ease: 2, value: 4, fit: 3, urgency: 2, risk: 4, enable: 4, moscow: "" },
+    { id: "s1", name: "Auto-import web form leads into the CRM", reach: 900, impact: 2, conf: 0.8, effort: 3, ease: 7, value: 5, fit: 5, urgency: 4, risk: 2, enable: 3, basis: { reach: "fact", impact: "fact", effort: "fact" }, moscow: "" },
+    { id: "s2", name: "Text customers a crew arrival window", reach: 700, impact: 1, conf: 1, effort: 2, ease: 8, value: 4, fit: 3, urgency: 3, risk: 1, enable: 2, basis: { reach: "fact", impact: "fact", effort: "fact" }, moscow: "" },
+    { id: "s3", name: "Instant quote from inventory photos", reach: 400, impact: 3, conf: 0.5, effort: 10, ease: 3, value: 5, fit: 4, urgency: 2, risk: 5, enable: 4, basis: { reach: "guess", impact: "guess", effort: "guess" }, moscow: "" },
+    { id: "s4", name: "Dispatcher drag-and-drop crew board", reach: 60, impact: 2, conf: 0.8, effort: 6, ease: 4, value: 4, fit: 4, urgency: 3, risk: 3, enable: 3, basis: { reach: "fact", impact: "guess", effort: "fact" }, moscow: "" },
+    { id: "s5", name: "Post-move review request", reach: 650, impact: 0.5, conf: 1, effort: 1, ease: 9, value: 2, fit: 2, urgency: 2, risk: 1, enable: 1, basis: { reach: "fact", impact: "guess", effort: "fact" }, moscow: "" },
+    { id: "s6", name: "B2B portal for property managers", reach: 120, impact: 2, conf: 0.5, effort: 12, ease: 2, value: 4, fit: 3, urgency: 2, risk: 4, enable: 4, basis: { reach: "guess", impact: "guess", effort: "guess" }, moscow: "" },
   ],
 });
 
@@ -50,11 +50,16 @@ export const NEEDS = {
   ice: [["impact", "impact"], ["conf", "confidence"], ["ease", "ease or effort"]],
   matrix: CRITERIA.map((c) => [c.k, c.label.toLowerCase()]),
 };
+// The numbers someone can check: reach, impact and effort. Each is marked "fact" when you can point to where it came
+// from (usage data, a test, a survey, or for effort the team's own estimate) and "guess" when you can't. The 1 to 5 ratings are
+// opinions and confidence says how sure you are, so neither gets a mark. A mark never changes a score, only the verdict.
+export const BASIS = [["reach", "reach"], ["impact", "impact"], ["effort", "effort"]];
+export const basisOf = (it, k) => { const b = typeof it?.basis === "string" ? it.basis : it?.basis?.[k], t = String(b ?? "").trim().toLowerCase(); return t === "fact" || t === "guess" ? t : ""; };
 const METHOD_NAME = { rice: "RICE", ice: "ICE", matrix: "the weighted matrix" };
 const impactWord = (v) => (IMPACT.find(([x]) => x === num(v)) || [0, String(v)])[1].toLowerCase();
 // The inputs behind the method that drove an item's score, in plain words.
 function inputsOf(r, m, state) {
-  if (m === "rice") return `reach ${num(r.reach).toLocaleString("en-US")}, ${impactWord(r.impact)} impact, ${Math.round(num(r.conf) * 100)}% confidence, ${num(r.effort)} person-weeks`;
+  if (m === "rice") return `reach ${num(r.reach).toLocaleString("en-US")}, ${impactWord(r.impact)} impact, ${Math.round(num(r.conf) * 100)}% confidence, ${num(r.effort)} person-week${num(r.effort) === 1 ? "" : "s"}`;
   if (m === "ice") return `${impactWord(r.impact)} impact, ${Math.round(num(r.conf) * 100)}% confidence, ease ${r.ease} of 10`;
   return CRITERIA.slice().sort((a, b) => (num(state.weights[b.k]) || 0) - (num(state.weights[a.k]) || 0)).slice(0, 2).map((c) => `${c.label.toLowerCase()} ${num(r[c.k])} of 5`).join(", ");
 }
@@ -86,7 +91,10 @@ export function score(input) {
     const cod = codOk ? num(it.value) + num(it.urgency) + enableOf(it) : NaN;
     const used = ["rice", "ice", "matrix"].filter((m) => num(state.methods[m]) > 0);
     const missing = [...new Set(used.flatMap(miss))].filter((l, _, all) => !(l === "ease or effort" && all.includes("effort")));
-    return { ...it, ease, rice, ice, matrix, cod, wsjf: codOk ? cod / Math.max(0.25, num(it.effort)) : NaN, ok, missing };
+    // The checkable numbers that count toward this list's blend, and how each one is marked.
+    const counts = BASIS.filter(([k]) => used.includes("rice") || (used.includes("ice") && (k === "impact" || (k === "effort" && state.deriveEase))));
+    const marks = Object.fromEntries(counts.filter(([k]) => has(it[k])).map(([k]) => [k, basisOf(it, k) || "not marked"]));
+    return { ...it, marks, ease, rice, ice, matrix, cod, wsjf: codOk ? cod / Math.max(0.25, num(it.effort)) : NaN, ok, missing };
   });
   const max = (k) => Math.max(1e-9, ...items.map((i) => i[k]).filter(Number.isFinite));
   const mr = max("rice"), mi = max("ice");
@@ -133,9 +141,13 @@ export const evidenceNeeded = (ranked) => ranked.filter((r) => r.evidence !== "F
 //   to compare, a high score mostly says the item was the only one measured;
 // - fewer than half the items fully scored: the order covers only part of the backlog;
 // - the leader's own confidence is 50% or less: its numbers are a guess;
-// - the top two fully scored items are within 5 points: the inputs can't separate them.
+// - the top two fully scored items are within 5 points: the inputs can't separate them;
+// - a number behind the top two is a guess, or nobody has said: a full list of guesses isn't a firm ranking. Only the
+//   top two are held to it, since they decide the pick, so nobody has to mark a whole backlog.
 // Defaulted weights don't make it provisional (the numbers are still real) but are listed as a way to firm it up.
 export const FIRM_MIN = 3;
+const list = (a) => a.join(", ").replace(/, ([^,]*)$/, " and $1");
+const marked = (r, m) => BASIS.filter(([k]) => r.marks?.[k] === m).map(([, l]) => l);
 const pctOf = (v) => `${Math.round(num(v) * 100)}%`;
 export function verdict(ranked, defaulted = []) {
   const n = ranked.length, full = ranked.filter((r) => r.evidence === "Full"), scored = ranked.filter((r) => r.evidence !== "None");
@@ -152,12 +164,20 @@ export function verdict(ranked, defaulted = []) {
   const top = ranked[0];
   if (top.evidence === "Full" && num(top.conf) <= 0.5) { reasons.push(`The top item, ${top.name}, has ${pctOf(top.conf)} confidence, so its lead rests on a guess.`); firmUp.push(`Back the reach and impact behind ${top.name} with usage data, a quick test or customer interviews, then raise its confidence.`); }
   if (full.length >= 2 && full[0] === top && top.total - full[1].total < 5) { reasons.push(`${top.name} and ${full[1].name} are within 5 points (${top.total.toFixed(1)} and ${full[1].total.toFixed(1)}), so the inputs can't separate them.`); firmUp.push(`Find one more fact that separates ${top.name} from ${full[1].name}, such as a quick test or the cost of waiting.`); }
+  const lead = full[0] === top ? full.slice(0, 2) : [];
+  if (lead.length && !Object.keys(top.marks || {}).length) { reasons.push("The order rests only on 1 to 5 ratings. Those are opinions, so no fact backs it."); firmUp.push("Give RICE or ICE some weight, so reach, impact and effort count too."); }
+  for (const r of lead) {
+    const g = marked(r, "guess"), u = marked(r, "not marked");
+    if (g.length) { reasons.push(`The ${list(g)} behind ${r.name} ${g.length === 1 ? "is a guess" : "are guesses"}.`); firmUp.push(`Find something to point to for the ${list(g)} behind ${r.name}, like usage data or a test${g.includes("effort") ? ", or the team's own estimate for effort" : ""}. Then mark ${g.length === 1 ? "it as a fact" : "them as facts"}.`); }
+    if (u.length) { reasons.push(`Nobody has said whether the ${list(u)} behind ${r.name} ${u.length === 1 ? "is a fact or a guess" : "are facts or guesses"}.`); firmUp.push(`Mark the ${list(u)} behind ${r.name} as a guess or a fact.`); }
+  }
+  const later = full.slice(2).reduce((t, r) => t + marked(r, "guess").length + marked(r, "not marked").length, 0);
   firmUp.unshift(...gaps);
   if (full.length < FIRM_MIN && n < FIRM_MIN) firmUp.push(`Add and score at least ${FIRM_MIN} items, so each one has something to be compared with.`);
   if (defaulted.length && reasons.length) firmUp.push(`Set your own ${defaulted.map((d) => d.replace(/ \(.*\)$/, "")).join(" and ")}: the Balanced profile filled them in.`);
   const status = reasons.length ? "Provisional" : "Firm";
   return { status, fully_scored: full.length, items: n, reasons, firm_up: firmUp,
-    headline: status === "Firm" ? `Firm: ${full.length === n ? `all ${n}` : `${full.length} of ${n}`} items are fully scored, and the top pick is ${full[1] ? `${(top.total - full[1].total).toFixed(1)} points clear of the next` : "clear"}.`
+    headline: status === "Firm" ? `Firm: ${full.length === n ? `all ${n}` : `${full.length} of ${n}`} items are fully scored, the top pick is ${(top.total - full[1].total).toFixed(1)} points clear of the next, and the numbers behind those two are facts.${later ? ` ${later} number${later === 1 ? "" : "s"} further down ${later === 1 ? "isn't" : "aren't"} backed by a fact yet.` : ""}`
       : "Provisional: a starting order to check, not a recommendation yet." };
 }
 // How a rank reads to people: an unscored item has a place in the list but no rank.

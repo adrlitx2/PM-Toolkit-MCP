@@ -36,7 +36,9 @@ Check the safety basics before an AI feature launches, with a bar that rises wit
 
 Rate five controls as not done (0), partly done (1) or done and checked (2). The governance score is the total out of 10, as a percentage.
 
-The bar depends on what the product touches: 70 for general use, 90 for finance, health or legal (with personal data masked and checked), and 100 for children or critical systems. Every product also needs at least some prompt injection defense, whatever its score.
+The bar depends on what the product touches: 70 for general use, 90 for finance, health or legal (with personal data masked and checked), and 100 for children or critical systems. Every AI feature also needs at least some prompt injection defense, whatever its score.
+
+If there's no AI in it, say so in the first question. The other questions don't apply, and it isn't blocked.
 
 The bars are starting points, not legal advice or a standard. Check what applies to your product with someone who knows the rules where you operate.
 

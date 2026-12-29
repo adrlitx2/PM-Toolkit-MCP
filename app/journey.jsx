@@ -225,12 +225,6 @@ function App() {
         ))}
       </ol>
 
-      <details className="tk-how">
-        <summary>How the map works</summary>
-        <p>A journey map follows one persona through every stage of getting something done with you: what they do, what they think, how they feel and where they meet you. The feeling curve shows the low points at a glance.</p>
-        <p>Fix priority weighs how bad each stage feels against how much it matters. Stages with a clear pain and need can go straight to problem statements, with their idea and how sure you are, so the worst moments get defined before anyone designs a fix.</p>
-        <p>Six checks flag a map that isn't ready: no persona, no goal, too few stages, low points with no pain or need, stages no team owns, and low points that rest on a guess.</p>
-      </details>
     </div>
   );
 }

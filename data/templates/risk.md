@@ -40,7 +40,7 @@ Sending to the studio uses today's score, not the hoped-for one, so a plan only 
 
 ## Worked example
 
-*Sample: risks on the moving company's planned tools (made-up).* This example is made up, to show the method. Replace it with your own.
+*Sample: risks on the moving company’s planned tools (made-up).* This example is made up, to show the method. Replace it with your own.
 
 1 risk is high today. The biggest is "Photo quotes come out wrong for full houses". With the plans in place, none would stay high.
 

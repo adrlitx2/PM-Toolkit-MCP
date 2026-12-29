@@ -159,11 +159,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the matrix works</summary>
-        <p>Each risk gets a likelihood and an impact from 1 to 5. The score is the two multiplied, so 25 is the worst. Rate it twice: as things are today, and as they'd be once the plan is done. Switch the grid to "After the plans" to see what the plans buy you.</p>
-        <p>Sending to the studio uses today's score, not the hoped-for one, so a plan only lowers delivery risk once you've done it and re-rated it.</p>
-      </details>
     </div>
   );
 }

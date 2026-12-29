@@ -29,7 +29,7 @@ const CREDIT = "The questions blend the critical incident technique (John C. Fla
 function summary(a) {
   if (!a.n) return "Plan who to talk to and add the first person to get started.";
   const c = a.collide[0];
-  return `${plural(a.n, "person")} across three roles: ${a.real} real and ${a.sim} simulated. ` +
+  return `${a.n === 1 ? "1 person" : `${a.n} people`} across three roles: ${a.real} real and ${a.sim} simulated. ` +
     (c ? `The roles pull apart on “${c.a.text}” against “${c.b.text}”. ` : "") +
     (a.real ? `${a.roles.filter((r) => r.done).length} of 3 roles have been heard.` : "Nobody real has been interviewed yet, so this plans the interviews and proves nothing.");
 }
@@ -379,14 +379,6 @@ function App() {
           <p className="tk-help">One persona per role, and each want two or more people raised as a problem statement. Simulated people count as a guess there, never as research, and only a real person's words become a quote. <a href="/toolkit/personas">Open personas&nbsp;→</a></p>
         </div>
       </div>
-
-      <details className="tk-how">
-        <summary>How the interviews tool works</summary>
-        <p>Buyers, admins and end users want different things from the same product, so each role gets its own people and its own questions. Plan four to six in each, chosen to differ in what changes the answer.</p>
-        <p>The question builder blends four methods, in this tool's own words. Every guide opens with one real event, step by step, from the critical incident technique (John C. Flanagan, 1954). Then it asks what pushed people away from today, what pulled them toward something new, and what worries and habits held them back, from the forces of progress (Bob Moesta and Chris Spiek). Buyers go on to who approves, what the problem cost and what it led to, from SPIN (Neil Rackham). Where SPIN would ask how a fix would help, the tool asks what the problem costs today. Admins go on to setup and risk, and end users to their day and workarounds. The Mom Test (Rob Fitzpatrick) checks every question: ask about their life and the past, don't pitch, and don't ask people to predict.</p>
-        <p>After each interview, log what the person said question by question and mark the points they raised. The tool counts how many were new for the role. Talk to the planned number; if the last person still added two or more new points, add one more, up to six. Two points marked as pulling opposite ways show where the roles collide.</p>
-        <p>Every person is marked real or simulated. Simulated answers help you try the questions before you book real time with people. They never count as research: not in the checks here, and not in Personas or Problem statements.</p>
-      </details>
 
       <Modal open={!!build && !build.shut} onClose={closeBuild} step={stepKey}
         kicker={!build ? "" : build.mode !== "steps" ? roleOf(build.role).name : endStep ? `${roleOf(build.role).name} · done` : `${roleOf(build.role).name} · step ${build.i + 1} of ${steps.length + 1}`}

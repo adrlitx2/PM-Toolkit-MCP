@@ -12,9 +12,11 @@ export const CONTROLS = [
   { id: "zero_data_retention_contract", label: "Data retention agreed", ask: "Does your contract say the provider doesn't keep or train on your data?", help: "A signed term with the model provider, not only a setting.", why: "Counts up to 2 of 10 points.", fix: "Get the provider's data retention terms in writing." },
   { id: "output_moderation_filter", label: "Output filtered", ask: "Are harmful or off-limits answers filtered before people see them?", help: "A check on what comes out, not only on what goes in.", why: "Counts up to 2 of 10 points.", fix: "Filter answers for harmful or off-limits content before people see them." },
 ];
-export const DOMAINS = [["general", "General use"], ["finance_health_legal", "Finance, health or legal"], ["minors_critical_infra", "Children or critical systems"]];
+// Picked when nothing in the item is written, sorted or decided by AI: there is nothing to audit, so nothing to block.
+export const NO_AI = "no_ai";
+export const DOMAINS = [[NO_AI, "No AI in it"], ["general", "General use"], ["finance_health_legal", "Finance, health or legal"], ["minors_critical_infra", "Children or critical systems"]];
 export const FIELDS = [
-  { id: "regulatory_domain", label: "What it touches", type: "enum", ask: "What does the product touch?", help: "The stricter the area, the higher the bar.", why: "Sets the bar: 70 for general use, 90 for finance, health or legal, 100 for children or critical systems.", opts: DOMAINS },
+  { id: "regulatory_domain", label: "What it touches", type: "enum", ask: "What does the product touch?", help: "The stricter the area, the higher the bar.", why: "Sets the bar: none if there's no AI in it, 70 for general use, 90 for finance, health or legal, 100 for children or critical systems.", opts: DOMAINS },
   ...CONTROLS.map((c) => ({ id: c.id, label: c.label, type: "level3", ask: c.ask, help: c.help, why: c.why, opts: LV })),
 ];
 export const SETTINGS = [
@@ -38,16 +40,19 @@ export function run(it, S) {
     facts: [["Governance score", `${score} of 100`], ["Bar", String(bar)], ["Launch", pass ? "Pass" : "Blocked"], ["Controls to finish", String(flags.length)]], flags };
 }
 export function summary(rows) {
-  const done = rows.filter((r) => r.ready);
+  const none = rows.filter((r) => r.exempt), off = none.length, done = rows.filter((r) => r.ready && !r.exempt);
+  const rest = off ? `${off > 1 ? `${off} items have no AI in them` : `${none[0].name || "One item"} has no AI in it`}, so there's nothing to audit.` : "";
+  if (!done.length && off) return rest;
   if (!done.length) return "Answer the questions for an AI feature to see whether it can launch.";
   const blocked = done.filter((r) => !r.pass);
-  return blocked.length ? `${blocked.length} of ${done.length} AI feature${done.length > 1 ? "s are" : " is"} blocked from launch. ${blocked[0].name || "The first"}: ${blocked[0].why}` : `All ${done.length} AI feature${done.length > 1 ? "s pass" : " passes"} the responsible AI gate.`;
+  return blocked.length ? `${blocked.length} of ${done.length} AI feature${done.length > 1 ? "s are" : " is"} blocked from launch. ${blocked[0].name || "The first"}: ${blocked[0].why}${rest ? " " + rest : ""}` : `All ${done.length} AI feature${done.length > 1 ? "s pass" : " passes"} the responsible AI gate.${rest ? " " + rest : ""}`;
 }
 // What the launch checklist reads: every answered feature passes.
 export const gate = (s) => { const a = analyze(s), done = a.rows.filter((r) => r.ready); return { done: done.length > 0 && done.every((r) => r.pass), blocked: done.filter((r) => !r.pass).length, label: !done.length ? "Not checked yet" : done.every((r) => r.pass) ? "Passes" : "Blocked" }; };
 export const HOW = [
   "Rate five controls as not done (0), partly done (1) or done and checked (2). The governance score is the total out of 10, as a percentage.",
-  "The bar depends on what the product touches: 70 for general use, 90 for finance, health or legal (with personal data masked and checked), and 100 for children or critical systems. Every product also needs at least some prompt injection defense, whatever its score.",
+  "The bar depends on what the product touches: 70 for general use, 90 for finance, health or legal (with personal data masked and checked), and 100 for children or critical systems. Every AI feature also needs at least some prompt injection defense, whatever its score.",
+  "If there's no AI in it, say so in the first question. The other questions don't apply, and it isn't blocked.",
   "The bars are starting points, not legal advice or a standard. Check what applies to your product with someone who knows the rules where you operate.",
 ];
 export const MATH = ["Governance score = sum of the five controls (0 to 2 each) ÷ 10 × 100", "General use: score ≥ 70 and prompt injection defense at least partly done", "Finance, health or legal: score ≥ 90, personal data masking done and checked, injection defense at least partly done", "Children or critical systems: score = 100"];
@@ -60,4 +65,11 @@ export const SAMPLE = () => ({
     { id: "g3", name: "Website chat about moving dates", regulatory_domain: "general", pii_redaction: 2, prompt_injection_defense: 0, protected_class_bias_eval: 2, zero_data_retention_contract: 2, output_moderation_filter: 2 },
   ],
 });
-export const analyze = (s) => analyzeWith({ FIELDS, SETTINGS, run, summary }, s);
+// An item with no AI in it skips the five controls. Everything else goes through the shared math.
+const exempt = (it) => ({ ...it, ready: true, exempt: true, missing: [], skip: CONTROLS.map((c) => c.id), score: null, scoreLabel: "Governance score", verdict: "Nothing to audit", tone: "none", pass: true, bar: null,
+  why: "There's no AI in it, so the five controls don't apply.", facts: [["Launch", "Not blocked by this audit"]], flags: [] });
+export function analyze(s) {
+  const a = analyzeWith({ FIELDS, SETTINGS, run, summary }, s);
+  const rows = a.rows.map((r, i) => (r.regulatory_domain === NO_AI ? exempt(s.items[i]) : r));
+  return { ...a, rows, summary: summary(rows), done: rows.filter((r) => r.ready).length };
+}

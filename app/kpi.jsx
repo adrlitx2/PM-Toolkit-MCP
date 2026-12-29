@@ -23,7 +23,7 @@ function usageHtml(k) {
     (u.barely.length ? `<p><small>Under ${u.floor}% of uses: ${esc(u.barely.map((f) => f.name).join(", "))}. Each one is worth a call: improve it, explain it better, or cut it.</small></p>` : "");
 }
 
-const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "bad", "No dates": "muted", "Needs data": "muted" };
+const TONE = { "Hit": "good", "On track": "good", "At risk": "warn", "Off track": "bad", "No dates": "muted", "Not started": "muted", "Needs data": "muted" };
 
 function Spark({ m }) {
   const pts = [...(m.history || []).filter((x) => x !== "" && Number.isFinite(+x)).map(Number)];
@@ -46,17 +46,21 @@ function markdown(k) {
     "| Metric | Baseline | Now | Target | Progress | Status | Owner |", "|---|---|---|---|---|---|---|", ...rows, ...usageMd(k)].join("\n");
 }
 export function report(k) {
-  const col = { "Hit": C.good, "On track": C.good, "At risk": C.warn, "Off track": C.bad, "No dates": C.mute, "Needs data": C.mute };
+  const col = { "Hit": C.good, "On track": C.good, "At risk": C.warn, "Off track": C.bad, "No dates": C.mute, "Not started": C.mute, "Needs data": C.mute };
   const rows = k.metrics.map((m) => ({ m, s: status(m) })).sort((a, b) => (Number.isNaN(b.s.health) - Number.isNaN(a.s.health)) || a.s.health - b.s.health);
   const ns = k.metrics.find((m) => m.north);
   const h = overall(k.metrics);
+  const judged = rows.some((r) => !Number.isNaN(r.s.health));
+  // Same rule as the page: only metrics with a pace count, and the rest are named, with why.
+  const counted = rows.filter((r) => !Number.isNaN(r.s.health)).length;
+  const leftOut = rows.filter((r) => Number.isNaN(r.s.health)).map((r) => `${esc(r.m.name || "an unnamed metric")} (${r.s.state.toLowerCase()})`).join(", ");
   const count = (st) => rows.filter((r) => r.s.state === st).length;
   const nsb = ns ? (() => { const s = status(ns); return `<div class="col"><small>North Star</small><h3 style="font-size:20px">${esc(ns.name)}</h3><p style="margin:4px 0"><b style="font:600 30px 'Space Grotesk'">${fmt(ns.current, 1)}</b> <small>now, target ${fmt(ns.target, 1)} ${esc(ns.unit || "")}</small></p>${spark(ns.history || [], { target: +ns.target, w: 300, h: 60 })}<p style="margin:6px 0 0;color:${col[s.state]};font:500 13px 'DM Mono'">${s.state}</p></div>`; })() : "";
-  const body = `<div class="split">${ring(h, { label: "Overall health", color: h >= 80 ? C.good : h >= 60 ? C.warn : C.bad })}<div>${stats([["Off track", String(count("Off track")), "bad"], ["At risk", String(count("At risk")), "warn"], ["On track or hit", String(count("On track") + count("Hit")), "good"]])}<p><small>Health is the weighted pace across ${k.metrics.length} metrics. 100 means every metric is at or ahead of where it should be by now.</small></p></div></div>` +
+  const body = `<div class="split">${judged ? ring(h, { label: "Overall health", color: h >= 80 ? C.good : h >= 60 ? C.warn : C.bad }) : ""}<div>${stats([["Off track", String(count("Off track")), "bad"], ["At risk", String(count("At risk")), "warn"], ["On track or hit", String(count("On track") + count("Hit")), "good"]])}<p><small>Health is the weighted pace across ${counted} metric${counted === 1 ? "" : "s"}${leftOut ? `, not counting ${leftOut}` : ""}. 100 means every metric is at or ahead of where it should be by now.</small></p></div></div>` +
     (nsb ? `<h2>North Star</h2>${nsb}` : "") +
     `<h2>Every metric, worst first</h2><p><small>The bar is progress from baseline to target. The tick is how much of the time window has gone.</small></p>` +
     rows.map(({ m, s }) => `<div class="row"><div><b>${esc(m.name)}</b> <span class="tag" style="color:${col[s.state]}">${s.state}</span><br><small>${fmt(m.baseline, 1)} → <b>${fmt(m.current, 1)}</b> of ${fmt(m.target, 1)} ${esc(m.unit || "")}${m.owner ? ` · ${esc(m.owner)}` : ""}${m.due ? ` · due ${esc(m.due)}` : ""}</small><br>${meter(s.progress * 100, { mark: s.elapsed != null ? s.elapsed * 100 : null, color: col[s.state] })}</div>${spark(m.history || [], { target: +m.target, color: col[s.state] })}</div>`).join("") + usageHtml(k);
-  return reportHTML({ title: k.title, kicker: "KPI status report", summary: !rows.length ? "No metrics yet. Add one to see its health." : `Overall health is ${fmt(h)} out of 100.${count("Off track") ? ` ${count("Off track")} metric${count("Off track") > 1 ? "s are" : " is"} off track: ${rows.filter((r) => r.s.state === "Off track").map((r) => r.m.name).join(", ")}.` : " Nothing is off track."}`, body });
+  return reportHTML({ title: k.title, kicker: "KPI status report", summary: !rows.length ? "No metrics yet. Add one to see its health." : `${judged ? `Overall health is ${fmt(h)} out of 100.` : "No metric can be judged yet."}${count("Off track") ? ` ${count("Off track")} metric${count("Off track") > 1 ? "s are" : " is"} off track: ${rows.filter((r) => r.s.state === "Off track").map((r) => r.m.name).join(", ")}.` : judged ? count("At risk") ? ` Nothing is off track, and ${count("At risk")} ${count("At risk") > 1 ? "are" : "is"} at risk.` : count("No dates") ? "" : " Nothing is off track." : ""}${count("No dates") ? ` ${count("No dates")} ${count("No dates") > 1 ? "have" : "has"} no dates, so ${count("No dates") > 1 ? "their" : "its"} pace can't be judged.` : ""}${count("Not started") ? ` ${count("Not started")} ${count("Not started") > 1 ? "haven't" : "hasn't"} started yet.` : ""}`, body });
 }
 function csv(k) {
   const head = ["metric", "unit", "direction", "baseline", "current", "target", "start", "due", "owner", "weight", "progress_pct", "status"];
@@ -149,7 +153,7 @@ function App() {
     return n;
   }).map((m) => (patch.north && m.id !== id ? { ...m, north: false } : m)) }));
   const rows = useMemo(() => k.metrics.map((m) => ({ ...m, s: status(m) })), [k]);
-  const order = { "Needs data": 0, "Off track": 1, "At risk": 2, "No dates": 3, "On track": 4, "Hit": 5 };
+  const order = { "Needs data": 0, "Off track": 1, "At risk": 2, "No dates": 3, "Not started": 3.5, "On track": 4, "Hit": 5 };
   const sorted = [...rows].sort((a, b) => (b.north - a.north) || (order[a.s.state] - order[b.s.state]));
   const north = rows.find((m) => m.north);
   const health = overall(k.metrics);
@@ -177,9 +181,11 @@ function App() {
         </div>}
         <div className="kpi-health">
           <small>Overall <span className="tip-wrap">health<Tip term="overall health">The weighted average of each metric's pace toward its target by its deadline. 100 means everything is on pace.</Tip></span></small>
-          <div className="kpi-gauge"><Gauge value={health} tone={health >= 85 ? "good" : health >= 60 ? "warn" : "bad"} label="Overall health" /><Count className={"kpi-big " + (health >= 85 ? "good" : health >= 60 ? "warn" : "bad")} value={health} /></div>
-          <p className="tk-help">Weighted pace across {rows.length} metrics. 100 means every metric is at or ahead of where it should be by now.</p>
-          <p className="kpi-counts">{["Off track", "At risk", "On track", "Hit", "No dates"].filter((s) => counts[s]).map((s) => <span key={s} className={"kpi-state " + TONE[s]}>{counts[s]} {s.toLowerCase()}</span>)}</p>
+          <div className="kpi-gauge"><Gauge value={health} tone={health >= 85 ? "good" : health >= 60 ? "warn" : "bad"} label="Overall health" />{rows.some((m) => !Number.isNaN(m.s.health)) ? <Count className={"kpi-big " + (health >= 85 ? "good" : health >= 60 ? "warn" : "bad")} value={health} /> : <span className="kpi-big">–</span>}</div>
+          {(() => { const out = rows.filter((m) => Number.isNaN(m.s.health)), n = rows.length - out.length;
+            // Only metrics with a pace count toward health; the ones left out are named, with why.
+            return <p className="tk-help">Weighted pace across {n} metric{n === 1 ? "" : "s"}{out.length ? `, not counting ${out.map((m) => `${m.name || "an unnamed metric"} (${m.s.state.toLowerCase()})`).join(", ")}` : ""}. 100 means every metric is at or ahead of where it should be by now.</p>; })()}
+          <p className="kpi-counts">{["Off track", "At risk", "On track", "Hit", "No dates", "Not started"].filter((s) => counts[s]).map((s) => <span key={s} className={"kpi-state " + TONE[s]}>{counts[s]} {s.toLowerCase()}</span>)}</p>
         </div>
       </div>
 
@@ -206,13 +212,6 @@ function App() {
 
       <Usage k={k} setK={setK} flash={flash} />
 
-      <details className="tk-how">
-        <summary>How status is worked out</summary>
-        <p>Progress is how far you've come from baseline to target. Time gone is how much of the start-to-due window has passed. The tick on each bar marks where you'd be on a straight line.</p>
-        <p>Pace is progress divided by time gone. At 90% or better it's on track, 60% to 90% is at risk, and below that it's off track. A metric moving the wrong way is always off track.</p>
-        <p>Overall health averages each metric's pace, capped at 100, using the weights you set. Metrics from a PRD keep a note of where they came from.</p>
-        <p>Feature usage adds up each feature's uses over the latest period and the one before. Share is its part of all uses in the latest period, and the trend is growing or falling when it moved 10% or more. A feature under your floor, or with no uses at all, is barely used.</p>
-      </details>
     </div>
   );
 }

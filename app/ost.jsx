@@ -170,12 +170,6 @@ function App() {
               ))}
             </ol>
           </LayoutGroup>
-          <details className="tk-how">
-            <summary>How the scores are calculated</summary>
-            <p>Opportunity score is importance plus the gap between importance and satisfaction, from 0 to 20. Above 10 is worth exploring, above 15 is a strong need nobody meets well.</p>
-            <p>Each passed test adds 15 points to a solution's confidence and each failed test takes away 25, so evidence counts more than optimism.</p>
-            <p>Bet value is impact × confidence divided by the square root of effort, scaled so the best solution is 100. Priority multiplies that by the opportunity score out of 20.</p>
-          </details>
           <p className="tk-next">Sent solutions show up in the <a href="/toolkit/prioritize">prioritization studio</a> with impact, confidence and effort filled in. Add reach there.</p>
         </section>
       </div>

@@ -44,7 +44,7 @@ The checks flag a forecast built on too little history, a pace that swings more 
 
 *Sample: online quotes team, last six sprints (made-up).* This example is made up, to show the method. Replace it with your own.
 
-At 14.7 points a sprint, the 39 points left take 3 sprints, landing about Feb 6, 2027. Best case 3 sprints, worst case 4 sprints.
+At 14.7 points a sprint, the 39 points left take 3 sprints, landing about Feb 11, 2027. Best case 3 sprints, worst case 4 sprints.
 
 - Velocity: 14.7 a sprint
 - Points left: 39
@@ -61,10 +61,10 @@ At 14.7 points a sprint, the 39 points left take 3 sprints, landing about Feb 6,
 
 | Case | Pace | Sprints | Lands about |
 | --- | --- | --- | --- |
-| Best | 18 | 3 | Feb 6, 2027 |
-| Likely | 14.7 | 3 | Feb 6, 2027 |
-| Worst | 12 | 4 | Feb 20, 2027 |
-| Likely, if scope keeps growing | 12.0 | 4 | Feb 20, 2027 |
+| Best | 18 | 3 | Feb 11, 2027 |
+| Likely | 14.7 | 3 | Feb 11, 2027 |
+| Worst | 12 | 4 | Feb 25, 2027 |
+| Likely, if scope keeps growing | 12.0 | 4 | Feb 25, 2027 |
 
 ### Health checks
 

@@ -32,11 +32,12 @@ One list, three scoring methods, one rank. Enter each number once and every meth
 2. Set the weights under **How much each method counts**.
 3. Read the rank and the impact vs. effort map. Use Export to share it.
 4. Missing a number? The item isn't scored on the methods that need it, sits below the fully scored items and lists what's missing, so a guess never lifts it.
-5. Check **How firm this ranking is**. If too few items are fully scored, or the top picks are too close to call, the rank shows as Provisional and says what would make it firm.
+5. Mark reach, impact and effort as a **Guess** or a **Fact**. It's a fact when you can point to where it came from.
+6. Check **How firm this ranking is**. If too few items are fully scored, the top picks are too close to call, or a number behind the top two is a guess, the rank shows as Provisional and says what would make it firm.
 
 ## How the method works
 
-Each method is scaled so the top initiative on that method scores 100. The final score blends them by the shares above, which add up to 100% ( entered, rescaled).
+Each method is scaled so the top initiative on that method scores 100. The final score blends them by the shares above, which add up to 100%.
 
 The weighted matrix turns each 1 to 5 rating into 0 to 100 and averages them by weight. Delivery risk counts backwards, so riskier work scores lower.
 
@@ -46,7 +47,7 @@ The WSJF check comes from SAFe's Weighted Shortest Job First. Cost of delay adds
 
 ## Worked example
 
-*Sample: a moving company's lead and dispatch tools (made-up numbers).* This example is made up, to show the method. Replace it with your own.
+*Sample: a moving company’s lead and dispatch tools (made-up numbers).* This example is made up, to show the method. Replace it with your own.
 
 Auto-import web form leads into the CRM ranks first with a blended score of 97 out of 100.
 
@@ -58,7 +59,7 @@ Auto-import web form leads into the CRM ranks first with a blended score of 97 o
 
 ### How firm this ranking is
 
-**Firm: all 6 items are fully scored, and the top pick is 25.8 points clear of the next.**
+**Firm: all 6 items are fully scored, the top pick is 25.8 points clear of the next, and the numbers behind those two are facts. 8 numbers further down aren't backed by a fact yet.**
 
 ### Ranking
 
@@ -110,12 +111,12 @@ Weighted Shortest Job First, from SAFe: cost of delay (customer value + urgency 
 
 | # | Initiative | Reach | Impact | Conf. | Effort | RICE | ICE | Matrix | WSJF | Score |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Auto-import web form leads into the CRM | 900 | 2 | 80% | 3.0 wk | 480 | 267 | 91 | 4.00 | **97** |
-| 2 | Text customers a crew arrival window | 700 | 1 | 100% | 2.0 wk | 350 | 200 | 66 | 4.50 | **71** |
-| 3 | Post-move review request | 650 | 0.5 | 100% | 1.0 wk | 325 | 133 | 36 | 5.00 | **52** |
-| 4 | Dispatcher drag-and-drop crew board | 60 | 2 | 80% | 6.0 wk | 16 | 107 | 66 | 1.67 | **36** |
-| 5 | Instant quote from inventory photos | 400 | 3 | 50% | 10.0 wk | 60 | 50 | 63 | 1.10 | **34** |
-| 6 | B2B portal for property managers | 120 | 2 | 50% | 12.0 wk | 10 | 33 | 50 | 0.83 | **23** |
+| 1 | Auto-import web form leads into the CRM | 900 (fact) | 2 (fact) | 80% | 3.0 wk (fact) | 480 | 267 | 91 | 4.00 | **97** |
+| 2 | Text customers a crew arrival window | 700 (fact) | 1 (fact) | 100% | 2.0 wk (fact) | 350 | 200 | 66 | 4.50 | **71** |
+| 3 | Post-move review request | 650 (fact) | 0.5 (guess) | 100% | 1.0 wk (fact) | 325 | 133 | 36 | 5.00 | **52** |
+| 4 | Dispatcher drag-and-drop crew board | 60 (fact) | 2 (guess) | 80% | 6.0 wk (fact) | 16 | 107 | 66 | 1.67 | **36** |
+| 5 | Instant quote from inventory photos | 400 (guess) | 3 (guess) | 50% | 10.0 wk (guess) | 60 | 50 | 63 | 1.10 | **34** |
+| 6 | B2B portal for property managers | 120 (guess) | 2 (guess) | 50% | 12.0 wk (guess) | 10 | 33 | 50 | 0.83 | **23** |
 
 ---
 

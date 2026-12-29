@@ -10,9 +10,10 @@ import { PKEY, SAMPLE as PSAMPLE, validP, score } from "./lib/initiatives.js";
 import { RKEY, SAMPLE as RSAMPLE, validRisk, byInitiative } from "./lib/risk-model.js";
 import { MKEY, SAMPLE as MSAMPLE, validM, analyze as sizeMarket } from "./lib/market-model.js";
 
-import { ROIKEY as KEY, validROI as valid, SAMPLE, calc, marketCheck } from "./lib/roi-model.js";
+import { ROIKEY as KEY, validROI as valid, SAMPLE, calc, marketCheck, rankingNotes } from "./lib/roi-model.js";
 import { TKEY, validT, SAMPLE as TSAMPLE, analyze as teamAnalyze } from "./lib/agentteam-model.js";
 import { desc, unset } from "./lib/checks.js";
+import { count } from "./lib/words.js";
 export { SAMPLE, calc, marketCheck };
 const COLORS = ["#0f8f7e", "#3b6fd6", "#9a5b00", "#b42318", "#6b5bd6", "#8a9199", "#0b5c52", "#c2410c"];
 const money = (v) => (v === "" || v == null ? "–" : (v < 0 ? "−$" : "$") + fmt(Math.abs(v)));
@@ -63,7 +64,8 @@ ${rows.map((r, k) => `<path d="${r.curve.map((v, m) => `${m ? "L" : "M"}${x(m).t
     `<h2>Cash over ${months} months</h2>${chart}` + legend(rows.map((r, k) => [COLORS[k % COLORS.length], `${k + 1}. ${r.name}`])) +
     `<h2>Return on what it costs</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${r.name}`, sub: r.payback && r.payback <= months ? `Pays back in month ${fmt(r.payback, 1)}` : `Doesn't pay back in ${months} months`, value: Math.abs(r.roi * 100), shown: (r.roi < 0 ? "−" : "") + fmt(Math.abs(r.roi * 100)) + "%", color: r.roi >= 0 ? C.a : C.bad })), { unit: "%", label: "ROI percent" }) +
     (mc && mc.som ? `<h2>Against the market</h2><p>At full use the plan adds ${money(mc.yearly)} a year. Market sizing puts what you can win at ${short(mc.som)} a year.${mc.fits ? "" : " If most of that value is new sales, check the value per person: the plan claims more than the market you can win."}</p>` +
-      (mc.over.length ? `<ul>${mc.over.map(({ r, s: g }) => `<li><b style="color:${C.warn}">Check</b> ${esc(r.name)} reaches ${fmt(r.reach * 4)} a year, but ${esc(g.name.toLowerCase())} has ${fmt(g.samN)} customers you can serve.</li>`).join("")}</ul>` : "") : "") +
+      (mc.over.length ? `<ul>${mc.over.map(({ r, s: g }) => `<li><b style="color:${C.warn}">Check</b> ${esc(r.name)} reaches ${fmt(r.reach * 4)} a year, but “${esc(g.name)}” has ${count(fmt(g.samN), "customer")} you can serve.</li>`).join("")}</ul>` : "") : "") +
+    (rankingNotes(rows).length ? `<div class="callout"><p><b>Numbers from the ranking</b></p>${rankingNotes(rows).map((t) => `<p>${esc(t)}</p>`).join("")}</div>` : "") +
     `<h2>The numbers</h2>` + table(["#", "Feature", "Build", "Value a month", "Confidence", "Worst risk", "ROI"], rows.map((r, i) => [String(i + 1), esc(r.name), money(r.build), money(r.monthly), (r.conf === "" ? "–" : `${Math.round(r.conf * 100)}%`), String(r.worst || "–"), `<b style="color:${r.roi >= 0 ? C.good : C.bad}">${pc(r.roi)}</b>`]));
   return reportHTML({ title: s.title, kicker: "Feature ROI", body,
     summary: (best ? `"${best.name}" returns the most for what it costs, ${pc(best.roi)} over ${months} months after confidence and risk.` : "") + (fast && best && fast !== best ? ` "${fast.name}" pays back soonest, in month ${fmt(fast.payback, 1)}.` : "") });
@@ -156,7 +158,7 @@ function App() {
                   <Field label="Adoption (%)" hint="Share of people reached who use it"><Num label="Adoption" min={0} max={100} value={s.items.find((x) => x.id === r.id).adopt} onChange={(v) => up(r.id, { adopt: v })} /></Field>
                   <Field label="Running cost a month ($)" hint="Hosting, messages, licenses"><Num label="Running cost" min={0} value={s.items.find((x) => x.id === r.id).run} onChange={(v) => up(r.id, { run: v })} /></Field>
                   <Field label="Market segment" hint="Who it's for, from market sizing"><Sel label="Market segment" value={mc.seg[r.seg] ? r.seg : ""} onChange={(v) => up(r.id, { seg: v })} opts={segOpts} /></Field>
-                  {mc.over.some((o) => o.r.id === r.id) && <p className="tk-help wide roi-warn">It reaches {fmt(r.reach * 4)} a year, but {mc.seg[r.seg].name.toLowerCase()} has {fmt(mc.seg[r.seg].samN)} customers you can serve. <a href="/toolkit/market">Check the segment →</a></p>}
+                  {mc.over.some((o) => o.r.id === r.id) && <p className="tk-help wide roi-warn">It reaches {fmt(r.reach * 4)} a year, but “{mc.seg[r.seg].name}” has {count(fmt(mc.seg[r.seg].samN), "customer")} you can serve. <a href="/toolkit/market">Check the segment →</a></p>}
                   {r.linked ? <p className="tk-help wide">From the studio: {fmt(r.reach)} reached a quarter, {fmt(r.effort, 1)} person-weeks, {Math.round(r.conf * 100)}% confidence. <a href="/toolkit/prioritize">Change them there →</a></p> : <>
                     {r.srcId && <p className="tk-help wide">This feature isn't in the studio anymore, so set its numbers here.</p>}
                     <Field label="Reach per quarter"><Num label="Reach" min={0} value={s.items.find((x) => x.id === r.id).reach} onChange={(v) => up(r.id, { reach: v })} /></Field>
@@ -170,12 +172,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the math works</summary>
-        <p>Monthly value is reach per quarter divided by 3, times adoption, times value per person. It's then discounted twice: by the studio's confidence, and by the worst risk on that initiative in the risk matrix (a score of 25 takes half off).</p>
-        <p>Tie a feature to a segment from market sizing and its reach a year (reach per quarter × 4) is checked against the customers that segment has to serve. The plan's yearly value at full use is checked against the market you can win.</p>
-        <p>Build cost is effort times the cost of a person-week. Shipping takes effort divided by the team size, in months, and value starts after that. ROI is value minus all costs, divided by all costs, over the months you choose.</p>
-      </details>
     </div>
   );
 }

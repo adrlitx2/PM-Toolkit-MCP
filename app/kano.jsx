@@ -168,12 +168,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the Kano model works here</summary>
-        <p>Each person answers two questions per feature: how they'd feel if it were there, and how they'd feel if it weren't. The pair of answers maps to a category using the standard Kano table. A feature's category is its most common answer.</p>
-        <p>Better is the share of people who'd be pleased by it: (Attractive + Performance) divided by all useful answers. Worse is the share who'd be upset without it: (Performance + Must-be) over the same total. Reverse and Questionable answers are left out of both.</p>
-        <p>Sending to the studio sets Customer value to 1 + 4 × the larger of Better and Worse, rounded. That way a must-have and a delighter can both score high, for different reasons.</p>
-      </details>
     </div>
   );
 }

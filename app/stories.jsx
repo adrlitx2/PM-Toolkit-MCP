@@ -179,11 +179,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the builder works</summary>
-        <p>A user story says who wants something, what they want and why. Acceptance criteria say how you'll know it's done, written as Given, When, Then so anyone can test them.</p>
-        <p>Each story is checked against INVEST: it should stand on its own, say what rather than how, carry a reason, have a size, fit in a sprint and be testable. Ready stories are the ones a team can pull into a sprint without more questions.</p>
-      </details>
     </div>
   );
 }

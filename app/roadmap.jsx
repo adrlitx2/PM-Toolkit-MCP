@@ -8,17 +8,18 @@ import { reportHTML, bars, legend, stats, esc, C } from "./lib/report.js";
 import { SAMPLE as PSAMPLE, PKEY, validP, score } from "./lib/initiatives.js";
 
 import { LANES, RSAMPLE as SAMPLE, validR as valid, plan } from "./lib/roadmap-model.js";
+import { phrase } from "./lib/words.js";
 
 function markdown(rm, { byLane, used }) {
   const out = [`# ${rm.title}`, ""];
   for (const l of LANES) {
     const L = rm.lanes[l];
-    out.push(`## ${L.label}: ${L.window} (${L.note.toLowerCase()})`, `Capacity ${fmt(used[l], 1)} of ${fmt(L.capacity, 1)} person-weeks.`, "");
+    out.push(`## ${L.label}: ${L.window} (${phrase(L.note)})`, `Capacity ${fmt(used[l], 1)} of ${fmt(L.capacity, 1)} person-weeks.`, "");
     byLane[l].forEach((i) => out.push(`- ${i.name} (${i.effort === "" ? "no effort estimate yet" : `${fmt(i.effort, 1)} wk`}${i.rank ? `, rank ${i.rank}` : ""}${i.pinned ? ", placed by hand" : ""})${rm.themes[i.id] ? ` · ${rm.themes[i.id]}` : ""}`));
     if (!byLane[l].length) out.push("- Nothing yet");
     out.push("");
   }
-  out.push("## Not planned", ...byLane.out.map((i) => `- ${i.name}${i.reason ? ` (${i.reason.toLowerCase()})` : ""}`));
+  out.push("## Not planned", ...byLane.out.map((i) => `- ${i.name}${i.reason ? ` (${phrase(i.reason)})` : ""}`));
   return out.join("\n");
 }
 
@@ -35,8 +36,8 @@ export function report(rm, { byLane, used }) {
     bars(LANES.map((l) => { const L = rm.lanes[l], u = used[l] || 0, c = +L.capacity || 0; return { label: L.label, sub: L.window, value: u, parts: [{ v: Math.min(u, c), c: C.a }, { v: Math.max(0, u - c), c: C.bad }, { v: Math.max(0, c - u), c: "#c9d3d2" }] }; }), { max: Math.max(...LANES.map((l) => Math.max(+rm.lanes[l].capacity || 0, used[l] || 0))), unit: " wk", label: "Person-weeks used per lane" }) +
     legend([[C.a, "Used"], ["#c9d3d2", "Room left"], [C.bad, "Over capacity"]]) +
     `<h2>The roadmap</h2><div class="cols">${LANES.map(col).join("")}</div>` +
-    (byLane.out.length ? `<h2>Not planned</h2><ul>${byLane.out.map((i) => `<li>${esc(i.name)}${i.reason ? ` <small>(${esc(i.reason.toLowerCase())})</small>` : ""}</li>`).join("")}</ul>` : "");
-  return reportHTML({ title: rm.title, kicker: "Now, Next, Later roadmap", summary: `${byLane.now.length} item${byLane.now.length === 1 ? "" : "s"} committed for ${rm.lanes.now.window.toLowerCase()}, filled in rank order against ${fmt(cap, 1)} person-weeks of capacity.${byLane.out.length ? ` ${byLane.out.length} item${byLane.out.length === 1 ? " doesn't" : "s don't"} fit yet.` : ""}`, body });
+    (byLane.out.length ? `<h2>Not planned</h2><ul>${byLane.out.map((i) => `<li>${esc(i.name)}${i.reason ? ` <small>(${esc(phrase(i.reason))})</small>` : ""}</li>`).join("")}</ul>` : "");
+  return reportHTML({ title: rm.title, kicker: "Now, Next, Later roadmap", summary: `${byLane.now.length} item${byLane.now.length === 1 ? "" : "s"} committed for ${rm.lanes.now.label} (${phrase(rm.lanes.now.window)}), filled in rank order against ${fmt(cap, 1)} person-weeks of capacity.${byLane.out.length ? ` ${byLane.out.length} item${byLane.out.length === 1 ? " doesn't" : "s don't"} fit yet.` : ""}`, body });
 }
 
 function Card({ it, rm, setRm }) {

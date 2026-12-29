@@ -10,6 +10,7 @@ import { SAMPLE as PSAMPLE, PKEY, validP, score as rank } from "./lib/initiative
 import { RSAMPLE, validR, plan as roadmapPlan } from "./lib/roadmap-model.js";
 import { KKEY, KSAMPLE, validK } from "./lib/kpi-model.js";
 import { XKEY, validX, SAMPLE, STATUS, CONF, POWER, analyze, plan, result, verdict } from "./lib/exp-model.js";
+import { phrase } from "./lib/words.js";
 export { SAMPLE };
 
 const TONE = { good: "var(--accent)", warn: "var(--orange)", mute: "var(--muted)" };
@@ -56,7 +57,7 @@ export function report(s, kpi = KSAMPLE(), a = analyze(s)) {
     `<h2>Checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>`;
   const top = a.items.find((x) => x.v.key === "win");
   return reportHTML({ title: s.title, kicker: "Experiment plan", body,
-    summary: `${a.items.length} experiments, ${a.wins} clear ${a.wins === 1 ? "winner" : "winners"} and ${a.running} running.${top ? ` “${top.name}” lifted ${metricName(top, kpi).toLowerCase()} by ${pct(top.r.lift)}.` : ""}` });
+    summary: `${a.items.length} experiments, ${a.wins} clear ${a.wins === 1 ? "winner" : "winners"} and ${a.running} running.${top ? ` “${top.name}” lifted ${phrase(metricName(top, kpi))} by ${pct(top.r.lift)}.` : ""}` });
 }
 
 function App() {
@@ -200,11 +201,6 @@ function App() {
         </ol>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>Sample size uses the standard two-proportion formula: your baseline rate, the baseline raised by the smallest lift you care about, two-sided at the confidence you pick, with the power you pick. Runs for is twice that sample divided by daily visitors, rounded up to whole weeks.</p>
-        <p>Results use a two-proportion z-test. The range is the lift's confidence interval at the same confidence. A test that hasn't reached its sample shows its progress, not a winner, because early peeks are how teams ship noise.</p>
-      </details>
     </div>
   );
 }

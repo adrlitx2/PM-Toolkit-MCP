@@ -53,14 +53,14 @@ The lead test doubles each criterion's weight in turn and reruns the scores. If 
 
 | Date | Decision | Owner | Status | Picked |
 | --- | --- | --- | --- | --- |
-| Dec 22, 2026 | Price the property manager portal per building or per move | Founder | Proposed | Not yet |
-| Nov 30, 2026 | Launch photo quotes to everyone or to apartments first | Founder | Decided | Apartments first |
-| Oct 19, 2026 | Build the CRM import or use an off-the-shelf connector | Product | Decided · revisit due | Off-the-shelf connector |
-| Aug 30, 2026 | Ask for reviews by email | Operations | Reversed | Email |
+| Dec 23, 2026 | Price the property manager portal per building or per move | Founder | Proposed | Not yet |
+| Dec 1, 2026 | Launch photo quotes to everyone or to apartments first | Founder | Decided | Apartments first |
+| Oct 20, 2026 | Build the CRM import or use an off-the-shelf connector | Product | Decided · revisit due | Off-the-shelf connector |
+| Aug 31, 2026 | Ask for reviews by email | Operations | Reversed | Email |
 
 ### Price the property manager portal per building or per move
 
-(Dec 22, 2026 · Founder · Proposed · Hard to undo)
+(Dec 23, 2026 · Founder · Proposed · Hard to undo)
 
 Property managers expect their own pricing. Once a building signs, changing how we charge is hard.
 
@@ -73,7 +73,7 @@ Property managers expect their own pricing. Once a building signs, changing how 
 
 ### Launch photo quotes to everyone or to apartments first
 
-(Nov 30, 2026 · Founder · Decided · Hard to undo)
+(Dec 1, 2026 · Founder · Decided · Hard to undo)
 
 Photo quotes come out wrong for full houses. A bad first quote costs the move and the review.
 
@@ -89,7 +89,7 @@ Photo quotes come out wrong for full houses. A bad first quote costs the move an
 
 ### Build the CRM import or use an off-the-shelf connector
 
-(Oct 19, 2026 · Product · Decided · Easy to undo)
+(Oct 20, 2026 · Product · Decided · Easy to undo)
 
 Web leads go missing between the quote form and the CRM. Sales wants them in the CRM the moment a form is sent.
 
@@ -105,7 +105,7 @@ Web leads go missing between the quote form and the CRM. Sales wants them in the
 
 ### Ask for reviews by email
 
-(Aug 30, 2026 · Operations · Reversed · Easy to undo)
+(Aug 31, 2026 · Operations · Reversed · Easy to undo)
 
 We wanted more reviews without adding work for crews.
 

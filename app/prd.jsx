@@ -16,7 +16,7 @@ import { SAMPLE, blank } from "./lib/prd-model.js";
 const valid = (v) => v?.docs;
 
 import { CHECKS, readiness, markdown } from "./lib/prd-model.js";
-import { blankAI, AI_FIELDS, aiCheck, aiJSON } from "./lib/aispec-model.js";
+import { blankAI, AI_FIELDS, aiCheck, aiJSON, frac } from "./lib/aispec-model.js";
 import { Modal } from "./lib/modal.jsx";
 import { Answer, shown } from "./lib/guided.jsx";
 import { unset } from "./lib/checks.js";
@@ -40,7 +40,7 @@ export function report(d, it, lane) {
     ((d.launch.date + d.launch.rollout + d.launch.comms + d.questions).trim() ? `<h2>Launch</h2>` + stats([["Target date", d.launch.date || "Not set"], ["Owner", d.owner || "Not set"]]) + box("Rollout", d.launch.rollout) + box("Communication", d.launch.comms) + box("Open questions", d.questions) : "");
   const ai = { ...blankAI(), ...(d.ai || {}) }, ac = aiCheck(ai);
   const aiHtml = ai.on ? `<h2>AI spec</h2><p>Completeness <b>${ac.score} of 100</b>${ac.ready ? ", ready for an agent team" : ""}. Scored apart from readiness, so a PRD without AI isn't marked down for it.</p><ul class="check">${ac.parts.map((p) => `<li>${p.ok ? "✓" : "○"} ${esc(p.label)} <small>(${p.pts})</small></li>`).join("")}</ul>` +
-    table(["", ""], AI_FIELDS.map((f) => [esc(f.label), esc(ai[f.id] === "" || ai[f.id] == null ? "Not set" : shown(f, ai[f.id]))])) : "";
+    table(["", ""], AI_FIELDS.map((f) => [esc(f.label), esc(ai[f.id] === "" || ai[f.id] == null ? "Not set" : shown(f, f.type === "pct" ? frac(ai[f.id]) : ai[f.id]))])) : "";
   return reportHTML({ title: it ? it.name : "Untitled PRD", kicker: "Product requirements", summary: `${String(d.goal || "").trim() || "No goal written yet."} Readiness is ${fmt(ready)} of 100.${ai.on ? ` The AI spec is ${ac.score} of 100 complete.` : ""}`, body: body + aiHtml });
 }
 
@@ -219,7 +219,7 @@ function App() {
                 <button type="button" className="btn" onClick={() => copy(JSON.stringify(aiJSON(ai, it ? it.name : "", d.goal), null, 2), flash, "Copied the AI spec as JSON for the agent team builder")}>Copy as JSON</button>
               </div>
               <ul className="gd-answers">
-                {AI_FIELDS.map((f, i) => <li key={f.id}><span>{f.label}</span><b>{String(ai[f.id] ?? "").trim() === "" ? "Not set" : f.type === "list" ? String(ai[f.id]).split(/\n+/).filter(Boolean).join("; ") : shown(f, ai[f.id])}</b><button type="button" className="btn gd-chg" aria-label={`Change: ${f.label}`} onClick={() => setAiAsk({ i, one: true })}>Change</button></li>)}
+                {AI_FIELDS.map((f, i) => <li key={f.id}><span>{f.label}</span><b>{String(ai[f.id] ?? "").trim() === "" ? "Not set" : f.type === "list" ? String(ai[f.id]).split(/\n+/).filter(Boolean).join("; ") : shown(f, f.type === "pct" ? frac(ai[f.id]) : ai[f.id])}</b><button type="button" className="btn gd-chg" aria-label={`Change: ${f.label}`} onClick={() => setAiAsk({ i, one: true })}>Change</button></li>)}
               </ul>
             </div>}
             <Modal open={!!af && !aiAsk?.shut} onClose={() => setAiAsk((q) => (q ? { ...q, shut: true } : q))} step={aiAsk ? aiAsk.i : ""}

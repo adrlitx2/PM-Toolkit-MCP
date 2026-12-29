@@ -26,13 +26,13 @@ function wrap(text, max) {
 }
 
 // The charts worth showing: SVGs big enough to read on their own, with the heading above and legend below.
-function charts(html) {
+function charts(html, minH = 90) {
   const found = [];
   const re = /<svg\b[^>]*viewBox="0 0 ([\d.]+) ([\d.]+)"[^>]*>[\s\S]*?<\/svg>/g;
   let m;
   while ((m = re.exec(html))) {
     const w = +m[1], h = +m[2];
-    if (w < 280 || h < 90) continue;
+    if (w < 280 || h < minH) continue;
     const before = html.slice(0, m.index), after = html.slice(m.index + m[0].length, m.index + m[0].length + 1500);
     const heads = [...before.matchAll(/<h2>([\s\S]*?)<\/h2>/g)];
     const leg = after.match(/^\s*(?:<\/div>\s*)?<p class="legend">([\s\S]*?)<\/p>/);
@@ -78,8 +78,8 @@ const STYLE = `text{font-family:"DM Sans";fill:${C.ink}}
 .q{font-size:11px;fill:${C.mute}}.dot{font-family:"Space Grotesk";font-size:11px;font-weight:600;fill:#fff}.ring{font-family:"Space Grotesk";font-size:26px;font-weight:600;fill:${C.ink}}`;
 
 // Build the card: the report's title and stat tiles, then its main charts, or its first table when it has none.
-export function chartCard({ html, tool, title, url }) {
-  const list = charts(html).slice(0, 2);
+export function chartCard({ html, tool, title, url, most = 2, minH = 90 }) {
+  const list = charts(html, minH).slice(0, most);
   const kicker = unesc((html.match(/<p class="kicker">([\s\S]*?)<\/p>/) || [])[1] || tool);
   const h1 = unesc((html.match(/<h1>([\s\S]*?)<\/h1>/) || [])[1] || title || tool);
   const summary = unesc((html.match(/<p class="summary">([\s\S]*?)<\/p>/) || [])[1] || "");

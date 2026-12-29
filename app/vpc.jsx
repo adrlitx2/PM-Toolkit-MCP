@@ -167,11 +167,6 @@ function App() {
         <button type="button" className="btn" onClick={() => setList(sel, (l) => [...l, { id: uid(), text: "", v: RATE[sel] ? "" : 0, ...(target ? { links: [], ev: "" } : {}) }])}>Add to {meta[1].toLowerCase()}</button>
       </div>
 
-      <details className="tk-how">
-        <summary>How fit is scored</summary>
-        <p>Each pain counts by its severity and each gain by its importance, from 1 to 5. A pain counts as answered once a pain reliever is tied to it, and a gain once a gain creator is.</p>
-        <p>Fit is 60% the share of pain weight answered and 40% the share of gain weight answered. Sending to the Business Model Canvas adds the one-line value proposition there, tied to this persona's segment, with evidence averaged from the relievers and creators.</p>
-      </details>
     </div>
   );
 }

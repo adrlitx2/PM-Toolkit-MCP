@@ -153,12 +153,6 @@ function App() {
         </div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the plan works</summary>
-        <p>Capacity is your velocity times the share of person-days the team is in. Auto-fill then takes refined items from the top of the backlog until that's full. Anything too big to fit is skipped, so check whether a skipped Must item should go in instead.</p>
-        <p>The burndown compares the points left each day with an even pace from the commitment down to zero. A line above the pace means the team is behind.</p>
-        <p>When the sprint ends, tick what got finished and start the next one. Finished items drop out of later plans, and unfinished ones go in first, so carried-over work is planned before new work.</p>
-      </details>
     </div>
   );
 }

@@ -74,7 +74,7 @@ Made-up sample: in a two-week spot check, 1 in 12 web leads had no CRM record an
 
 Every web lead lands in the CRM within a minute, with the move details filled in.
 
-### How we'll know
+### How we’ll know
 
 Web leads missing from CRM
 

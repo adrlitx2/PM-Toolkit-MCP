@@ -85,8 +85,8 @@ Not ready. 4 of 6 crews are ready to run, and 11 of 16 team checks pass.
 
 | Crew | Judge checks | Threshold | Owner | Always a person | Judge wrong | Reviewers caught | Look again by |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Test crew | Whether a failed test is a real bug and not a flaky test | 85+ | Engineering lead | Customers, Money, Safety, Trust | 3.3% (of 60) | 90% (of 10) | 2027-02-06 |
-| Release notes crew | Release notes match the tickets that shipped and promise nothing new | 80+ | Product lead | Customers, Money, Safety, Trust | 10% (of 20) | Not measured | 2027-01-22 |
+| Test crew | Whether a failed test is a real bug and not a flaky test | 85+ | Engineering lead | Customers, Money, Safety, Trust | 3.3% (of 60) | 90% (of 10) | 2027-02-07 |
+| Release notes crew | Release notes match the tickets that shipped and promise nothing new | 80+ | Product lead | Customers, Money, Safety, Trust | 10% (of 20) | Not measured | 2027-01-23 |
 
 Work at or above the threshold goes on without a person. Limits: the judge wrong on 5% or less of spot checks, reviewers catching 80% or more of planted errors.
 

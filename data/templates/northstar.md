@@ -48,7 +48,7 @@ Booked moves per week is on track. 4 inputs drive it, and 2 are behind pace.
 
 - North Star now: 49.0
 - Target: 55.0
-- Input health: 61 of 100
+- Input health: 62 of 100
 - Checks: 4 of 6
 
 ### Booked moves per week

@@ -184,11 +184,6 @@ function App() {
       </LayoutGroup>
       {!rows.length && <p className="pl-empty">Your backlog is empty. Add an item, pull in user stories, or paste your list from a spreadsheet.</p>}
 
-      <details className="tk-how">
-        <summary>How the forecast works</summary>
-        <p>The list is read from the top. Items fill a sprint until the next one would go over your velocity, then the next sprint starts. One item bigger than the velocity gets a sprint of its own, which is a sign it should be split.</p>
-        <p>Sorting puts Must items first, then Should, Could and Won't. Inside each group, items with more value per story point go higher.</p>
-      </details>
     </div>
   );
 }

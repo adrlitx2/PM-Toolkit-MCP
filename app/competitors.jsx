@@ -187,11 +187,6 @@ function App() {
         </div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the matrix works</summary>
-        <p>List what customers weigh when they choose, and give each a weight. Score every company, yours included, from 1 (far behind) to 5 (best in class) on each one. The weighted average becomes a score from 0 to 100.</p>
-        <p>Sending a gap to opportunity scoring turns its weight into importance and your score into satisfaction. Treat those as a first guess and replace them with survey results when you have them.</p>
-      </details>
     </div>
   );
 }

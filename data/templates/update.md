@@ -70,7 +70,7 @@ On track. Online quotes are live for apartments, and bookings are up for the thi
 - Instant online quotes went live for apartment moves
 - Web leads now reach the CRM within a minute
 
-### What didn't
+### What didn’t
 
 - Photo quotes for full houses are still off by too much to launch
 

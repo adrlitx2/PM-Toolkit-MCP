@@ -241,11 +241,6 @@ function App() {
         </div>}
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>The check-in average is each rating times how many people gave it, divided by the number of people. Last time's average is saved when you start the next retro.</p>
-        <p>Starting the next retro clears the notes, keeps any action that isn't done, and moves this retro's actions under “From last retro”, so the next one starts by checking them. Sprint numbers come from sprint planning: committed points, and committed minus what's left on the burndown.</p>
-      </details>
     </div>
   );
 }

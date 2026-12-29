@@ -176,12 +176,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How scoring works</summary>
-        <p>A key result's score is how far it has moved from its baseline toward its target, from 0 to 1.0. It works the same when the goal is to bring a number down. An objective's score is the average of its key results, and the overall score is the average of the objectives.</p>
-        <p>Scores are judged against time. Halfway through the period, 0.5 is on pace. At the end, 0.7 is a strong result for a stretch goal. A string of 1.0 scores usually means the goals were too safe.</p>
-        <p>Sending key results to the KPI dashboard adds them as metrics with this period's dates, so you can log readings each week. Key results that read like tasks stay here.</p>
-      </details>
     </div>
   );
 }

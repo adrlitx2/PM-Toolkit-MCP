@@ -35,7 +35,7 @@ export const SAMPLE = () => ({
 });
 const words = (s) => String(s || "").trim().split(/\s+/).filter(Boolean).length;
 const has = (s) => String(s || "").trim().length > 0;
-const NOTHING = /\b(wait|nothing|status quo|keep (it|them|as)|hold|pause|later|don't)\b/i;
+const NOTHING = /\b(wait|nothing|status quo|keep (it|them|as)|hold|pause|later|don't|not yet|as-is|(leave|stay|stick with|carry on)\b.{0,30}\b(as (it|they) (is|are)|as now|as before|alone|same))\b/i;
 // A simple 0 to 100 read of each option from the brief's own ratings: impact counts most, then how easy and how safe it is.
 // An option missing a rating has no score yet, rather than one built on a guess.
 export const optionGaps = (o) => [unset(o.impact) && "impact", unset(o.effort) && "effort", !RISK.includes(o.risk) && "risk"].filter(Boolean);

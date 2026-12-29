@@ -194,11 +194,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the builder works</summary>
-        <p>A persona sums up a group of real users: who they are, what they want to do, what gets in the way and a line in their own words. It keeps a team designing for people instead of for itself.</p>
-        <p>Priority ranks personas by how many users they stand for, how much they're worth, how easy they are to reach and how much research backs them. Six checks flag personas that rest on a guess or leave out the basics, like age, occupation and location.</p>
-      </details>
     </div>
   );
 }

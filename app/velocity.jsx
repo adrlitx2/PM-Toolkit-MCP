@@ -13,7 +13,7 @@ const SITE = { done: "var(--accent)", commit: "var(--surface-2)", edge: "var(--b
 const PRINT = { done: C.a, commit: C.soft, edge: C.line, add: C.o, text: C.mute, best: C.a, likely: C.b, worst: C.o, grid: C.line };
 const sprintsWord = (n) => (n == null ? "never at this pace" : `${n} sprint${n === 1 ? "" : "s"}`);
 // With no sprints logged there is no pace yet, so there is no forecast, not a "never".
-const whenWord = (a, n) => (a.sprints.length ? sprintsWord(n) : "no forecast yet");
+const whenWord = (a, n) => (!a.sprints.length ? "no forecast yet" : a.remaining > 0 ? sprintsWord(n) : "no points left");
 const nice = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
 export const backlogPoints = (bl, st) => live(bl, st).reduce((t, r) => t + (+r.pts || 0), 0);
 
@@ -44,7 +44,7 @@ export function burndownSvg(a, P, W = 640) {
   const line = (pace, c, dash) => { const pts = burn(a.remaining, pace, n); return `<polyline points="${pts.map((v, i) => `${x(i)},${y(v)}`).join(" ")}" style="fill:none;stroke:${c};stroke-width:2.5${dash ? ";stroke-dasharray:6 5" : ""}"/>`; };
   const every = Math.ceil(n / 12);
   const ticks = Array.from({ length: n + 1 }, (_, i) => i).filter((i) => i % every === 0 || i === n).map((i) => `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" style="font:11px sans-serif;fill:${P.text}">${i === 0 ? "Now" : i}</text>`).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Release burndown: ${a.remaining} points left, likely done in ${whenWord(a, a.forecast.likely)}">` +
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Release burndown: ${a.remaining} points left${a.remaining > 0 ? `, likely done in ${whenWord(a, a.forecast.likely)}` : ""}">` +
     `<line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" style="stroke:${P.grid}"/><text x="${L - 6}" y="${y(top) + 4}" text-anchor="end" style="font:11px sans-serif;fill:${P.text}">${top}</text><text x="${L - 6}" y="${y(0) + 4}" text-anchor="end" style="font:11px sans-serif;fill:${P.text}">0</text>` +
     (a.lo > 0 ? line(a.lo, P.worst, true) : "") + (a.avg > 0 ? line(a.avg, P.likely) : "") + (a.hi > 0 ? line(a.hi, P.best, true) : "") + ticks + `</svg>`;
 }
@@ -72,7 +72,7 @@ export function report(v, a = analyze(v, backlogPoints(BSAMPLE(), STSAMPLE()))) 
     `<h2>Health checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>` +
     `<h2>Sprint history</h2>` + table(["Sprint", "Committed", "Finished", "Added after planning"], a.sprints.map((s) => [esc(s.name), String(s.committed), String(s.done), String(s.added)]));
   return reportHTML({ title: v.title, kicker: "Velocity and release forecast", body,
-    summary: a.sprints.length ? `At ${fmt(a.avg, 1)} points a sprint, the ${a.remaining} points left take ${sprintsWord(f.likely)}${d.likely ? `, landing about ${nice(d.likely)}` : ""}. Best case ${sprintsWord(f.best)}, worst case ${sprintsWord(f.worst)}.` : "Log a few sprints to get a forecast." });
+    summary: a.sprints.length && !(a.remaining > 0) ? `The team finishes ${fmt(a.avg, 1)} points a sprint, and no points are left to forecast. Add the points left to get a date.` : a.sprints.length ? `At ${fmt(a.avg, 1)} points a sprint, the ${a.remaining} points left take ${sprintsWord(f.likely)}${d.likely ? `, landing about ${nice(d.likely)}` : ""}. Best case ${sprintsWord(f.best)}, worst case ${sprintsWord(f.worst)}.` : "Log a few sprints to get a forecast." });
 }
 
 function App() {
@@ -103,12 +103,12 @@ function App() {
         <div className="panel sc-chart">
           <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">When the backlog <span className="tip-wrap">lands<Tip term="forecast range">The likely case uses your average of the last few sprints. The best and worst cases use your best and worst sprint in that window. Plan around the range, not a single date.</Tip></span></span></h2>
           <div className="au-head">
-            <div><b className="kpi-big">{f.likely ?? "–"}</b><small>sprints, likely{d.likely ? `, about ${nice(d.likely)}` : ""}</small></div>
-            <div><b className="kpi-big">{f.best ?? "–"} to {f.worst ?? "–"}</b><small>sprints, best to worst case</small></div>
+            <div><b className="kpi-big">{a.remaining > 0 ? f.likely ?? "–" : "–"}</b><small>sprints, likely{d.likely ? `, about ${nice(d.likely)}` : ""}</small></div>
+            <div><b className="kpi-big">{a.remaining > 0 ? <>{f.best ?? "–"} to {f.worst ?? "–"}</> : "–"}</b><small>sprints, best to worst case</small></div>
           </div>
           <div className="vl-chart" dangerouslySetInnerHTML={{ __html: burndownSvg(a, SITE, cw) }} />
           <p className="tk-help au-keys"><span><i style={{ background: "var(--accent)" }} />Best, {a.hi} a sprint</span><span><i style={{ background: "var(--blue)" }} />Likely, {fmt(a.avg, 1)}</span><span><i style={{ background: "var(--orange)" }} />Worst, {a.lo}</span></p>
-          {a.added > 0 && <p className="tk-help">If scope keeps growing by about {fmt(a.added, 1)} points a sprint, the likely case is {sprintsWord(f.growth)}{d.growth ? `, about ${nice(d.growth)}` : ""}.</p>}
+          {a.added > 0 && a.remaining > 0 && <p className="tk-help">If scope keeps growing by about {fmt(a.added, 1)} points a sprint, the likely case is {sprintsWord(f.growth)}{d.growth ? `, about ${nice(d.growth)}` : ""}.</p>}
         </div>
         <div className="panel sc-side ps-side">
           <h2 className="tk-h"><span className="tk-step">2</span><span className="tk-ht"><span className="tip-wrap">Velocity<Tip term="velocity">Points the team finishes in a sprint. Only finished work counts, so a story that's 90% done counts as zero until it's done.</Tip></span></span></h2>
@@ -161,12 +161,6 @@ function App() {
         </div>
       </details>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>Velocity is the average of points finished in your last few sprints. Points left divided by that average, rounded up, gives the likely number of sprints. The best case uses your best sprint in that window and the worst case your worst, so the range shows how much your pace varies.</p>
-        <p>Points added after planning eat into what the team can burn down. If that keeps happening, the forecast also shows the likely case at your average minus what usually gets added. Dates count whole sprints from the day the next one starts.</p>
-        <p>The checks flag a forecast built on too little history, a pace that swings more than about 20%, a team finishing under 80% of what it commits, and more than about 15% of a sprint being added after planning.</p>
-      </details>
     </div>
   );
 }

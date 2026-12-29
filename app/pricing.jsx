@@ -163,11 +163,6 @@ function App() {
         <p className="tk-help">{a.rows.length} usable answer{a.rows.length === 1 ? "" : "s"}{a.bad.length ? `, ${a.bad.length} skipped` : ""}. Ask the four questions in this order: at what price would it be so cheap you'd doubt it, a bargain, getting expensive, too expensive to consider.</p>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>For every price, the tool counts the share of buyers who'd call it too cheap, not a bargain, not expensive and too expensive. The accepted range runs from where "too cheap" crosses "not a bargain" to where "too expensive" crosses "not expensive". This is the Van Westendorp method.</p>
-        <p>The blended price weights each tier's price by the share of buyers you expect on it. Sending it to market sizing sets that segment's yearly value to the blended price × 12, so TAM, SAM, SOM and Feature ROI's market check all move with it.</p>
-      </details>
     </div>
   );
 }

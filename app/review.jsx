@@ -138,12 +138,6 @@ function App() {
         <Field wide label="Not in this review" hint="Topics you'll take elsewhere, so the room stays on the decision. Optional"><Text label="Not in this review" value={b.out} onChange={set("out")} /></Field>
       </div>
 
-      <details className="tk-how">
-        <summary>How the brief works</summary>
-        <p>A review goes well when the room reads one page that asks one clear question, shows real options with honest downsides, makes a recommendation, and ends with exactly what you need. The checks look for each of those, and for a page short enough to read in a few minutes.</p>
-        <p>Each option gets a rough read out of 100 from your own ratings: impact counts half, how easy it is a quarter and how safe it is a quarter. If your recommendation isn't the option your ratings favor, the tool asks you to explain why, because the room will.</p>
-        <p>Send to the decision log adds the question as a proposed decision, with these options scored on impact, ease and low risk, so you can record what the room chose and check later whether it was right.</p>
-      </details>
     </div>
   );
 }

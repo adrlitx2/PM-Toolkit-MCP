@@ -125,11 +125,6 @@ function App() {
         </div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the canvas is scored</summary>
-        <p>Each entry has an importance from 1 to 5 and an evidence level. Risk is importance times the evidence gap: a guess counts double, some evidence counts once and proven counts zero.</p>
-        <p>The margin is monthly revenue less monthly costs, divided by revenue. Pulling in personas adds each one as a customer segment, with its evidence level carried over.</p>
-      </details>
     </div>
   );
 }

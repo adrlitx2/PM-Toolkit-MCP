@@ -179,12 +179,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the tool works</summary>
-        <p>People don't buy products, they hire them to get a job done. A job story says when the job comes up, what the person wants to do and the result they're after, without naming any product.</p>
-        <p>Each job sits on one of eight steps that every job passes through, from defining what's needed to wrapping up. Opportunity scores how important the job is and how much of that today's options leave unmet. Underserved jobs are where a new product can win.</p>
-        <p>Jobs can be functional, like getting a price, or emotional and social, like feeling sure nothing gets broken. For each job, note why they'd switch from what they use today and what holds them back. A strong push with little holding them back is the easiest job to win.</p>
-      </details>
     </div>
   );
 }

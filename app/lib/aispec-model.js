@@ -4,6 +4,8 @@
 export const blankAI = () => ({ on: false, rules: "", tasks: "", sources: "", min_pass: "", max_latency: "", confidence: "", fallback: "", gates: "" });
 const lines = (s) => String(s || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
 const num = (v) => (v === "" || v == null || !Number.isFinite(+v) ? null : +v);
+// A share is kept as a fraction, so 95 typed for 95% counts as 0.95.
+export const frac = (v) => { const n = num(v); return n != null && n > 1 && n <= 100 ? n / 100 : n; };
 export const AI_FIELDS = [
   { id: "rules", label: "Hard rules", type: "list", ask: "What must always be true, whatever the model says?", help: "One a line. Checks that code enforces, like formats, limits or fields that can't be empty.", why: "Worth 20 of the 100 points. Rules belong in code, so the model never has to get them right." },
   { id: "tasks", label: "What the model does", type: "list", ask: "What does the model itself do?", help: "One a line. The judgment steps, like drafting, summarizing or classifying.", why: "Worth 20 points. Naming them keeps everything else in plain code." },
@@ -31,7 +33,7 @@ export function aiCheck(ai) {
 export function aiJSON(ai, name, job) {
   const a = { ...blankAI(), ...(ai || {}) }, c = aiCheck(a);
   return { feature_name: name || "", user_job_to_be_done: job || "", deterministic_rules: lines(a.rules), probabilistic_tasks: lines(a.tasks), grounding_sources: lines(a.sources),
-    min_eval_pass_rate: num(a.min_pass), max_latency_ms: num(a.max_latency), confidence_threshold: num(a.confidence), fallback_behavior: String(a.fallback || "").trim(), human_approval_gates: lines(a.gates),
+    min_eval_pass_rate: frac(a.min_pass), max_latency_ms: num(a.max_latency), confidence_threshold: frac(a.confidence), fallback_behavior: String(a.fallback || "").trim(), human_approval_gates: lines(a.gates),
     completeness_score: c.score, agent_ready: c.ready };
 }
 export function aiMarkdown(ai, name, job) {

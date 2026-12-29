@@ -13,6 +13,9 @@ const ZCOL = { "Start here": C.a, "Plan for it": C.b, "Nice to have": "#8a9199",
 const ZVAR = { "Start here": "var(--accent)", "Plan for it": "var(--blue)", "Nice to have": "var(--muted)", "Park it": "var(--orange)", "Needs data": "var(--border)" };
 const sensName = (k) => SENS.find((x) => x[0] === k)?.[1] || "";
 const hrs = (h) => `${fmt(h)} hr${Math.round(h) === 1 ? "" : "s"} a month`;
+// Hours saved stay unknown, not 0, until a use case has how often it happens and how long it takes.
+const NOT_KNOWN = "not known yet: add how often it happens and how long it takes";
+const savedLine = (a) => a.hours === "" ? "hours saved aren't known yet: add how often each use case happens and how long it takes." : `the plan saves about ${hrs(a.hours)}${a.hoursUnknown ? `, not counting ${a.hoursUnknown} use case${a.hoursUnknown > 1 ? "s" : ""} with no volume or time yet` : ""}.`;
 
 function Plot({ items }) {
   const W = 520, H = 340, P = 44;
@@ -40,16 +43,16 @@ function Plot({ items }) {
 }
 
 function markdown(s, a) {
-  return [`# ${s.title}`, "", `${a.start.length} to start now · about ${hrs(a.hours)} saved`, "",
+  return [`# ${s.title}`, "", `${a.start.length} to start now · ${a.hours === "" ? "hours saved not known yet" : `about ${hrs(a.hours)} saved`}`, "",
     "| # | Use case | Team | Fit | Zone | How | Hours a month |", "|---|---|---|---|---|---|---|",
-    ...a.items.map((i, n) => `| ${n + 1} | ${i.name} | ${i.team || ""} | ${fmt(i.fit)} | ${i.zone} | ${MODE_NAME[i.mode]} | ${fmt(i.hours)} |`), "",
+    ...a.items.map((i, n) => `| ${n + 1} | ${i.name} | ${i.team || ""} | ${fmt(i.fit)} | ${i.zone} | ${MODE_NAME[i.mode]} | ${i.hours === "" ? "not known" : fmt(i.hours)} |`), "",
     "## Weights", ...CRIT.map((c) => `- ${c.label}: ${s.weights[c.k]}`), "",
     "## Checks", ...a.checks.map(([n, ok, t]) => `- [${ok ? "x" : " "}] ${n}: ${t}`)].join("\n");
 }
 function csv(a) {
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   return [["use_case", "team", "fit", "zone", "mode", "hours_per_month", ...CRIT.map((c) => c.k), "data", "approver"],
-    ...a.items.map((i) => [q(i.name), q(i.team), fmt(i.fit, 1), i.zone, MODE_NAME[i.mode], fmt(i.hours, 1), ...CRIT.map((c) => i[c.k]), q(sensName(i.sens)), q(i.owner)])].map((r) => r.join(",")).join("\n");
+    ...a.items.map((i) => [q(i.name), q(i.team), fmt(i.fit, 1), i.zone, MODE_NAME[i.mode], i.hours === "" ? "" : fmt(i.hours, 1), ...CRIT.map((c) => i[c.k]), q(sensName(i.sens)), q(i.owner)])].map((r) => r.join(",")).join("\n");
 }
 function plotSVG(items) {
   const W = 560, H = 340, P = 40;
@@ -71,7 +74,7 @@ export function report(s, a = analyze(s)) {
     `<h2>Ratings</h2>` + table(["Use case", ...CRIT.map((c) => c.label), "Data it touches"], a.items.map((i) => [esc(i.name), ...CRIT.map((c) => String(i[c.k])), esc(sensName(i.sens))])) +
     `<h2>Checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>`;
   return reportHTML({ title: s.title, kicker: "AI use-case picker", body,
-    summary: `${a.start.length} of ${a.items.length} use cases are ready to start. The top pick is ${a.top ? `“${a.top.name}”` : "not set"}, and the plan saves about ${hrs(a.hours)}.` });
+    summary: `${a.start.length} of ${a.items.length} use cases are ready to start. The top pick is ${a.top ? `“${a.top.name}”` : "not set"}, and ${savedLine(a)}` });
 }
 
 function App() {
@@ -108,7 +111,7 @@ function App() {
         <div className="panel sc-chart">
           <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">Where AI helps <span className="tip-wrap">most<Tip term="fit score">Each use case's ratings, weighted by what matters to you, on a 0 to 100 scale. A use case that rates 5 on everything scores 100.</Tip></span></span></h2>
           <div className="au-head">
-            <div><Count className="kpi-big" value={a.hours} /><small>hours a month saved, from the picks as set</small></div>
+            <div>{a.hours === "" ? <b className="kpi-big">–</b> : <Count className="kpi-big" value={a.hours} />}<small>{a.hours === "" ? "hours a month saved: not known until a use case has its volume and time" : `hours a month saved, from the picks as set${a.hoursUnknown ? `, not counting ${a.hoursUnknown} without volume or time` : ""}`}</small></div>
             <div><b className="kpi-big">{a.start.length}</b><small>ready to start now</small></div>
           </div>
           <LayoutGroup>
@@ -161,7 +164,7 @@ function App() {
                         <Field label="Data it touches" hint="Sets who has to approve it"><Sel label="Data it touches" value={i.sens || "internal"} onChange={(x) => up(i.id, { sens: x })} opts={SENS} /></Field>
                         <Field label="Who approves its use"><Text label="Who approves its use" placeholder="A role, like the data owner" value={i.owner} onChange={(x) => up(i.id, { owner: x })} /></Field>
                         <Field label="How much the AI does" hint={`Suggested: ${MODE_NAME[i.sug].toLowerCase()}`}><Sel label="How much the AI does" value={s.items.find((x) => x.id === i.id)?.mode || ""} onChange={(x) => up(i.id, { mode: x })} opts={MODES.map(([k, t]) => [k, k ? t : `Suggested (${MODE_NAME[i.sug].toLowerCase()})`])} /></Field>
-                        <div className="tk-calc"><span>Fit <b>{fmt(i.fit)}</b></span><span>Readiness <b>{fmt(i.ready, 1)}</b></span><span>Saves <b>{fmt(i.hours)}</b> hrs a month</span></div>
+                        <div className="tk-calc"><span>Fit <b>{fmt(i.fit)}</b></span><span>Readiness <b>{fmt(i.ready, 1)}</b></span>{i.hours === "" ? <span>Saves: {NOT_KNOWN}</span> : <span>Saves <b>{fmt(i.hours)}</b> hrs a month</span>}</div>
                         <div className="dl-adds">
                           <button type="button" className="btn ghost dl-btn" disabled={inStudio(i)} onClick={() => send([i])}>{inStudio(i) ? "In the prioritization studio" : "Send to prioritization"}</button>
                         </div>
@@ -184,12 +187,6 @@ function App() {
         <div className="dl-adds"><button type="button" className="btn ghost dl-btn" onClick={() => setS((x) => ({ ...x, weights: { ...DEFAULT_W } }))}>Reset the weights</button></div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>Fit turns each 1 to 5 rating into 0 to 100 and averages them by your weights. Readiness is the plain average of three ratings: models can do it today, the data is ready, and mistakes are cheap.</p>
-        <p>The suggestion starts with the data: if it isn't ready, fix that first. Where a mistake is costly or the data is restricted, a person checks each answer. It suggests full automation only when mistakes are cheap, the task suits today's models and no customer personal data is involved.</p>
-        <p>Hours saved are times a month × minutes each, counted at 80% when automated and 40% when a person checks. Sending to the studio sets reach from times a month, impact from value and confidence from readiness.</p>
-      </details>
     </div>
   );
 }

@@ -23,12 +23,15 @@ export function shown(f, v) {
   return (+v).toLocaleString("en-US");
 }
 
+// A question the result says doesn't apply reads that way, not as an answer someone forgot.
+export const said = (r, f) => (r.skip?.includes(f.id) ? "Doesn't apply" : shown(f, r[f.id]));
+
 export function markdownOf(M, s, a) {
   const L = [`# ${s.title}`, "", a.summary, ""];
   a.rows.forEach((r, i) => {
     L.push(`## ${i + 1}. ${r.name || "Untitled"}: ${r.verdict}`, "");
     if (r.ready) { if (r.why) L.push(r.why, ""); L.push(...r.facts.map(([k, v]) => `- **${k}:** ${v}`), ""); }
-    L.push(...M.FIELDS.map((f) => `- ${f.ask} ${shown(f, r[f.id])}`), "");
+    L.push(...M.FIELDS.map((f) => `- ${f.ask} ${said(r, f)}`), "");
     if (r.flags.length) L.push("**To do**", ...r.flags.map((x) => `- ${x}`), "");
   });
   L.push("## How it's worked out", "", ...M.MATH.map((x) => `- ${x}`), "", "The weights and cutoffs are starting points, not standards.");
@@ -47,7 +50,7 @@ export function reportOf(M, s, a) {
     a.rows.map((r, i) => `<h2>${i + 1}. ${esc(r.name || "Untitled")}</h2><p><b style="color:${TONE[r.tone] || C.a}">${esc(r.verdict)}</b>${r.why ? ` ${esc(r.why)}` : ""}</p>` +
       (r.ready ? table(["", ""], r.facts.map(([k, v]) => [esc(k), esc(v)])) : "") +
       (r.flags.length ? `<ul>${r.flags.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "") +
-      `<details><summary>The answers</summary>` + table(["Question", "Answer"], M.FIELDS.map((f) => [esc(f.ask), esc(shown(f, r[f.id]))])) + `</details>`).join("") +
+      `<details><summary>The answers</summary>` + table(["Question", "Answer"], M.FIELDS.map((f) => [esc(f.ask), esc(said(r, f))])) + `</details>`).join("") +
     `<h2>How it's worked out</h2><ul>${M.MATH.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p><small>The weights and cutoffs are starting points, not standards.${(M.SETTINGS || []).some((x) => a.settings[x.id] !== x.def) ? " Changed here: " + esc(M.SETTINGS.filter((x) => a.settings[x.id] !== x.def).map((x) => `${x.label} ${a.settings[x.id]} (was ${x.def})`).join("; ")) + "." : ""}</small></p>`;
   return reportHTML({ title: s.title, kicker: M.NAME, body, summary: a.summary });
 }
@@ -138,7 +141,7 @@ export function guidedApp(M, extras = {}) {
                   {extras.row && <div className="iv-wide">{extras.row(ctx, r)}</div>}
                   <ul className="gd-answers iv-wide">
                     {M.FIELDS.map((f, i) => (
-                      <li key={f.id}><span>{f.label}</span><b>{shown(f, r[f.id])}</b><button type="button" className="btn gd-chg" aria-label={`Change: ${f.label}`} onClick={() => setAsk({ id: r.id, i, one: true })}>Change</button></li>
+                      <li key={f.id}><span>{f.label}</span><b>{said(r, f)}</b><button type="button" className="btn gd-chg" aria-label={`Change: ${f.label}`} onClick={() => setAsk({ id: r.id, i, one: true })}>Change</button></li>
                     ))}
                   </ul>
                   <button type="button" className="tk-remove" onClick={() => { setS((v) => ({ ...v, items: v.items.filter((x) => x.id !== r.id) })); setOpen(null); }}>Remove this {M.ITEM[0]}</button>
@@ -160,18 +163,13 @@ export function guidedApp(M, extras = {}) {
             <button type="button" className="btn" onClick={() => setS((st) => ({ ...st, settings: {} }))}>Use the starting points again</button>
           </details>
         )}
-        <details className="tk-how">
-          <summary>How {M.NAME.toLowerCase().replace(/\bai\b/g, "AI").replace(/\bux\b/g, "UX")} works</summary>
-          {M.HOW.map((p) => <p key={p}>{p}</p>)}
-          <ul>{M.MATH.map((x) => <li key={x}>{x}</li>)}</ul>
-        </details>
 
         <Modal open={!!af && !ask?.shut} onClose={() => setAsk((q) => (q ? { ...q, shut: true } : q))} step={ask ? ask.id + ask.i : ""}
           kicker={ai ? `${ai.name || `New ${M.ITEM[0]}`} · ${ask.one ? af.label : `question ${ask.i + 1} of ${M.FIELDS.length}`}` : ""}
           title={af ? af.ask : ""}
           foot={af && (ask.one ? <button type="button" className="btn primary" onClick={() => setAsk((q) => ({ ...q, shut: true }))}>Done</button> : <>
             <button type="button" className="btn" disabled={!ask.i} onClick={() => setAsk((q) => ({ ...q, i: q.i - 1 }))}>Back</button>
-            {ask.i < M.FIELDS.length - 1 ? <button type="button" className="btn primary" onClick={() => setAsk((q) => ({ ...q, i: q.i + 1 }))}>Next</button>
+            {ask.i < M.FIELDS.length - 1 && !arow?.skip?.includes(M.FIELDS[ask.i + 1].id) ? <button type="button" className="btn primary" onClick={() => setAsk((q) => ({ ...q, i: q.i + 1 }))}>Next</button>
               : <button type="button" className="btn primary" onClick={() => setAsk((q) => ({ ...q, shut: true }))}>See the result</button>}
           </>)}>
           {af && (
@@ -182,7 +180,7 @@ export function guidedApp(M, extras = {}) {
                 {af.why && <div><dt>How it's used</dt><dd>{af.why}</dd></div>}
               </dl>
               <Answer f={af} value={ai[af.id]} set={(v) => up(ai.id, { [af.id]: v })} />
-              <p className="gd-live" role="status">{arow?.ready ? `${arow.scoreLabel}: ${arow.score == null ? "–" : Math.round(arow.score)} · ${arow.verdict}` : `${arow?.missing.length || 0} question${arow?.missing.length === 1 ? "" : "s"} left`}</p>
+              <p className="gd-live" role="status">{arow?.ready ? `${arow.score == null && arow.skip ? "" : `${arow.scoreLabel}: ${arow.score == null ? "–" : Math.round(arow.score)} · `}${arow.verdict}${arow.skip ? `. ${arow.why}` : ""}` : `${arow?.missing.length || 0} question${arow?.missing.length === 1 ? "" : "s"} left`}</p>
             </div>
           )}
         </Modal>

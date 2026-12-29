@@ -27,6 +27,8 @@ export function status(m, today = new Date()) {
   const span = (+m.target || 0) - (+m.baseline || 0);
   const progress = span === 0 ? 1 : ((+m.current || 0) - (+m.baseline || 0)) / span;
   const s = Date.parse(m.start), e = Date.parse(m.due);
+  // Before its start date a metric has no pace yet, so it waits as "Not started" instead of reading as behind.
+  if (Number.isFinite(s) && Number.isFinite(e) && e > s && today < s && progress < 1) return { progress, elapsed: 0, pace: null, state: "Not started", health: NaN, missing };
   const elapsed = Number.isFinite(s) && Number.isFinite(e) && e > s ? Math.max(0.02, Math.min(1, (today - s) / (e - s))) : null;
   const pace = elapsed == null ? null : progress / elapsed;
   let state;
@@ -39,9 +41,9 @@ export function status(m, today = new Date()) {
   const health = progress >= 1 ? 100 : pace == null ? Math.max(0, progress) * 100 : Math.max(0, Math.min(1, pace)) * 100;
   return { progress, elapsed, pace, state, health, missing };
 }
-// Weighted health of the metrics that have their numbers. A blank weight counts as 1, as it always has.
+// Weighted health of the metrics that have their numbers and have started. A blank weight counts as 1, as it always has.
 export function overall(metrics) {
-  const ok = metrics.filter((m) => !status(m).missing.length);
+  const ok = metrics.filter((m) => !Number.isNaN(status(m).health));
   const w = ok.reduce((a, m) => a + (+m.weight || 1), 0) || 1;
   return ok.reduce((a, m) => a + status(m).health * (+m.weight || 1), 0) / w;
 }

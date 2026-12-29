@@ -105,7 +105,7 @@ export function aiPicks(ai, crews) {
   if (!validA(ai)) return [];
   const have = new Set(crews.map((c) => c.from).filter(Boolean));
   return aiAnalyze(ai).items.filter((u) => (u.mode === "auto" || u.mode === "assist") && (u.zone === "Start here" || u.zone === "Plan for it"))
-    .map((u) => ({ id: u.id, name: u.name, team: u.team, sens: u.sens, mode: u.mode, zone: u.zone, hours: Math.round(u.hours), linked: have.has("ai:" + u.id) }));
+    .map((u) => ({ id: u.id, name: u.name, team: u.team, sens: u.sens, mode: u.mode, zone: u.zone, hours: u.hours === "" ? "" : Math.round(u.hours), linked: have.has("ai:" + u.id) }));
 }
 
 const blank = (v) => !String(v || "").trim();

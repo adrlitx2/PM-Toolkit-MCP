@@ -189,12 +189,6 @@ function App() {
         </div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>Each kind's share is its hours over all the hours you logged, lost time included. The gap is that share minus your target, in points, and in hours it's the gap times the hours logged.</p>
-        <p>Hours back count 80% of an activity when AI could do most of it and 40% when AI drafts and you check, the same rates as the AI use-case picker. The after view moves those hours to the kind furthest under its target.</p>
-        <p>The target is the mix you choose. There's no standard split, so set what fits your role and check it again each quarter.</p>
-      </details>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { reportHTML, bars, stats, table, esc, C } from "./lib/report.js";
 import { SKEY, validS, SAMPLE, QUADS, MOVES, PLAN_WORD, analyze } from "./lib/swot-model.js";
 import { CKEY, validC, SAMPLE as CSAMPLE, gaps } from "./lib/competitor-model.js";
 import { RKEY, validRisk, SAMPLE as RSAMPLE } from "./lib/risk-model.js";
+import { phrase } from "./lib/words.js";
 export { SAMPLE, analyze };
 
 const ONE = { s: "strength", w: "weakness", o: "opportunity", t: "threat" };
@@ -75,8 +76,8 @@ function App() {
   const pullCm = () => {
     const gs = gaps(cm), have = new Set([...k.s, ...k.w].map((x) => x.cmId).filter(Boolean));
     const w = (g) => Math.max(1, Math.min(5, Math.round(g.share * 20)));
-    const s = gs.filter((g) => g.kind === "Strength" && !have.has(g.id)).map((g) => ({ id: uid(), cmId: g.id, name: `Ahead of rivals on ${g.name.toLowerCase()}`, w: w(g) }));
-    const ws = gs.filter((g) => g.kind === "Gap" && !have.has(g.id)).map((g) => ({ id: uid(), cmId: g.id, name: `Behind ${g.best} on ${g.name.toLowerCase()}`, w: w(g) }));
+    const s = gs.filter((g) => g.kind === "Strength" && !have.has(g.id)).map((g) => ({ id: uid(), cmId: g.id, name: `Ahead of rivals on ${phrase(g.name)}`, w: w(g) }));
+    const ws = gs.filter((g) => g.kind === "Gap" && !have.has(g.id)).map((g) => ({ id: uid(), cmId: g.id, name: `Behind ${g.best} on ${phrase(g.name)}`, w: w(g) }));
     setK((x) => ({ ...x, s: [...x.s, ...s], w: [...x.w, ...ws] }));
     flash(s.length + ws.length ? `Added ${s.length} strength${s.length === 1 ? "" : "s"} and ${ws.length} weakness${ws.length === 1 ? "" : "es"}` : "Everything from the matrix is already here");
   };
@@ -186,11 +187,6 @@ function App() {
         })}
       </div>
 
-      <details className="tk-how">
-        <summary>How the SWOT works</summary>
-        <p>Strengths and weaknesses are about your own company. Opportunities and threats come from outside it. Rate each item from 1 to 5 for how much it would change your results, and rate threats for how likely they are too.</p>
-        <p>The position chart compares the weight of strengths against weaknesses, and opportunities against threats. Where the dot lands suggests a strategy. Write a move for each pair, starting with the highlighted one.</p>
-      </details>
     </div>
   );
 }

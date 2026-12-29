@@ -6,6 +6,7 @@ import { PSKEY, SAMPLE as PSSAMPLE, validPS } from "./lib/problem-model.js";
 import { fmt, useToast, copy, Num, Text, Sel, Field, ExportMenu, mount, Tip, Checks } from "./lib/ui.jsx";
 import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js";
 import { SKEY, validS, SAMPLE, TYPES, AUDIENCE, analyze, surveyText } from "./lib/survey-model.js";
+import { phrase, who } from "./lib/words.js";
 export { SAMPLE, analyze };
 
 const MOOD = { Positive: "var(--accent)", Mixed: "var(--blue)", Neutral: "var(--muted)", Negative: "var(--orange)" };
@@ -37,8 +38,8 @@ export function report(s, a = analyze(s)) {
     (a.comments.length ? `<h2>Every comment</h2>` + table(["Comment", "Leans", "Themes"], a.comments.map((c) => [esc(c.text), `<span style="color:${MHEX[c.mood]}">${c.mood}</span>`, esc(c.themes.map((id) => s.themes.find((t) => t.id === id)?.name).filter(Boolean).join(", ") || "None")])) + `<p><small>Leans comes from a short word list, not a reading of tone, so treat it as a first sort.</small></p>` : "") +
     `<h2>Survey checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>`;
   const top = a.themes[0];
-  return reportHTML({ title: s.title, kicker: `Feedback from ${String(s.audience || "people").toLowerCase()}`, body,
-    summary: `${a.n} answer${a.n === 1 ? "" : "s"}${a.rate != null ? ` from ${a.sent} sent` : ""}.${nps ? ` Recommend score ${nps.score}.` : ""}${top?.n ? ` The most common theme is ${top.name.toLowerCase()}, in ${top.n} comment${top.n === 1 ? "" : "s"}.` : ""}` });
+  return reportHTML({ title: s.title, kicker: `Feedback from ${who(s.audience || "people")}`, body,
+    summary: `${a.n} answer${a.n === 1 ? "" : "s"}${a.rate != null ? ` from ${a.sent} sent` : ""}.${nps ? ` Recommend score ${nps.score}.` : ""}${top?.n ? ` The most common theme is ${phrase(top.name)}, in ${top.n} comment${top.n === 1 ? "" : "s"}.` : ""}` });
 }
 
 function Answer({ q, value, onChange, who }) {
@@ -64,7 +65,7 @@ function App() {
     updateOther(PSKEY, PSSAMPLE, (p) => {
       for (const t of hot) {
         const key = `survey:${t.id}`, quote = a.comments.find((c) => c.themes.includes(t.id) && c.mood === "Negative")?.text || a.comments.find((c) => c.themes.includes(t.id))?.text || "";
-        const v = { who: s.audience || "People who answered the survey", today: quote ? `they told us: "${quote.replace(/"/g, "'").slice(0, 160)}"` : "", source: `Feedback survey, ${t.n} comment${t.n === 1 ? "" : "s"} on ${t.name.toLowerCase()} (${t.neg} negative)`, ev: t.n >= 5 ? 4 : t.n >= 2 ? 3 : 2 };
+        const v = { who: s.audience || "People who answered the survey", today: quote ? `they told us: "${quote.replace(/"/g, "'").slice(0, 160)}"` : "", source: `Feedback survey, ${t.n} comment${t.n === 1 ? "" : "s"} on ${phrase(t.name)} (${t.neg} negative)`, ev: t.n >= 5 ? 4 : t.n >= 2 ? 3 : 2 };
         const i = p.items.findIndex((x) => x.svKey === key);
         if (i >= 0) p.items[i] = { ...p.items[i], ...v };
         else { p.items.push({ id: uid(), svKey: key, need: "", when: "", why: "", status: "Researching", metric: "", idea: "", size: "", sev: t.neg >= 2 ? 4 : 3, fit: "", ...v }); added++; }
@@ -188,12 +189,6 @@ function App() {
         <ul className="sv-comments">{a.comments.map((c, i) => <li key={i}><span className="kano-cat" style={{ "--c": MOOD[c.mood] }}>{c.mood}</span><span>{c.text}<small>{c.themes.map((id) => s.themes.find((t) => t.id === id)?.name).filter(Boolean).join(", ") || "No theme yet"}</small></span></li>)}</ul>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>The recommend score comes from the 0 to 10 question: the percent of people who answered 9 or 10, minus the percent who answered 0 to 6. Scale questions show the average out of 5 and the share who gave a 4 or 5. Choice questions count each answer.</p>
-        <p>A comment joins a theme when it contains one of that theme's words, so you control the sorting. Each comment also gets a lean, positive, negative, mixed or neutral, from a short list of words. It's a first sort to help you read, not a judgment of tone, so read the comments themselves before you act.</p>
-        <p>The checks flag a survey that's too long to finish, questions that suggest an answer or ask two things at once, a survey with no open question, and too few answers to read much into.</p>
-      </details>
     </div>
   );
 }

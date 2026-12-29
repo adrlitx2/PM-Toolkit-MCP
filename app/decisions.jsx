@@ -8,6 +8,7 @@ import { reportHTML, legend, stats, table, meter, esc, C } from "./lib/report.js
 import { SAMPLE as PSAMPLE, PKEY, validP, CRITERIA } from "./lib/initiatives.js";
 import { KKEY, KSAMPLE, validK } from "./lib/kpi-model.js";
 import { DKEY, validD, SAMPLE, STATUS, DOOR, analyze, weigh, today } from "./lib/decision-model.js";
+import { phrase } from "./lib/words.js";
 export { SAMPLE };
 
 const when = (d) => (d ? new Date(d + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "No date");
@@ -21,7 +22,7 @@ function leadNote(w) {
   if (w.ranked.length < 2) return "Only one option, so there's nothing to weigh it against yet.";
   if (w.gap < 0.5) return `“${w.top.name}” and “${w.ranked[1].name}” are tied. Adjust a weight or a rating, or decide on judgment and write down why.`;
   const lead = `“${w.top.name}” leads by ${fmt(w.gap)} point${Math.round(w.gap) === 1 ? "" : "s"}`;
-  if (w.flip) return `${lead}. Doubling the weight on ${w.flip.crit.toLowerCase()} would make “${w.flip.winner}” win, so agree that weight first.`;
+  if (w.flip) return `${lead}. Doubling the weight on ${phrase(w.flip.crit)} would make “${w.flip.winner}” win, so agree that weight first.`;
   return `${lead}, and the lead holds even if any one criterion's weight doubles.`;
 }
 
@@ -199,11 +200,6 @@ function App() {
         </ol>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>Each option's score is the weighted average of its 1 to 5 ratings, scaled to 100. Weights don't need to add up to 100; only their sizes relative to each other matter.</p>
-        <p>The lead test doubles each criterion's weight in turn and reruns the scores. If the winner changes, the call depends on that weight, so it's worth agreeing on it before deciding. A decision is due for a revisit once its revisit date has passed.</p>
-      </details>
     </div>
   );
 }

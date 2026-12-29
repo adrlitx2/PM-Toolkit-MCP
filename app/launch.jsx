@@ -12,6 +12,7 @@ import { DKEY, SAMPLE as DSAMPLE, validD } from "./lib/decision-model.js";
 import { EKEY, SAMPLE as ESAMPLE, validE, gate as evalGate } from "./lib/eval-model.js";
 import { RKEY as RAKEY, SAMPLE as RASAMPLE, validRA, gate as raiGate } from "./lib/rai-model.js";
 import { LKEY, validL, SAMPLE, AREAS, STATUS, STANDARD, VERDICT, analyze, daysUntil, inDays } from "./lib/launch-model.js";
+import { phrase } from "./lib/words.js";
 export { SAMPLE };
 
 const when = (d) => (d ? new Date(d + "T00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "No date");
@@ -223,7 +224,7 @@ function App() {
                 <i className="lc-share-bar"><motion.b initial={false} animate={{ width: `${Math.min(100, +g.share || 0)}%` }} transition={spring} /></i>
                 {n < a.stages.length - 1
                   ? <Text area rows={2} label={g.name + " stop if"} placeholder="Stop if…" value={g.stop} onChange={(x) => upG(g.id, { stop: x })} />
-                  : <small className="tk-help">The last step reaches everyone, so watch the {kpi.metrics.find((m) => m.id === s.guardId)?.name?.toLowerCase() || "guardrail metric"}.</small>}
+                  : <small className="tk-help">The last step reaches everyone, so watch the {phrase(kpi.metrics.find((m) => m.id === s.guardId)?.name) || "guardrail metric"}.</small>}
               </div>
             </li>
           ))}
@@ -231,12 +232,6 @@ function App() {
         <div className="dl-adds"><button type="button" className="btn ghost dl-btn" onClick={() => setS((x) => ({ ...x, stages: [...x.stages, { id: uid(), name: "Next step", share: Math.min(100, (Math.max(0, ...x.stages.map((g) => +g.share || 0)) || 0) * 2 || 10), start: x.launch || inDays(7), stop: "" }] }))}>Add a step</button></div>
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>Readiness is the share of items done, with blockers weighted three to one. Items marked not needed are left out.</p>
-        <p>The AI eval gate is done only when the AI eval scorecard says ready to ship. Until then it stays in progress and blocks the launch.</p>
-        <p>The call is go once every blocker is done. It's at risk when a blocker is late or due after launch day, or when launch day has passed with blockers open. Rollout steps sort by their share, smallest first.</p>
-      </details>
     </div>
   );
 }

@@ -105,6 +105,9 @@ export function typo(t) {
 export const typoHTML = (html) => String(html).replace(/(<(h1|h2|text|tspan)\b[^>]*>)([^<]*)/g, (m, open, tag, words) => open + typo(words));
 export function reportHTML({ title, kicker, summary, body }) {
   const date = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  // A sentence that already ends in a full stop doesn't get a second one.
+  const once = (t) => String(t ?? "").replace(/([^.\s])\.\.(?=[\s<]|$)/g, "$1.").replace(/([.!?]”)\.(?=[\s<]|$)/g, "$1");
+  body = once(body); summary = once(summary);
   return typoHTML(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="author" content="${AUTHOR}"><meta name="creator" content="${AUTHOR}"><meta name="copyright" content="${AUTHOR}. Shared under CC BY 4.0, credit required."><meta name="dcterms.creator" content="${AUTHOR}"><meta name="dcterms.license" content="${LICENSE_URL}"><meta name="dcterms.source" content="${SITE}"><meta name="generator" content="${FOOTER_LINE}">

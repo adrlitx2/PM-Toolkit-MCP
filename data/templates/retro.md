@@ -59,7 +59,7 @@ The top problem was “Two stories weren't ready when the sprint started”. 2 n
 - The quote page shipped on day 8 (· 3 votes)
 - Pairing on the CRM field map (· 1 vote)
 
-### Didn't go well
+### Didn’t go well
 
 - Two stories weren't ready when the sprint started (· 5 votes)
 - The back-end developer was out two days and nobody re-planned (· 3 votes)
@@ -75,8 +75,8 @@ The top problem was “Two stories weren't ready when the sprint started”. 2 n
 
 | Action | Owner | Due | Done |
 | --- | --- | --- | --- |
-| Hold a 30-minute refinement every Wednesday | Product | Dec 31 | Not yet |
-| Email outside vendors on the first day of the sprint | Engineering | Dec 27 | Not yet |
+| Hold a 30-minute refinement every Wednesday | Product | Jan 5 | Not yet |
+| Email outside vendors on the first day of the sprint | Engineering | Jan 1 | Not yet |
 
 ### From last retro
 

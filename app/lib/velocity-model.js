@@ -26,9 +26,9 @@ const need = (left, pace) => { if (left <= 0) return 0; const n = pace > 0 ? Mat
 // The date a forecast lands: the last day of that sprint, counting from the next sprint's start.
 export function landsOn(start, weeks, n) {
   const t = Date.parse(start);
-  if (!Number.isFinite(t) || n == null) return "";
+  if (!Number.isFinite(t) || !n) return ""; // no points left means no sprint to land in
   const w = Math.min(8, Math.max(1, Math.round(+weeks) || 2));
-  return iso(t + (Math.max(1, n) * w * 7 - 1) * day);
+  return iso(t + (n * w * 7 - 1) * day);
 }
 
 // remaining: the backlog's points when the tool reads the backlog, otherwise the number typed in.

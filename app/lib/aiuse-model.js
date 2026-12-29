@@ -55,7 +55,8 @@ export function analyze(s) {
     const fit = (CRIT.reduce((t, c) => t + ((i[c.k] - 1) / 4) * (+w[c.k] || 0), 0) / wsum) * 100;
     const ready = (i.feas + i.data + i.safe) / 3;
     const sug = suggest(i), mode = i.mode || sug;
-    const hours = ((+i.volume || 0) * (+i.minutes || 0) / 60) * SHARE[mode];
+    // Hours saved need both how often it happens and how long it takes; without them the saving isn't known yet, not 0.
+    const hours = blank(i.volume) || blank(i.minutes) ? "" : ((+i.volume || 0) * (+i.minutes || 0) / 60) * SHARE[mode];
     const zone = missing.length ? "Needs data" : i.value >= 3 ? (ready >= 3 ? "Start here" : "Plan for it") : ready >= 3 ? "Nice to have" : "Park it";
     const risky = mode === "auto" && (i.safe <= 2 || i.sens === "customer" || i.sens === "restricted");
     // Scores rest on the ratings, so an item with blanks keeps its blanks and gets no fit or readiness yet.
@@ -63,7 +64,8 @@ export function analyze(s) {
     return { ...i, fit, ready, sug, mode, hours, zone, risky };
   }).sort((a, b) => (a.zone === "Needs data") - (b.zone === "Needs data") || (+b.fit || 0) - (+a.fit || 0));
   const start = items.filter((i) => i.zone === "Start here");
-  const hours = items.reduce((t, i) => t + i.hours, 0);
+  const known = items.filter((i) => i.hours !== ""), hoursUnknown = items.length - known.length;
+  const hours = known.length ? known.reduce((t, i) => t + i.hours, 0) : "";
   const top = items.slice(0, 3);
   const unrated = items.filter((i) => i.missing.length);
   const checks = noneYet(items.length, "Add a use case first.", [
@@ -75,7 +77,7 @@ export function analyze(s) {
     ["Restricted data has an owner's sign-off", !items.some((i) => i.sens === "restricted" && i.mode !== "none" && !i.owner), items.filter((i) => i.sens === "restricted" && !i.owner).length ? "Name who approves AI use of legal, HR or payment data on each restricted use case" : "Every restricted use case names who approves it"],
     ["Every use case has a team", items.every((i) => String(i.team || "").trim()), items.some((i) => !String(i.team || "").trim()) ? `Name the team for ${items.filter((i) => !String(i.team || "").trim()).map((i) => `“${i.name || "Untitled"}”`).join(", ")}, so someone owns the rollout` : "Each use case has a team to own it"],
   ]);
-  return { items, start, hours, checks, top: items[0] };
+  return { items, start, hours, hoursUnknown, checks, top: items[0] };
 }
 // What the prioritization studio gets: reach from volume, impact from value, confidence from readiness.
 export const toStudio = (i) => ({

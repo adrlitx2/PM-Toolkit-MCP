@@ -251,13 +251,6 @@ function App() {
         </> : <p className="tk-help">Add how many kinds of request it handles to size the set.</p>}
       </div>
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>The golden test set sizes the tests before launch: kinds of request times 15, 30 or 60 by what a mistake costs, split 60% everyday, 25% edge cases and 15% attacks such as prompt injection. A judge scores each answer against a rubric whose weights add up to 100. These numbers are starting points, not a standard.</p>
-        <p>Each bar's pass rate is passes over the tests that were run. Tests not run yet don't count either way.</p>
-        <p>The likely range is a 95% Wilson interval: with 6 tests and 5 passes, the real rate could be anywhere from about 44% to 97%. A bar is met on the pass rate, and it holds up when even the low end of the range clears it.</p>
-        <p>The weighted score gives each bar full credit when it's met and partial credit for how close it is, weighted by importance. The call is hold on any failed critical case or missed bar, then not enough tests, then passes on a small sample, then ready to ship.</p>
-      </details>
     </div>
   );
 }

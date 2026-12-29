@@ -1,13 +1,13 @@
 // Prioritization studio: one list of initiatives scored three ways (RICE, ICE, weighted matrix),
 // blended into one rank. Inputs are shared, so each method reuses what the others already know.
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { uid, useSlice } from "./lib/store.js";
 import { spring, fmt, useToast, Slider, Num, Sel, Dots, ExportMenu, mount, Tip, useRankDeltas, Moved } from "./lib/ui.jsx";
 import { useListTools } from "./lib/paste.jsx";
 import { read } from "./lib/paste-model.js";
 import { reportHTML, bars, legend, quadrant, stats, table, esc, C } from "./lib/report.js";
-import { IMPACT, CONF, CRITERIA, PROFILES, SAMPLE, PKEY, validP, score, ENABLE, enableOf, withDefaults, evidenceNeeded, verdict, rankLabel } from "./lib/initiatives.js";
+import { IMPACT, CONF, CRITERIA, PROFILES, SAMPLE, PKEY, validP, score, ENABLE, enableOf, BASIS, basisOf, withDefaults, evidenceNeeded, verdict, rankLabel } from "./lib/initiatives.js";
 
 function Plot({ ranked }) {
   const W = 520, H = 320, P = 36;
@@ -36,6 +36,17 @@ function Plot({ ranked }) {
   );
 }
 
+// Guess or fact, under a number someone can check. Pressing the one that's on takes the mark off.
+function Basis({ it, k, set }) {
+  if (it[k] === "" || it[k] == null) return null;
+  const on = basisOf(it, k);
+  return (
+    <div className="tk-basis" role="group" aria-label={`Is this ${k} a guess or a fact?`}>
+      {[["guess", "Guess"], ["fact", "Fact"]].map(([m, l]) => <button key={m} type="button" aria-pressed={on === m} className={on === m ? "on" : ""} onClick={() => set(on === m ? "" : m)}>{l}</button>)}
+    </div>
+  );
+}
+
 // Where WSJF and the blend disagree by two places or more, in plain words.
 function wsjfGaps(ranked) {
   return ranked.filter((r) => Number.isFinite(r.wsjf) && Math.abs(r.wsjfRank - r.rank) >= 2).map((r) => r.wsjfRank < r.rank
@@ -48,6 +59,7 @@ const firmLines = (v) => v.status === "Firm" ? [`**${v.headline}**`, ``]
   : [`## ${v.status === "Not ranked" ? "Not ranked yet" : "Provisional ranking"}`, ``, v.headline, ``, ...v.reasons.map((x) => `- ${x}`), ``, `To firm it up:`, ...v.firm_up.map((x) => `- ${x}`), ``];
 const firmHTML = (v) => v.status === "Firm" ? `<p><b>${esc(v.headline)}</b></p>`
   : `<div class="callout"><p><b>${v.status === "Not ranked" ? "Not ranked yet" : "Provisional ranking"}</b>: ${esc(v.headline.replace(/^(Provisional|Not ranked): /, ""))}</p><ul>${v.reasons.map((x) => `<li>${esc(x)}</li>`).join("")}</ul><p><b>To firm it up</b></p><ul>${v.firm_up.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+const markOf = (r, k) => (r.marks?.[k] ? `<br><small>${r.marks[k] === "not marked" ? "not marked" : r.marks[k]}</small>` : "");
 const needLine = (n) => `${n.name}: needs ${n.missing.join(", ")}`;
 function markdown(state, ranked) {
   const need = evidenceNeeded(ranked);
@@ -80,14 +92,14 @@ export function report(input, ranked) {
     table(["WSJF order", "Initiative", "Cost of delay", "Effort", "WSJF", "Blend rank"], ranked.filter(fin).sort((a, b) => a.wsjfRank - b.wsjfRank).map((r) => [`#${r.wsjfRank}`, esc(r.name), String(r.cod), `${fmt(r.effort, 1)} wk`, `<b>${fmt(r.wsjf, 2)}</b>`, `#${r.rank}`])) +
     (wsjfGaps(ranked).length ? `<ul>${wsjfGaps(ranked).map((g) => `<li>${esc(g)}</li>`).join("")}</ul>` : `<p>WSJF agrees with the blend to within one place for every initiative.</p>`) +
     `<h2>The numbers</h2>` + table(["#", "Initiative", "Reach", "Impact", "Conf.", "Effort", "RICE", "ICE", "Matrix", "WSJF", "Score"],
-      ranked.map((r) => [r.rank, esc(r.name), `<span class="n">${fmt(r.reach)}</span>`, r.impact ?? "–", Number.isFinite(+r.conf) && r.conf !== "" ? `${Math.round(r.conf * 100)}%` : "–", `${fmt(r.effort, 1)} wk`, fmt(r.rice), fmt(r.ice), fmt(r.matrix), fmt(r.wsjf, 2), `<b>${fmt(r.total)}</b>`]));
+      ranked.map((r) => [r.rank, esc(r.name), `<span class="n">${fmt(r.reach)}</span>${markOf(r, "reach")}`, `${r.impact ?? "–"}${markOf(r, "impact")}`, Number.isFinite(+r.conf) && r.conf !== "" ? `${Math.round(r.conf * 100)}%` : "–", `${fmt(r.effort, 1)} wk${markOf(r, "effort")}`, fmt(r.rice), fmt(r.ice), fmt(r.matrix), fmt(r.wsjf, 2), `<b>${fmt(r.total)}</b>`]));
   return reportHTML({ title: state.scenario || "Prioritization decision", kicker: "Prioritization decision", summary: !top ? "" : top.evidence === "None" ? `No initiative can be ranked yet: each one is missing numbers. See Evidence still needed.`
     : v.status === "Provisional" ? `Provisional: ${top.name} leads for now with ${fmt(top.total)} out of 100, but the evidence is too thin for a firm pick. See How firm this ranking is for why and what would firm it up.`
     : `${top.name} ranks first with a blended score of ${fmt(top.total)} out of 100.${ranked[1] && ranked[1].evidence === "Full" && top.total - ranked[1].total < 5 ? ` It's a close call with ${ranked[1].name}, so check the inputs before you commit.` : ""}${need.length ? ` ${need.length} item${need.length === 1 ? " is" : "s are"} missing numbers and sit${need.length === 1 ? "s" : ""} below the fully scored ones until they're filled in.` : ""}`, body });
 }
 function csv(ranked) {
-  const head = ["rank", "initiative", "score", "rice", "ice", "matrix", "wsjf", "wsjf_rank", "cost_of_delay", "reach", "impact", "confidence", "effort", "ease", "risk_reduction_or_opportunity", "moscow"];
-  const rows = ranked.map((r) => [r.rank, `"${r.name.replace(/"/g, '""')}"`, fmt(r.total, 1), fmt(r.rice, 1), fmt(r.ice, 1), fmt(r.matrix, 1), fin(r) ? r.wsjf.toFixed(2) : "", r.wsjfRank ?? "", r.cod, r.reach, r.impact, r.conf, r.effort, r.ease, enableOf(r), r.moscow || r.autoMoscow]);
+  const head = ["rank", "initiative", "score", "rice", "ice", "matrix", "wsjf", "wsjf_rank", "cost_of_delay", "reach", "impact", "confidence", "effort", "ease", "risk_reduction_or_opportunity", "moscow", ...BASIS.map(([k]) => `${k}_basis`)];
+  const rows = ranked.map((r) => [r.rank, `"${r.name.replace(/"/g, '""')}"`, fmt(r.total, 1), fmt(r.rice, 1), fmt(r.ice, 1), fmt(r.matrix, 1), fin(r) ? r.wsjf.toFixed(2) : "", r.wsjfRank ?? "", r.cod, r.reach, r.impact, r.conf, r.effort, r.ease, enableOf(r), r.moscow || r.autoMoscow, ...BASIS.map(([k]) => basisOf(r, k))]);
   return [head, ...rows].map((r) => r.join(",")).join("\n");
 }
 
@@ -115,7 +127,10 @@ function App() {
   const moved = useRankDeltas(ranked);
   const set = (patch) => setS((p) => ({ ...p, ...patch }));
   const setItem = (id, patch) => setS((p) => ({ ...p, items: p.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) }));
-  const msum = s.methods.rice + s.methods.ice + s.methods.matrix || 1;
+
+  // A new number needs a new mark, so changing one takes its mark off.
+  const setNum = (it, k, v) => setItem(it.id, { [k]: v, basis: { ...Object.fromEntries(BASIS.map(([b]) => [b, basisOf(it, b)])), [k]: "" } });
+  const setBasis = (it, k, m) => setItem(it.id, { basis: { ...Object.fromEntries(BASIS.map(([b]) => [b, basisOf(it, b)])), [k]: m } });
 
   const lt = useListTools({ items: s.items, sample: SAMPLE().items, fields: PASTE_FIELDS, noun: { one: "initiative", many: "initiatives" },
     make: (row) => ({ ...BLANK_ITEM(), ...row }),
@@ -142,7 +157,7 @@ function App() {
       <div className="tk-grid">
         <section className="tk-col">
           <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">List what you could build</span></h2>
-          <p className="tk-help">Open an initiative to score it. Every input feeds more than one method, so you only enter each number once.</p>
+          <p className="tk-help">Open an initiative to score it. Every input feeds more than one method, so you only enter each number once. Mark reach, impact and effort as a <span className="tip-wrap">guess or a fact<Tip term="guess or fact">It's a fact when you can point to where it came from, like usage data, a test or the team's own estimate for effort. Marks don't change the score. The ranking is only called firm when the numbers behind the top two are facts.</Tip></span>.</p>
           <ol className="tk-items">
             {s.items.map((it, idx) => {
               const r = ranked.find((x) => x.id === it.id);
@@ -159,10 +174,10 @@ function App() {
                     {isOpen && (
                       <motion.div className="tk-edit" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }}>
                         <label className="tk-field wide"><span>Name</span><input value={it.name} onChange={(e) => setItem(it.id, { name: e.target.value })} /></label>
-                        <label className="tk-field"><span>Reach per quarter</span><Num label="Reach" value={it.reach} onChange={(v) => setItem(it.id, { reach: v })} /><small>People or accounts affected</small></label>
-                        <label className="tk-field"><span>Impact</span><Sel numeric label="Impact" value={it.impact} opts={IMPACT} onChange={(v) => setItem(it.id, { impact: v })} /><small>Per person reached</small></label>
+                        <div className="tk-fb"><label className="tk-field"><span>Reach per quarter</span><Num label="Reach" value={it.reach} onChange={(v) => setNum(it, "reach", v)} /><small>People or accounts affected</small></label><Basis it={it} k="reach" set={(m) => setBasis(it, "reach", m)} /></div>
+                        <div className="tk-fb"><label className="tk-field"><span>Impact</span><Sel numeric label="Impact" value={it.impact} opts={IMPACT} onChange={(v) => setNum(it, "impact", v)} /><small>Per person reached</small></label><Basis it={it} k="impact" set={(m) => setBasis(it, "impact", m)} /></div>
                         <label className="tk-field"><span>Confidence</span><Sel numeric label="Confidence" value={it.conf} opts={CONF} onChange={(v) => setItem(it.id, { conf: v })} /><small>How sure the evidence is</small></label>
-                        <label className="tk-field"><span>Effort, person-weeks</span><Num label="Effort" value={it.effort} min={0.25} step={0.5} onChange={(v) => setItem(it.id, { effort: v })} /><small>Everyone's time, design to launch</small></label>
+                        <div className="tk-fb"><label className="tk-field"><span>Effort, person-weeks</span><Num label="Effort" value={it.effort} min={0.25} step={0.5} onChange={(v) => setNum(it, "effort", v)} /><small>Everyone's time, design to launch</small></label><Basis it={it} k="effort" set={(m) => setBasis(it, "effort", m)} /></div>
                         {!s.deriveEase && <label className="tk-field"><span>Ease, 1 to 10</span><Num label="Ease" value={it.ease} min={1} onChange={(v) => setItem(it.id, { ease: Math.max(1, Math.min(10, v)) })} /></label>}
                         {CRITERIA.map((c) => (
                           <div className="tk-field" key={c.k}><span>{c.label}</span><Dots label={c.label} value={it[c.k]} onChange={(v) => setItem(it.id, { [c.k]: v })} /><small>{c.hint}</small></div>
@@ -205,14 +220,6 @@ function App() {
           {CRITERIA.map((c) => <Slider key={c.k} label={c.label} hint={c.hint} value={s.weights[c.k]} onChange={(v) => set({ profile: "Custom", weights: { ...s.weights, [c.k]: v } })} />)}
           <label className="tk-check"><input type="checkbox" checked={s.deriveEase} onChange={(e) => set({ deriveEase: e.target.checked })} /> Work out ICE's ease from effort</label>
 
-          <details className="tk-how">
-            <summary>How the score is calculated</summary>
-            <p>Each method is scaled so the top initiative on that method scores 100. The final score blends them by the shares above, which add up to 100% ({fmt(msum)} entered, rescaled).</p>
-            <p>The weighted matrix turns each 1 to 5 rating into 0 to 100 and averages them by weight. Delivery risk counts backwards, so riskier work scores lower.</p>
-            <p>MoSCoW is set from rank unless you pick one: top quarter Must, next quarter Should, then Could, and the last fifth Won't.</p>
-            <p>The WSJF check comes from SAFe&#39;s Weighted Shortest Job First. Cost of delay adds customer value, urgency, and the risk an initiative removes or the work it unlocks, each rated 1 to 5. Divide it by effort, and the highest number goes first. SAFe rates each part against the smallest item on a Fibonacci-like scale; here your 1 to 5 ratings and person-weeks stand in. It doesn&#39;t move the blended rank. It flags work that&#39;s cheap to do and costly to wait on.</p>
-            <p className="tk-legend"><span className="in">Plain text</span> is what you entered. <b>Bold numbers</b> are calculated.</p>
-          </details>
         </section>
 
       </div>

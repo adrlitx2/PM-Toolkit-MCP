@@ -5,9 +5,7 @@ export const PKEY = "personas";
 export const validP = (v) => Array.isArray(v?.items);
 // A role in the middle of a sentence. "First-time renter" reads as "first-time renter", but a job title like
 // "Title Manager" or "VP, Localization" keeps its capitals, since lowercasing it would misspell it.
-export const rolePhrase = (r) => { const s = String(r ?? "").trim(), w = s.split(/\s+/);
-  if (!s || /^[A-Z0-9]{2,}\b/.test(w[0]) || /^[A-Z]/.test(w[1] || "") || /[a-z][A-Z]/.test(w[0])) return s;
-  return s.replace(/^./, (c) => c.toLowerCase()); };
+export { phrase as rolePhrase } from "./words.js";
 export const SAMPLE = () => ({
   title: "Sample: who a local moving company serves (made-up)",
   items: [
@@ -23,7 +21,7 @@ export const PROFILE = [["age", "Age"], ["gender", "Gender"], ["occupation", "Oc
 export const profile = (p) => PROFILE.map(([k, l]) => [l, String(p[k] || "").trim()]).filter(([, v]) => v);
 export function checks(p) {
   return [
-    ["Has a clear role", words(p.role) >= 3],
+    ["Has a clear role", words(p.role) >= 2],
     ["Has the basics: age, occupation and location", ["age", "occupation", "location"].every((k) => String(p[k] || "").trim())],
     ["Names at least one goal", lines(p.goals).length >= 1],
     ["Names at least one pain", lines(p.pains).length >= 1],

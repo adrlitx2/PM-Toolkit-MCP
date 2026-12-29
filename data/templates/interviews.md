@@ -47,7 +47,7 @@ Every person is marked real or simulated. Simulated answers help you try the que
 
 *Sample: interviews about one booking page for a local mover (made-up).* This example is made up, to show the method. Replace it with your own.
 
-16 persons across three roles: 0 real and 16 simulated. The roles pull apart on “Crew leads see what the customer was promised” against “Crew leads see the job, not the price”. Nobody real has been interviewed yet, so this plans the interviews and proves nothing.
+16 people across three roles: 0 real and 16 simulated. The roles pull apart on “Crew leads see what the customer was promised” against “Crew leads see the job, not the price”. Nobody real has been interviewed yet, so this plans the interviews and proves nothing.
 
 - People: 16
 - Real interviews: 0 of 16

@@ -147,11 +147,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How the score works</summary>
-        <p>Importance and satisfaction are each turned into a 0 to 10 number: 80% very important becomes 8. The score is importance plus the gap between importance and satisfaction, so a need that matters and isn't met can reach 20.</p>
-        <p>A need that's already well served doesn't lose points below its importance. It just stops gaining. Needs where satisfaction beats importance by more than a point are marked overserved.</p>
-      </details>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { PKEY, SAMPLE as PSAMPLE, validP, score } from "./lib/initiatives.js";
 import { RKEY, SAMPLE as RSAMPLE, validRisk } from "./lib/risk-model.js";
 
 import { SHKEY as KEY, validSH as valid, SAMPLE, STANCE, quad, avg, alignment, talkFirst, placed } from "./lib/stakeholder-model.js";
+import { phrase, who } from "./lib/words.js";
 export { SAMPLE, STANCE, quad, alignment, talkFirst };
 const SNAME = Object.fromEntries(STANCE.map(([v, n]) => [v, n])), SCOLOR = Object.fromEntries(STANCE.map(([v, , c]) => [v, c]));
 const NEXT = { 0: 1, 1: 2, 2: -2, "-2": -1, "-1": 0 };
@@ -89,7 +90,7 @@ function App() {
   const pushback = s.people.flatMap((p) => cols.filter((c) => p.inf >= 3 && p.st && p.st[c.id] <= -1).map((c) => ({ p, c, key: p.id + ":" + c.id })));
   const sendRisks = () => {
     const have = new Set(risks.items.map((r) => r.shKey).filter(Boolean));
-    const add = pushback.filter((x) => !have.has(x.key)).map(({ p, c, key }) => ({ id: uid(), shKey: key, init: c.id, name: `Pushback from ${p.name.toLowerCase()} on ${c.name.toLowerCase()}`, l: p.st[c.id] === -2 ? 4 : 3, i: Math.min(5, p.inf), response: "Reduce", plan: `Meet ${p.name.toLowerCase()} one-on-one before kickoff`, owner: "Product", l2: "", i2: Math.min(5, p.inf) }));
+    const add = pushback.filter((x) => !have.has(x.key)).map(({ p, c, key }) => ({ id: uid(), shKey: key, init: c.id, name: `Pushback from ${who(p.name)} on ${phrase(c.name)}`, l: p.st[c.id] === -2 ? 4 : 3, i: Math.min(5, p.inf), response: "Reduce", plan: `Meet ${who(p.name)} one-on-one before kickoff`, owner: "Product", l2: "", i2: Math.min(5, p.inf) }));
     updateOther(RKEY, RSAMPLE, (r) => { r.items = [...r.items, ...add]; return r; }, validRisk);
     flash(add.length ? `Added ${add.length} risk${add.length > 1 ? "s" : ""} to the risk matrix` : "Those risks are already in the matrix");
   };
@@ -169,11 +170,6 @@ function App() {
         </ol>
       </LayoutGroup>
 
-      <details className="tk-how">
-        <summary>How alignment works</summary>
-        <p>Each stance is a number: opposed −2, skeptical −1, neutral 0, supportive +1, champion +2. Alignment adds up influence × stance for everyone with a view, then divides by the most it could be. A champion with influence 5 moves it five times as much as a champion with influence 1.</p>
-        <p>Pushback from someone with influence 3 or more can go to the risk matrix as a risk, with a starting plan to meet them before kickoff.</p>
-      </details>
     </div>
   );
 }

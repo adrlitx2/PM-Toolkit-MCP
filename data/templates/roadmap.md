@@ -36,7 +36,7 @@ Fill Now, Next and Later from your ranked list and your team's real capacity, th
 
 *Sample roadmap (made-up numbers).* This example is made up, to show the method. Replace it with your own.
 
-3 items committed for this quarter, filled in rank order against 32.0 person-weeks of capacity. 1 item doesn't fit yet.
+3 items committed for Now (this quarter), filled in rank order against 32.0 person-weeks of capacity. 1 item doesn't fit yet.
 
 - Capacity: 32.0 wk
 - Asked for: 34.0 wk
@@ -68,7 +68,7 @@ Fill Now, Next and Later from your ranked list and your team's real capacity, th
 
 ### Not planned
 
-- B2B portal for property managers (marked won't in the studio)
+- B2B portal for property managers (Marked Won't in the studio)
 
 ---
 

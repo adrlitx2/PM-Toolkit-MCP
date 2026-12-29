@@ -7,6 +7,7 @@ import { spring, useToast, Text, Sel, Field, Num, ExportMenu, mount, Tip, Checks
 import { reportHTML, stats, table, legend, esc, C } from "./lib/report.js";
 import { GKEY, validG, SAMPLE, DUTIES, AUTONOMY, AUTO_NAME, DATA, DATA_NAME, POWERS, HABITS, TIERS, MAX_LOAD, analyze, toCrew, STAKES, STAKES_NEED, JUDGE_DEF, judgeOf, MISS_MAX, CATCH_MIN, hitlOf, HITL, HITL_MODES, TRACK_MIN } from "./lib/agents-model.js";
 import { AKEY, validA, SAMPLE as ASAMPLE, MODE_NAME } from "./lib/aiuse-model.js";
+import { phrase } from "./lib/words.js";
 export { SAMPLE };
 
 const TCOL = { High: C.o, Medium: C.b, Low: C.a };
@@ -31,7 +32,7 @@ function markdown(s, a) {
       ...a.escalations.flatMap((x) => x.flags.map((f) => `- ${x.name}: ${f}.`)), "", HITL_NOTE, ""] : []),
     "## Roles and their load", "", ...a.load.map((r) => `- ${r.name}${r.about ? ` (${r.about})` : ""}: ${DUTIES.map((d) => `${d.label.toLowerCase()} ${r.by[d.k].length}`).join(", ")}${r.over ? " (over the limit)" : ""}`), "",
     "## Checks", ...a.checks.map(([n, ok, t]) => `- [${ok ? "x" : " "}] ${n}: ${t}`),
-    ...(a.picks?.length ? ["", "## From the AI use-case picker", "", ...a.picks.map((u) => `- [${u.linked ? "x" : " "}] ${u.name} (${u.team || "no team"}, ${MODE_NAME[u.mode].toLowerCase()}, about ${u.hours} hours a month): ${u.linked ? "has a crew" : "needs a crew"}`)] : [])].filter((l) => l !== null).join("\n");
+    ...(a.picks?.length ? ["", "## From the AI use-case picker", "", ...a.picks.map((u) => `- [${u.linked ? "x" : " "}] ${u.name} (${u.team || "no team"}, ${MODE_NAME[u.mode].toLowerCase()}, ${u.hours === "" ? "hours saved not known yet" : `about ${u.hours} hours a month`}): ${u.linked ? "has a crew" : "needs a crew"}`)] : [])].filter((l) => l !== null).join("\n");
 }
 const pc = (x) => `${Math.round(x * 100)}%`;
 const HITL_NOTE = `Risk is the cost of a mistake (60%) plus how hard it is to undo (40%), from 1 to 5. ${HITL.mandatory_from} or more means a person approves every action, under ${HITL.gated_from} means it acts alone with a ${HITL.sample}% sample checked afterward, and between them it acts alone only above its confidence bar. Once a person has checked ${TRACK_MIN} of its actions, the design uses the low end of what its track record shows instead of the estimate, and a serious mistake in the last 90 days keeps it from acting alone. These cut-offs are starting points, not a standard.`;
@@ -57,7 +58,7 @@ export function report(s, a = analyze(s)) {
       `<p class="note">${esc(HITL_NOTE)}</p>` : "") +
     `<h2>Roles and their load</h2>` + table(["Role", ...DUTIES.map((d) => d.label), "Total"], a.load.map((r) => [esc(r.name) + (r.about ? `<br><small>${esc(r.about)}</small>` : "") + (r.over ? ` <small style="color:${C.warn}">over ${MAX_LOAD}</small>` : ""), ...DUTIES.map((d) => String(r.by[d.k].length)), String(r.total)])) +
     `<h2>Checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>` +
-    (a.picks?.length ? `<h2>From the AI use-case picker</h2>` + table(["Use case", "How", "Hours a month", "Crew"], a.picks.map((u) => [esc(u.name) + (u.team ? ` <small>· ${esc(u.team)}</small>` : ""), esc(MODE_NAME[u.mode]), String(u.hours),
+    (a.picks?.length ? `<h2>From the AI use-case picker</h2>` + table(["Use case", "How", "Hours a month", "Crew"], a.picks.map((u) => [esc(u.name) + (u.team ? ` <small>· ${esc(u.team)}</small>` : ""), esc(MODE_NAME[u.mode]), u.hours === "" ? "Not known yet" : String(u.hours),
       u.linked ? `<span style="color:${C.good}">Has a crew</span>` : `<span style="color:${C.warn}">Needs a crew</span>`])) +
       `<p class="note">Use cases the picker rates worth doing now or soon and sets to automate or assist. Each one needs a crew with people who direct and approve it.</p>` : "");
   return reportHTML({ title: s.title, kicker: "Agent controls planner", body,
@@ -160,7 +161,7 @@ function App() {
                 <motion.li key={c.id} layout transition={spring}>
                   <span className="tk-idx">{n + 1}</span>
                   <button type="button" className="au-name" onClick={() => setOpen(open === c.id ? null : c.id)}>
-                    <b>{c.name || "Untitled crew"}</b><small>{a.roleName[c.dir] ? `Directed by ${a.roleName[c.dir].toLowerCase()}` : "No director yet"} · {c.ready ? "ready" : `${plural(c.need.length, "thing")} to fix`}</small>
+                    <b>{c.name || "Untitled crew"}</b><small>{a.roleName[c.dir] ? `Directed by ${phrase(a.roleName[c.dir])}` : "No director yet"} · {c.ready ? "ready" : `${plural(c.need.length, "thing")} to fix`}</small>
                   </button>
                   <span className="kano-cat" style={{ "--c": TVAR[c.tier] }}>{c.tier} risk</span>
                 </motion.li>
@@ -247,7 +248,7 @@ function App() {
           <h2 className="tk-h"><span className="tk-step">6</span><span className="tk-ht">From the AI use-case <span className="tip-wrap">picker<Tip term="AI use-case picker">The use cases your AI use-case picker rates worth doing now or soon, and sets to automate or assist. Each one is work an agent would do, so each needs a crew with people who direct and approve it.</Tip></span></span></h2>
           <ul className="ps-checks ag-picks">{a.picks.map((u) => (
             <li key={u.id} className={u.linked ? "ok" : ""}><i aria-hidden="true">{u.linked ? "✓" : "!"}</i>
-              <span><b>{u.name}.</b> {u.team ? `${u.team} · ` : ""}{MODE_NAME[u.mode]} · about {u.hours} hours a month{u.linked ? " · has a crew" : ""}</span>
+              <span><b>{u.name}.</b> {u.team ? `${u.team} · ` : ""}{MODE_NAME[u.mode]} · {u.hours === "" ? "hours saved not known yet" : `about ${u.hours} hours a month`}{u.linked ? " · has a crew" : ""}</span>
               {!u.linked && <button type="button" className="btn ghost dl-btn" onClick={() => addPicks([u])}>Add a crew</button>}
             </li>))}</ul>
           {todo.length > 1 && <div className="dl-adds"><button type="button" className="btn ghost dl-btn" onClick={() => addPicks(todo)}>Add all {todo.length}</button></div>}
@@ -255,15 +256,6 @@ function App() {
         </div>
       )}
 
-      <details className="tk-how">
-        <summary>How the numbers work</summary>
-        <p>An escalation design is optional for each crew. Its risk is what a mistake costs times 0.6 plus how hard it is to undo times 0.4, from 1 to 5. At 4 or more a person approves every action first. Under 2.5 the crew acts alone and a person checks a sample afterward (10%, or the crew's spot-check share). In between, it acts alone only when it's at least 65% plus 6.5 points per point of risk sure, and the share that goes through alone is how far its accuracy clears that bar less 15 points, over a 20-point range. These numbers are starting points to adjust, not a standard. Once a person has checked 30 of a crew's actions, the design uses its track record instead of the estimate, at the low end of the likely range (a 95% Wilson bound), so a short lucky run can't buy autonomy. A serious mistake in the last 90 days keeps it asking a person below the confidence bar.</p>
-        <p>Each crew gets a risk level from three things: how far it goes without a person (drafts only, acts after each approval, or acts on its own), the data it touches, and the powers it has. Publishing, changing live systems and spending each count double, and starting other agents counts once.</p>
-        <p>Low risk crews need a director and an approver. Medium risk crews also need someone other than the director to approve their work, and a written review gate. High risk crews also need their limits and escalations owned by someone other than their director.</p>
-        <p>On top of that, every crew logs its assumptions and hands back when unsure, crews touching customer or restricted data have limits set by the data's owner, and no crew that acts on its own can start other agents. No one should direct or approve more than three crews, or work waits on them. A crew that holds customer or restricted data and can publish or send outside the team must also remove or mask personal details, like names, emails, phone numbers and account numbers, before anything leaves.</p>
-        <p>The verdict is ready to run when every crew and every check passes, close when two or fewer checks fail, and not ready otherwise.</p>
-        <p>Use cases from the AI use-case picker that are worth doing now or soon, and set to automate or assist, show up as crews to add. Automate becomes a crew that acts on its own inside its limits; assist becomes one that drafts for a person to act on. Each comes in with the data it touches and no one named yet, so the checks tell you what it still needs.</p>
-      </details>
     </div>
   );
 }
