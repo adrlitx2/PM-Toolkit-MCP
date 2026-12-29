@@ -1,6 +1,7 @@
 // Personas: who you design for, grounded in research. Each persona is scored for how much it matters
 // (share of users, value, reach) and checked for how well it rests on evidence rather than guesses.
 import { missingOf } from "./checks.js";
+import { andList } from "./words.js";
 export const PKEY = "personas";
 export const validP = (v) => Array.isArray(v?.items);
 // A role in the middle of a sentence. "First-time renter" reads as "first-time renter", but a job title like
@@ -22,7 +23,8 @@ export const profile = (p) => PROFILE.map(([k, l]) => [l, String(p[k] || "").tri
 export function checks(p) {
   return [
     ["Has a clear role", words(p.role) >= 2],
-    ["Has the basics: age, occupation and location", ["age", "occupation", "location"].every((k) => String(p[k] || "").trim())],
+    // The fourth item names what's blank, so a failing check says which of the three to fill in.
+    (() => { const blank = ["age", "occupation", "location"].filter((k) => !String(p[k] || "").trim()); return ["Has the basics: age, occupation and location", !blank.length, "", blank.length ? andList(blank) : ""]; })(),
     ["Names at least one goal", lines(p.goals).length >= 1],
     ["Names at least one pain", lines(p.pains).length >= 1],
     ["Quotes a real person", words(p.quote) >= 4],

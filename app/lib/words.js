@@ -11,3 +11,5 @@ const GROUP = /^(the|my|our|all|new|internal|senior|executive|investors?|custome
 export const who = (r) => { const s = String(r ?? "").trim(); return GROUP.test(s) ? phrase(s) : s; };
 // "1 customer", "2 customers": the number as it's shown decides, so 0.7 shown as "1" still reads "1 customer".
 export const count = (shown, one, many = one + "s") => `${shown} ${String(shown) === "1" ? one : many}`;
+// "age", "age and location", "age, occupation and location".
+export const andList = (a) => a.join(", ").replace(/, ([^,]*)$/, " and $1");

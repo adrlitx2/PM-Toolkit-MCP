@@ -69,7 +69,7 @@ Design first for Dana, first-time renter moving across town, at 66 out of 100. 2
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Dana | Yes | Yes | Yes | Yes | Yes | Yes |
 | 2 | Marcus | Yes | Yes | Yes | Yes | Yes | Yes |
-| 3 | Ruth | Yes | Not yet | Yes | Not yet | Not yet | Not yet |
+| 3 | Ruth | Yes | Not yet: location | Yes | Not yet | Not yet | Not yet |
 
 ---
 

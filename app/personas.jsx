@@ -55,7 +55,7 @@ function markdown(k, rows) {
     ...(r.quote ? [`> ${r.quote}`, ""] : []),
     "**Goals**", ...lines(r.goals).map((g) => `- ${g}`), "", "**Pains**", ...lines(r.pains).map((g) => `- ${g}`), "",
     ...(r.context ? [`**Context:** ${r.context}`, ""] : []),
-    ...r.checks.map(([t, ok]) => `- [${ok ? "x" : " "}] ${t}`), ""])].join("\n");
+    ...r.checks.map(([t, ok, , miss]) => `- [${ok ? "x" : " "}] ${t}${!ok && miss ? ` (not yet: ${miss})` : ""}`), ""])].join("\n");
 }
 function csv(rows) {
   const q = (s) => `"${String(s ?? "").replace(/"/g, '""')}"`;
@@ -70,7 +70,7 @@ export function report(k, rows = k.items.map(analyze).sort(desc("priority"))) {
     `<h2>Who to design for</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${r.name || "Unnamed"}`, sub: `${r.role} · ${r.zone}`, value: r.priority, parts: [{ v: r.priority, c: ZONE_COLOR[r.zone] }] })), { max: 100, label: "Priority out of 100" }) +
     legend(Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => [c, z])) +
     `<p><small>Priority weighs share of users (35%), value (35%), how easy they are to reach (15%) and how much research backs the persona (15%).</small></p>` +
-    `<h2>Research checks</h2>` + table(["#", "Persona", ...rows[0]?.checks.map((c) => c[0]) || []], rows.map((r, i) => [String(i + 1), esc(r.name || "Unnamed"), ...r.checks.map(([, y]) => y ? `<span style="color:${C.good}">Yes</span>` : `<span style="color:${C.warn}">Not yet</span>`)]));
+    `<h2>Research checks</h2>` + table(["#", "Persona", ...rows[0]?.checks.map((c) => c[0]) || []], rows.map((r, i) => [String(i + 1), esc(r.name || "Unnamed"), ...r.checks.map(([, y, , miss]) => y ? `<span style="color:${C.good}">Yes</span>` : `<span style="color:${C.warn}">Not yet${miss ? `: ${esc(miss)}` : ""}</span>`)]));
   return reportHTML({ title: k.title, kicker: "Personas", body,
     summary: top ? `Design first for ${top.name}, ${rolePhrase(top.role)}, at ${fmt(top.priority)} out of 100. ${ok.length} of ${rows.length} personas rest on research and real quotes.` : "Add a persona to get started." });
 }

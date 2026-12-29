@@ -234,8 +234,8 @@ export function Moved({ d, t }) {
 // Readiness checks, the same way in every tool: what still needs fixing shows first, and the checks that pass
 // fold behind one line, so a long list of ticks doesn't bury the one thing to fix.
 export function Checks({ list }) {
-  const rows = (list || []).map(([n, ok, t]) => ({ n, ok: !!ok, t })), fails = rows.filter((r) => !r.ok), pass = rows.filter((r) => r.ok);
-  const li = (r) => <li key={r.n} className={r.ok ? "ok" : ""}><i aria-hidden="true">{r.ok ? "✓" : "!"}</i>{r.t != null && r.t !== "" ? <span><b>{r.n}.</b> {r.t}.</span> : <span>{r.n}{!r.ok && <span className="sr-only"> (not yet)</span>}</span>}</li>;
+  const rows = (list || []).map(([n, ok, t, miss]) => ({ n, ok: !!ok, t, miss })), fails = rows.filter((r) => !r.ok), pass = rows.filter((r) => r.ok);
+  const li = (r) => <li key={r.n} className={r.ok ? "ok" : ""}><i aria-hidden="true">{r.ok ? "✓" : "!"}</i>{r.t != null && r.t !== "" ? <span><b>{r.n}.</b> {r.t}.</span> : <span>{r.n}{!r.ok && (r.miss ? <span className="ck-miss"> (not yet: {r.miss})</span> : <span className="sr-only"> (not yet)</span>)}</span>}</li>;
   return <div className="ck-list">
     {fails.length > 0 && <ul className="ps-checks">{fails.map(li)}</ul>}
     {pass.length > 0 && <details className="ck-pass"><summary>{fails.length ? `Show the ${pass.length} that pass` : `All ${pass.length} checks pass`}</summary><ul className="ps-checks">{pass.map(li)}</ul></details>}
