@@ -10,7 +10,7 @@ license: CC BY 4.0 (credit required)
 
 **What it's for:** See who to manage closely and where support is thin.
 
-**Also asked as:** who do I need to keep happy; who needs managing closely; influence and interest of the people involved; buy-in and support from executives, teams and partners; who has a say and where support is thin; is stakeholder support changing; what would win them over
+**Also asked as:** who do I need to keep happy; who needs managing closely; influence and interest of the people involved; buy-in and support from executives, teams and partners; who has a say and where support is thin; is stakeholder support changing
 
 **Who it's for:** Product managers and leads choosing what to build and making the case for it.
 
@@ -34,7 +34,7 @@ See who to manage closely, where support is thin, and who to talk to first.
 
 ## How the method works
 
-Each stance is a number: opposed −2, skeptical −1, neutral 0, supportive +1, champion +2. Alignment adds up influence × stance for everyone with a view, then divides by the most it could be. A champion with influence 5 moves it five times as much as a champion with influence 1.
+Each stance is a number: opposed −2, skeptical −1, neutral 0, supportive +1, champion +2. Alignment adds up influence × stance for everyone with a view, then divides by the most it could be. A champion with influence 5 moves it five times as much as a champion with influence 1. Note what would bring each person on board, and their overall stance the last time you checked. The map then shows who is warming, cooling or holding since then.
 
 Pushback from someone with influence 3 or more can go to the risk matrix as a risk, with a starting plan to meet them before kickoff.
 

@@ -34,7 +34,7 @@ See which risks could sink a plan, what each fix buys you, and how much risk eac
 
 ## How the method works
 
-Each risk gets a likelihood and an impact from 1 to 5. The score is the two multiplied, so 25 is the worst. Rate it twice: as things are today, and as they'd be once the plan is done. Switch the grid to "After the plans" to see what the plans buy you.
+Each risk gets a likelihood and an impact from 1 to 5. The score is the two multiplied, so 25 is the worst. Rate it twice: as things are today, and as they'd be once the plan is done. Switch the grid to "After the plans" to see what the plans buy you. Give each risk an owner, a date they'll look at it again, and which way it's heading. A review date that has passed shows as overdue.
 
 Sending to the studio uses today's score, not the hoped-for one, so a plan only lowers delivery risk once you've done it and re-rated it.
 
