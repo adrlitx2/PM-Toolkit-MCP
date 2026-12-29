@@ -19,6 +19,8 @@ function layout(nodes) {
   const levels = Math.max(1, ...nodes.map((n) => n.level + 1));
   return { pos, W: PAD * 2 + levels * NW + (levels - 1) * GX, H: PAD * 2 + maxRows * NH + (maxRows - 1) * GY };
 }
+// A title on up to two lines of k characters, so it stays inside its box; the second line ends in … when cut.
+const two = (t, k) => { const w = String(t).split(/\s+/); let a = ""; while (w.length && (a ? a.length + 1 + w[0].length : w[0].length) <= k) a = a ? a + " " + w.shift() : w.shift(); if (!a) { a = clip(w.shift(), k); } return w.length ? [a, clip(w.join(" "), k)] : [a]; };
 const curve = (a, b) => { const x1 = a.x + NW, y1 = a.y + NH / 2, x2 = b.x, y2 = b.y + NH / 2, m = (x1 + x2) / 2; return `M${x1},${y1} C${m},${y1} ${m},${y2} ${x2 - 6},${y2}`; };
 
 function Graph({ a, sel, onPick }) {
@@ -38,7 +40,7 @@ function Graph({ a, sel, onPick }) {
         </svg>
         {a.nodes.map((n) => { const p = pos.get(n.id); return (
           <motion.button key={n.id} type="button" initial={false} animate={{ left: p.x, top: p.y }} transition={spring} className={"dp-node" + (n.ext ? " out" : "") + (n.crit ? " crit" : "") + (n.loop ? " loop" : "") + (sel === n.id ? " sel" : "")}
-            style={{ width: NW, height: NH }} onClick={() => onPick(n.id)} aria-pressed={sel === n.id}>
+            style={{ width: NW, height: NH }} title={n.title || undefined} onClick={() => onPick(n.id)} aria-pressed={sel === n.id}>
             <b>{n.title || "New item"}</b>
             <small>{n.ext ? `${n.team || "Outside team"}${n.roam ? ` · ${n.roam}` : " · no plan"}` : `${n.pts || "?"} pts${n.feeds.length ? ` · ${n.feeds.length} wait${n.feeds.length > 1 ? "" : "s"} on it` : ""}`}</small>
           </motion.button>); })}
@@ -65,7 +67,7 @@ export function report(d, a = analyze(d, BSAMPLE(), STSAMPLE())) {
     a.edges.map((e) => { const crit = a.critical.path.indexOf(e.to) === a.critical.path.indexOf(e.from) + 1 && a.critical.path.includes(e.from); const bad = a.conflicts.some((c) => c.from === e.from && c.to === e.to);
       return `<path d="${curve(pos.get(e.from), pos.get(e.to))}" fill="none" stroke="${bad ? C.warn : crit ? C.a : C.line}" stroke-width="${crit || bad ? 2.5 : 1.5}" marker-end="url(#a)"/>`; }).join("") +
     a.nodes.map((n) => { const p = pos.get(n.id); return `<rect x="${p.x}" y="${p.y}" width="${NW}" height="${NH}" rx="8" fill="${n.ext ? "#fff7ed" : "#fff"}" stroke="${n.crit ? C.a : n.ext ? C.warn : C.line}" stroke-width="${n.crit ? 2 : 1}" ${n.ext ? 'stroke-dasharray="5 4"' : ""}/>` +
-      `<text x="${p.x + 10}" y="${p.y + 24}" class="l">${esc(clip(n.title, 28))}</text><text x="${p.x + 10}" y="${p.y + 44}" class="s">${esc(n.ext ? `${n.team || "Outside"} · ${n.roam || "no plan"}` : `${n.pts || "?"} pts`)}</text>`; }).join("") + `</svg>`;
+      `<g><title>${esc(n.title || "New item")}</title>${two(n.title || "New item", 24).map((ln, j) => `<text x="${p.x + 10}" y="${p.y + 22 + j * 17}" class="l">${esc(ln)}</text>`).join("")}<text x="${p.x + 10}" y="${p.y + 62}" class="s">${esc(clip(n.ext ? `${n.team || "Outside"} · ${n.roam || "no plan"}` : `${n.pts || "?"} pts`, 30))}</text></g>`; }).join("") + `</svg>`;
   const ext = a.nodes.filter((n) => n.ext);
   const body = stats([["Items", String(a.nodes.length)], ["Links", String(a.edges.length)], ["Longest chain", `${a.critical.w} pts`], ["Checks", `${a.checks.filter((c) => c[1]).length} of ${a.checks.length}`, a.checks.every((c) => c[1]) ? "good" : "warn"]]) +
     `<h2>The map</h2>${svg}` + legend([[C.a, "Longest chain"], [C.warn, "Outside work, or ordered wrong"], [C.line, "Other links"]]) +

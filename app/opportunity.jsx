@@ -5,7 +5,7 @@ import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { uid, useSlice, useOther, updateOther } from "./lib/store.js";
 import { spring, fmt, useToast, Num, Text, Field, ExportMenu, mount, Tip, useRankDeltas, Moved } from "./lib/ui.jsx";
-import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js";
+import { reportHTML, bars, legend, stats, table, esc, C, spread } from "./lib/report.js";
 import { SAMPLE as OSAMPLE } from "./lib/ost-model.js";
 
 import { OKEY, validOp as valid, SAMPLE, analyze, ZONES } from "./lib/opportunity-model.js";
@@ -17,6 +17,7 @@ function Plot({ rows }) {
   const x = (v) => P + (v / 10) * (W - 2 * P), y = (v) => H - P - (v / 10) * (H - 2 * P);
   // Score lines: imp + (imp - sat) = k  →  sat = 2·imp − k
   const zone = (k) => `M${x(0)},${y(k / 2)} L${x(2 * 10 - k)},${y(10)}`;
+  const at = spread(rows.map((r) => ({ x: r.missing ? -99 : x(r.satS), y: r.missing ? -99 : y(r.impS), r: r.missing ? 0 : 11 })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   const area = (k) => `M${x(0)},${y(k / 2)} L${x(Math.max(0, 20 - k))},${y(10)} L${x(0)},${y(10)} Z`;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tk-plot" role="img" aria-label="Importance against satisfaction for each need">
@@ -30,7 +31,7 @@ function Plot({ rows }) {
       <text x={W / 2} y={H - 10} className="al" textAnchor="middle">Satisfied today →</text>
       <text x={13} y={H / 2} className="al" textAnchor="middle" transform={`rotate(-90 13 ${H / 2})`}>Important →</text>
       {rows.map((r, i) => r.missing ? null : (
-        <motion.g key={r.id} initial={false} animate={{ x: x(r.satS), y: y(r.impS) }} transition={spring}>
+        <motion.g key={r.id} initial={false} animate={{ x: at[i].x, y: at[i].y }} transition={spring}>
           <circle r={11} fill={COLOR[r.zone]} fillOpacity=".9" />
           <text className="pn" textAnchor="middle" dy="4">{i + 1}</text>
         </motion.g>
@@ -49,6 +50,7 @@ function csv(rows) {
 }
 export function report(o, rows) {
   const W = 560, H = 360, P = 44, x = (v) => P + (v / 10) * (W - 2 * P), y = (v) => H - P - (v / 10) * (H - 2 * P);
+  const at = spread(rows.map((r) => ({ x: r.missing ? -99 : x(r.satS), y: r.missing ? -99 : y(r.impS), r: r.missing ? 0 : 11 })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   const area = (k) => `M${x(0)},${y(k / 2)} L${x(Math.max(0, 20 - k))},${y(10)} L${x(0)},${y(10)} Z`;
   const plot = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Importance against satisfaction">
 <path d="${area(10)}" fill="${C.soft}"/><path d="${area(15)}" fill="#f6d4d1"/>
@@ -56,7 +58,7 @@ export function report(o, rows) {
 <line x1="${x(0)}" y1="${y(0)}" x2="${x(10)}" y2="${y(10)}" stroke="${C.line}" stroke-dasharray="4 4"/>
 <text x="${P + 8}" y="${P + 16}" class="q">Urgent</text><text x="${x(1.2)}" y="${y(6.6)}" class="q">Underserved</text><text x="${W - P - 8}" y="${H - P - 8}" class="q" text-anchor="end">Overserved</text>
 <text x="${W / 2}" y="${H - 10}" class="s" text-anchor="middle">Satisfied today →</text><text x="14" y="${H / 2}" class="s" text-anchor="middle" transform="rotate(-90 14 ${H / 2})">Important →</text>
-${rows.map((r, i) => r.missing ? "" : `<circle cx="${x(r.satS)}" cy="${y(r.impS)}" r="11" fill="${COLOR[r.zone]}"/><text x="${x(r.satS)}" y="${y(r.impS) + 4}" text-anchor="middle" class="dot">${i + 1}</text>`).join("")}</svg>`;
+${rows.map((r, i) => r.missing ? "" : `<circle cx="${at[i].x}" cy="${at[i].y}" r="11" fill="${COLOR[r.zone]}"/><text x="${at[i].x}" y="${at[i].y + 4}" text-anchor="middle" class="dot">${i + 1}</text>`).join("")}</svg>`;
   const top = rows.filter((r) => r.score >= 10);
   const body = stats(ZONES.map(([z, c]) => [z, String(rows.filter((r) => r.zone === z).length), z === "Urgent" ? "bad" : z === "Underserved" ? "good" : ""])) +
     `<h2>Where each need lands</h2>${plot}<p><small>Numbers match the table. The shaded corner is where people care a lot and are poorly served.</small></p>` +

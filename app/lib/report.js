@@ -9,6 +9,27 @@ export const tone = (t) => ({ good: C.good, warn: C.warn, bad: C.bad }[t] || C.i
 
 // Horizontal bars. rows: [{ label, sub, value, parts: [{ v, c }], tag }]
 // Shortens a label to k characters at a word break, with an ellipsis, so no word is cut in half.
+// Points that land on (or almost on) the same spot fan out in a small ring around the spot they share, so no
+// dot hides another. pts are [{ x, y, r }] in chart units; box keeps the ring inside the plot. Same order out.
+export function spread(pts, { gap = 3, box } = {}) {
+  const n = pts.length, out = pts.map((p) => ({ x: p.x, y: p.y })), up = pts.map((_, i) => i);
+  const find = (i) => (up[i] === i ? i : (up[i] = find(up[i])));
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++)
+    if (Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y) < pts[i].r + pts[j].r + gap) up[find(j)] = find(i);
+  const groups = new Map(); pts.forEach((_, i) => { const g = find(i); groups.set(g, [...(groups.get(g) || []), i]); });
+  for (const g of groups.values()) {
+    if (g.length < 2) continue;
+    const k = g.length, r = Math.max(...g.map((i) => pts[i].r)) + gap / 2, R = k === 2 ? r : r / Math.sin(Math.PI / k);
+    let cx = g.reduce((t, i) => t + pts[i].x, 0) / k, cy = g.reduce((t, i) => t + pts[i].y, 0) / k;
+    if (box) { const m = R + r; cx = Math.min(Math.max(cx, box.x0 + m), box.x1 - m); cy = Math.min(Math.max(cy, box.y0 + m), box.y1 - m); }
+    const a0 = k === 2 ? Math.PI : -Math.PI / 2;
+    // Spots are handed out in reading order (top to bottom, then left to right), so the lowest number sits top left.
+    const spots = g.map((_, m) => { const a = a0 + (2 * Math.PI * m) / k; return { x: cx + R * Math.cos(a), y: cy + R * Math.sin(a) }; })
+      .sort((p, q) => (Math.abs(p.y - q.y) > 1 ? p.y - q.y : p.x - q.x));
+    g.forEach((i, m) => { out[i] = spots[m]; });
+  }
+  return out;
+}
 export const clip = (t, k) => { t = String(t ?? ""); if (t.length <= k) return t; const cut = t.slice(0, k - 1); const sp = cut.lastIndexOf(" "); return (sp > k * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:·–-]+$/, "") + "…"; };
 export function bars(rows, { max, unit = "", w = 680, label = "Bar chart" } = {}) {
   const L = 250, R = 56, H = 34, top = 6;
@@ -62,8 +83,9 @@ export function ring(v, { size = 120, color = C.a, label = "" } = {}) {
 export function quadrant(points, { w = 560, h = 340, xl = "Effort, person-weeks", yl = "Impact × confidence", xmax, ymax } = {}) {
   const P = 40, X = xmax ?? Math.max(4, ...points.map((p) => p.x)), Y = ymax ?? Math.max(1, ...points.map((p) => p.y));
   const x = (v) => P + (Math.min(v, X) / X) * (w - 2 * P), y = (v) => h - P - (Math.min(v, Y) / Y) * (h - 2 * P);
-  const mx = x(X / 2), my = y(Y / 2);
-  const dots = points.map((p) => `<circle cx="${x(p.x)}" cy="${y(p.y)}" r="${10 + (p.r || 0) * 8}" fill="${C.a}" fill-opacity=".85"/><text x="${x(p.x)}" y="${y(p.y) + 4}" text-anchor="middle" class="dot">${esc(p.t)}</text>`).join("");
+  const mx = x(X / 2), my = y(Y / 2), rad = (p) => 10 + (p.r || 0) * 8;
+  const at = spread(points.map((p) => ({ x: x(p.x), y: y(p.y), r: rad(p) })), { box: { x0: P, x1: w - P, y0: P, y1: h - P } });
+  const dots = points.map((p, i) => `<circle cx="${at[i].x}" cy="${at[i].y}" r="${rad(p)}" fill="${C.a}" fill-opacity=".85"/><text x="${at[i].x}" y="${at[i].y + 4}" text-anchor="middle" class="dot">${esc(p.t)}</text>`).join("");
   return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${esc(yl)} against ${esc(xl)}">
 <rect x="${P}" y="${P}" width="${mx - P}" height="${my - P}" fill="${C.soft}"/>
 <rect x="${P}" y="${P}" width="${w - 2 * P}" height="${h - 2 * P}" fill="none" stroke="${C.line}"/>

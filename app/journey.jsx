@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { uid, useSlice, useOther, updateOther } from "./lib/store.js";
 import { spring, fmt, useToast, copy, mdCredit, Text, Sel, Field, Dots, ExportMenu, mount, Tip } from "./lib/ui.jsx";
-import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js";
+import { reportHTML, bars, legend, stats, table, esc, C, clip } from "./lib/report.js";
 import { JMKEY, validJM, SAMPLE, analyze, EV, checks, fillSample } from "./lib/journey-model.js";
 import { PKEY, validP, SAMPLE as PASAMPLE, rolePhrase } from "./lib/persona-model.js";
 import { article as aOrAn } from "./lib/story-model.js";
@@ -24,7 +24,18 @@ function wrap(text, max) {
     const last = out[out.length - 1];
     if (last && (last + " " + w).length <= max) out[out.length - 1] = last + " " + w; else out.push(w);
   }
-  return out.length > 2 ? [out[0], out.slice(1).join(" ").slice(0, max - 1) + "…"] : out;
+  const fit = (t) => (t.length > max ? t.slice(0, max - 1).replace(/[\s,.;:·–-]+$/, "") + "…" : t);
+  return out.length > 2 ? [fit(out[0]), fit(out.slice(1).join(" "))] : out.map(fit);
+}
+// Where a stage name goes under the curve: it stays inside its own share of the width (and inside the chart), wraps
+// to two lines, and when the stages are too close for that, names alternate between two rows on one line each.
+// cw is the rough width of one character. The full name is in the stage list and on hover.
+function place(name, xi, i, n, gap, W, cw, edge) {
+  const stag = n > 2 && (gap - 6) / cw < 9, room = stag ? gap * 2 : n < 2 ? W : gap;
+  const lo = Math.max(edge, xi - room / 2 + 3), hi = Math.min(W - edge, xi + room / 2 - 3), max = Math.max(4, Math.floor((hi - lo) / cw));
+  const ls = stag ? [clip(String(name || "Stage"), max)] : wrap(name, max), half = (Math.max(...ls.map((t) => t.length)) * cw) / 2;
+  const anchor = xi - half >= lo && xi + half <= hi ? "middle" : xi - half < lo ? "start" : "end";
+  return { ls, anchor, tx: anchor === "middle" ? xi : anchor === "start" ? lo : hi, row: stag ? i % 2 : 0 };
 }
 function Curve({ rows, pick, onPick }) {
   const box = useRef(null), [W, setW] = useState(640);
@@ -33,10 +44,11 @@ function Curve({ rows, pick, onPick }) {
     const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.min(760, Math.round(e.contentRect.width)))));
     ro.observe(el); return () => ro.disconnect();
   }, []);
-  const small = W < 480, H = small ? 240 : 280, L = small ? 80 : 86, R = small ? 18 : 28, T = 20, B = small ? 54 : 74;
+  const small = W < 480, H = small ? 250 : 280, L = small ? 80 : 86, R = small ? 18 : 28, T = 20, B = small ? 64 : 74;
   const x = (i) => (rows.length < 2 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (rows.length - 1));
   const y = (f) => T + ((5 - f) / 4) * (H - T - B);
-  const gap = rows.length < 2 ? W : (W - L - R) / (rows.length - 1), max = Math.max(6, Math.floor(gap / 7.2));
+  // Stage names wrap to two lines that fit the space between stages; the full name is in the list below and on hover.
+  const gap = rows.length < 2 ? W : (W - L - R) / (rows.length - 1);
   const pts = rows.map((r, i) => [x(i), y(r.feel), r.feel]).filter((p) => p[2] !== "");
   const d = pts.map(([px, py], i) => {
     if (!i) return `M${px},${py}`;
@@ -60,9 +72,8 @@ function Curve({ rows, pick, onPick }) {
               <text className="pn" textAnchor="middle" dy="4">{i + 1}</text>
             </motion.g>}
             {(() => {
-              const ls = small ? [String(r.name || "Stage").split(/\s+/)[0]] : wrap(r.name, max), half = Math.max(...ls.map((t) => t.length)) * 3.6;
-              const anchor = x(i) - half < 4 ? "start" : x(i) + half > W - 4 ? "end" : "middle", tx = anchor === "start" ? Math.max(4, x(i) - 14) : anchor === "end" ? Math.min(W - 4, x(i) + 14) : x(i);
-              return <text className={"jm-st" + (small ? " sm" : "")} x={tx} y={y(1) + 34} textAnchor={anchor}>{ls.map((ln, j) => <tspan key={j} x={tx} dy={j ? 15 : 0}>{ln}</tspan>)}</text>;
+              const { ls, anchor, tx, row } = place(r.name, x(i), i, rows.length, gap, W, small ? 6.4 : 7, 4);
+              return <text className={"jm-st" + (small ? " sm" : "")} x={tx} y={y(1) + 34 + row * (small ? 15 : 16)} textAnchor={anchor}><title>{r.name || "Stage"}</title>{ls.map((ln, j) => <tspan key={j} x={tx} dy={j ? (small ? 14 : 15) : 0}>{ln}</tspan>)}</text>;
             })()}
           </g>
         ))}
@@ -85,11 +96,14 @@ function csv(rows) {
 }
 export function report(k, rows = k.stages.map(analyze), persona = PASAMPLE().items.find((p) => p.id === k.persona)) {
   const worst = [...rows].filter((r) => r.fix !== "").sort((a, b) => b.fix - a.fix)[0];
-  const W = 640, H = 200, L = 20, R = 20, T = 20, B = 40, x = (i) => (rows.length < 2 ? W / 2 : L + (i * (W - L - R)) / (rows.length - 1)), y = (f) => T + ((5 - f) / 4) * (H - T - B);
+  const W = 640, H = 214, L = 46, R = 46, T = 20, B = 54, x = (i) => (rows.length < 2 ? W / 2 : L + (i * (W - L - R)) / (rows.length - 1)), y = (f) => T + ((5 - f) / 4) * (H - T - B);
+  const gap = rows.length < 2 ? W : (W - L - R) / (rows.length - 1);
+  const label = (r, i) => { const { ls, anchor, tx, row } = place(r.name, x(i), i, rows.length, gap, W, 6.2, 2);
+    return `<text x="${tx}" y="${H - 28 + row * 14}" text-anchor="${anchor}" font-size="11" fill="#5b6168"><title>${esc(r.name || "Stage")}</title>${ls.map((ln, j) => `<tspan x="${tx}" dy="${j ? 13 : 0}">${esc(ln)}</tspan>`).join("")}</text>`; };
   const curve = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Feeling at each stage" style="max-width:640px">` +
     [5, 3, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${y(f)}" y2="${y(f)}" stroke="#dde2e2" stroke-dasharray="3 4"/>`).join("") +
     `<polyline fill="none" stroke="${C.b}" stroke-width="2.5" points="${rows.map((r, i) => (r.feel === "" ? "" : `${x(i)},${y(r.feel)}`)).filter(Boolean).join(" ")}"/>` +
-    rows.map((r, i) => (r.feel === "" ? "" : `<circle cx="${x(i)}" cy="${y(r.feel)}" r="9" fill="${ZONE_COLOR[r.zone]}"/><text x="${x(i)}" y="${y(r.feel) + 4}" text-anchor="middle" font-size="11" fill="#fff" font-weight="600">${i + 1}</text>`) + `<text x="${x(i)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="#5b6168">${esc(String(r.name).split(" ").slice(0, 2).join(" "))}</text>`).join("") + `</svg>`;
+    rows.map((r, i) => (r.feel === "" ? "" : `<circle cx="${x(i)}" cy="${y(r.feel)}" r="9" fill="${ZONE_COLOR[r.zone]}"/><text x="${x(i)}" y="${y(r.feel) + 4}" text-anchor="middle" font-size="11" fill="#fff" font-weight="600">${i + 1}</text>`) + label(r, i)).join("") + `</svg>`;
   const body = stats([["Stages", String(rows.length)], ["Fix first", String(rows.filter((r) => r.zone === "Fix first").length), "warn"], ["Lowest point", worst ? esc(worst.name) : "-"]]) +
     (persona ? `<p>Mapped for <b>${esc(persona.name)}</b>${persona.role ? `, ${esc(rolePhrase(persona.role))}` : ""}${k.goal ? `, trying to ${esc(k.goal.replace(/^./, (c) => c.toLowerCase()))}` : ""}.</p>` : k.goal ? `<p>The customer is trying to ${esc(k.goal.replace(/^./, (c) => c.toLowerCase()))}.</p>` : "") +
     `<h2>How it feels, stage by stage</h2>${curve}` + legend(Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => [c, z])) +

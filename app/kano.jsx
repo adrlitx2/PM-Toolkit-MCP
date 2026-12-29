@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { uid, useSlice, useOther, updateOther } from "./lib/store.js";
 import { spring, fmt, useToast, Num, Sel, Text, Field, ExportMenu, mount, Tip } from "./lib/ui.jsx";
-import { reportHTML, bars, legend, stats, table, esc, C } from "./lib/report.js";
+import { reportHTML, bars, legend, stats, table, esc, C, spread } from "./lib/report.js";
 import { PKEY, SAMPLE as PSAMPLE, validP } from "./lib/initiatives.js";
 
 import { KANO, validKano, CATS, ANS, classify, SAMPLE, analyze } from "./lib/kano-model.js";
@@ -15,6 +15,7 @@ const COLOR = Object.fromEntries(CATS.map(([k, , c]) => [k, c]));
 function Plot({ rows }) {
   const W = 520, H = 340, P = 40;
   const x = (v) => P + v * (W - 2 * P), y = (v) => H - P - v * (H - 2 * P);
+  const at = spread(rows.map((r) => ({ x: x(r.worse), y: y(r.better), r: 11 })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tk-plot kano-plot" role="img" aria-label="Better against Worse for each feature">
       <rect x={P} y={P} width={W - 2 * P} height={H - 2 * P} className="frame" />
@@ -26,7 +27,7 @@ function Plot({ rows }) {
       <text x={W / 2} y={H - 10} className="al" textAnchor="middle">Worse: how much its absence hurts →</text>
       <text x={13} y={H / 2} className="al" textAnchor="middle" transform={`rotate(-90 13 ${H / 2})`}>Better: how much it delights →</text>
       {rows.map((r, i) => (
-        <motion.g key={r.id} initial={false} animate={{ x: x(r.worse), y: y(r.better) }} transition={spring}>
+        <motion.g key={r.id} initial={false} animate={{ x: at[i].x, y: at[i].y }} transition={spring}>
           <circle r={11} fill={COLOR[r.cat] || C.mute} fillOpacity=".9" />
           <text className="pn" textAnchor="middle" dy="4">{i + 1}</text>
         </motion.g>
@@ -67,6 +68,7 @@ function csv(rows) {
 }
 export function report(k, rows) {
   const W = 560, H = 340, P = 40, x = (v) => P + v * (W - 2 * P), y = (v) => H - P - v * (H - 2 * P);
+  const at = spread(rows.map((r) => ({ x: x(r.worse), y: y(r.better), r: 11 })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   const plot = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Better against Worse">
 <rect x="${P}" y="${P}" width="${W - 2 * P}" height="${H - 2 * P}" fill="none" stroke="${C.line}"/>
 <line x1="${x(.5)}" x2="${x(.5)}" y1="${P}" y2="${H - P}" stroke="${C.line}"/><line x1="${P}" x2="${W - P}" y1="${y(.5)}" y2="${y(.5)}" stroke="${C.line}"/>
@@ -74,7 +76,7 @@ export function report(k, rows) {
 <text x="${P + 8}" y="${H - P - 8}" class="q">Indifferent</text><text x="${W - P - 8}" y="${H - P - 8}" class="q" text-anchor="end">Must-be</text>
 <text x="${W / 2}" y="${H - 10}" class="s" text-anchor="middle">Worse: how much its absence hurts →</text>
 <text x="14" y="${H / 2}" class="s" text-anchor="middle" transform="rotate(-90 14 ${H / 2})">Better: how much it delights →</text>
-${rows.map((r, i) => `<circle cx="${x(r.worse)}" cy="${y(r.better)}" r="11" fill="${COLOR[r.cat] || C.mute}"/><text x="${x(r.worse)}" y="${y(r.better) + 4}" text-anchor="middle" class="dot">${i + 1}</text>`).join("")}</svg>`;
+${rows.map((r, i) => `<circle cx="${at[i].x}" cy="${at[i].y}" r="11" fill="${COLOR[r.cat] || C.mute}"/><text x="${at[i].x}" y="${at[i].y + 4}" text-anchor="middle" class="dot">${i + 1}</text>`).join("")}</svg>`;
   const count = (cat) => rows.filter((r) => r.cat === cat).length;
   const must = rows.filter((r) => r.cat === "M").map((r) => r.name);
   const body = stats([["Must-be", String(count("M")), "bad"], ["Performance", String(count("O")), "good"], ["Attractive", String(count("A"))], ["Indifferent", String(count("I"))]]) +

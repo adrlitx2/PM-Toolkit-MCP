@@ -4,7 +4,7 @@ import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "motion/react";
 import { uid, useSlice, useOther, updateOther } from "./lib/store.js";
 import { spring, fmt, useToast, Num, Text, Sel, Dots, Field, Slider, ExportMenu, mount, Tip, Count, Checks } from "./lib/ui.jsx";
-import { reportHTML, legend, stats, table, meter, esc, C } from "./lib/report.js";
+import { reportHTML, legend, stats, table, meter, esc, C, spread } from "./lib/report.js";
 import { SAMPLE as PSAMPLE, PKEY, validP } from "./lib/initiatives.js";
 import { AKEY, validA, SAMPLE, CRIT, DEFAULT_W, MODES, MODE_NAME, SENS, ZONES, analyze, toStudio } from "./lib/aiuse-model.js";
 export { SAMPLE };
@@ -21,6 +21,7 @@ function Plot({ items }) {
   const W = 520, H = 340, P = 44;
   const x = (v) => P + ((v - 0.5) / 5) * (W - 2 * P), y = (v) => H - P - ((v - 0.5) / 5) * (H - 2 * P);
   const maxH = Math.max(1, ...items.map((i) => i.hours));
+  const rad = (i) => 10 + 8 * Math.sqrt(i.hours / maxH), at = spread(items.map((i) => ({ x: x(i.ready), y: y(i.value), r: rad(i) })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tk-plot" role="img" aria-label="Business value against readiness for each use case">
       <rect x={x(3)} y={P} width={W - P - x(3)} height={y(3) - P} className="q-win" />
@@ -33,8 +34,8 @@ function Plot({ items }) {
       <text x={W / 2} y={H - 10} className="al" textAnchor="middle">Ready today →</text>
       <text x={13} y={H / 2} className="al" textAnchor="middle" transform={`rotate(-90 13 ${H / 2})`}>Business value →</text>
       {items.map((i, n) => (
-        <motion.g key={i.id} initial={false} animate={{ x: x(i.ready), y: y(i.value) }} transition={spring}>
-          <circle r={10 + 8 * Math.sqrt(i.hours / maxH)} fill={ZCOL[i.zone]} fillOpacity=".85" />
+        <motion.g key={i.id} initial={false} animate={{ x: at[n].x, y: at[n].y }} transition={spring}>
+          <circle r={rad(i)} fill={ZCOL[i.zone]} fillOpacity=".85" />
           <text className="pn" textAnchor="middle" dy="4">{n + 1}</text>
         </motion.g>
       ))}
@@ -58,13 +59,14 @@ function plotSVG(items) {
   const W = 560, H = 340, P = 40;
   const x = (v) => P + ((v - 0.5) / 5) * (W - 2 * P), y = (v) => H - P - ((v - 0.5) / 5) * (H - 2 * P);
   const maxH = Math.max(1, ...items.map((i) => i.hours));
+  const rad = (i) => 10 + 8 * Math.sqrt(i.hours / maxH), at = spread(items.map((i) => ({ x: x(i.ready), y: y(i.value), r: rad(i) })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Business value against readiness">
 <rect x="${x(3)}" y="${P}" width="${W - P - x(3)}" height="${y(3) - P}" fill="${C.soft}"/><rect x="${P}" y="${P}" width="${W - 2 * P}" height="${H - 2 * P}" fill="none" stroke="${C.line}"/>
 <line x1="${x(3)}" x2="${x(3)}" y1="${P}" y2="${H - P}" stroke="${C.line}"/><line x1="${P}" x2="${W - P}" y1="${y(3)}" y2="${y(3)}" stroke="${C.line}"/>
 <text x="${W - P - 8}" y="${P + 16}" class="q" text-anchor="end">Start here</text><text x="${P + 8}" y="${P + 16}" class="q">Plan for it</text>
 <text x="${W - P - 8}" y="${y(3) + 16}" class="q" text-anchor="end">Nice to have</text><text x="${P + 8}" y="${y(3) + 16}" class="q">Park it</text>
 <text x="${W / 2}" y="${H - 10}" class="s" text-anchor="middle">Ready today →</text><text x="14" y="${H / 2}" class="s" text-anchor="middle" transform="rotate(-90 14 ${H / 2})">Business value →</text>
-${items.map((i, n) => `<circle cx="${x(i.ready)}" cy="${y(i.value)}" r="${10 + 8 * Math.sqrt(i.hours / maxH)}" fill="${ZCOL[i.zone]}" fill-opacity=".85"/><text x="${x(i.ready)}" y="${y(i.value) + 4}" text-anchor="middle" class="dot">${n + 1}</text>`).join("")}</svg>`;
+${items.map((i, n) => `<circle cx="${at[n].x}" cy="${at[n].y}" r="${rad(i)}" fill="${ZCOL[i.zone]}" fill-opacity=".85"/><text x="${at[n].x}" y="${at[n].y + 4}" text-anchor="middle" class="dot">${n + 1}</text>`).join("")}</svg>`;
 }
 export function report(s, a = analyze(s)) {
   const body = stats([["Use cases", String(a.items.length)], ["Start here", String(a.start.length), a.start.length ? "good" : "warn"], ["Hours saved a month", fmt(a.hours)], ["Top pick", a.top?.name || "None"]]) +

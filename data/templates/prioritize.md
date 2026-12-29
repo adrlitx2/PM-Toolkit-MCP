@@ -71,7 +71,7 @@ Each bar shows how much of the score came from each method.
 | --- | --- | --- | --- |
 | #1 | Auto-import web form leads into the CRM | Complete | 41% of its score comes from RICE: reach 900, high impact, 80% confidence, 3 person-weeks. |
 | #2 | Text customers a crew arrival window | Complete | 41% of its score comes from RICE: reach 700, medium impact, 100% confidence, 2 person-weeks. |
-| #3 | Post-move review request | Complete | 53% of its score comes from RICE: reach 650, low impact, 100% confidence, 1 person-weeks. |
+| #3 | Post-move review request | Complete | 53% of its score comes from RICE: reach 650, low impact, 100% confidence, 1 person-week. |
 | #4 | Dispatcher drag-and-drop crew board | Complete | 74% of its score comes from the weighted matrix: customer value 4 of 5, strategic fit 4 of 5. |
 | #5 | Instant quote from inventory photos | Complete | 74% of its score comes from the weighted matrix: customer value 5 of 5, strategic fit 4 of 5. Within 5 points of #4, so it's a close call. |
 | #6 | B2B portal for property managers | Complete | 86% of its score comes from the weighted matrix: customer value 4 of 5, strategic fit 3 of 5. |

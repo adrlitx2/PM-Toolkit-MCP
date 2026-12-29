@@ -6,7 +6,7 @@ import { uid, useSlice } from "./lib/store.js";
 import { spring, fmt, useToast, Slider, Num, Sel, Dots, ExportMenu, mount, Tip, useRankDeltas, Moved } from "./lib/ui.jsx";
 import { useListTools } from "./lib/paste.jsx";
 import { read } from "./lib/paste-model.js";
-import { reportHTML, bars, legend, quadrant, stats, table, esc, C } from "./lib/report.js";
+import { reportHTML, bars, legend, quadrant, stats, table, esc, C, spread } from "./lib/report.js";
 import { IMPACT, CONF, CRITERIA, PROFILES, SAMPLE, PKEY, validP, score, ENABLE, enableOf, BASIS, basisOf, withDefaults, evidenceNeeded, verdict, rankLabel } from "./lib/initiatives.js";
 
 function Plot({ ranked }) {
@@ -15,6 +15,8 @@ function Plot({ ranked }) {
   const x = (e) => P + (Math.min(e, maxE) / maxE) * (W - 2 * P);
   const y = (v) => H - P - (v / 3) * (H - 2 * P);
   const midX = x(maxE / 2), midY = y(1.5);
+  const shown = ranked.filter((r) => [r.effort, r.impact, r.conf].every((v) => v !== "" && v != null) && Number.isFinite(+r.effort) && Number.isFinite(r.impact * r.conf));
+  const at = spread(shown.map((r) => ({ x: x(r.effort), y: y(r.impact * r.conf), r: 9 + (r.total / 100) * 9 })), { box: { x0: P, x1: W - P, y0: P, y1: H - P } });
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="tk-plot" role="img" aria-label="Impact against effort for each initiative">
       <rect x={P} y={P} width={midX - P} height={midY - P} className="q q-win" />
@@ -26,8 +28,8 @@ function Plot({ ranked }) {
       <rect x={P} y={P} width={W - 2 * P} height={H - 2 * P} className="frame" />
       <text x={W / 2} y={H - 8} className="al" textAnchor="middle">Effort, person-weeks →</text>
       <text x={12} y={H / 2} className="al" textAnchor="middle" transform={`rotate(-90 12 ${H / 2})`}>Impact × confidence →</text>
-      {ranked.filter((r) => [r.effort, r.impact, r.conf].every((v) => v !== "" && v != null) && Number.isFinite(+r.effort) && Number.isFinite(r.impact * r.conf)).map((r) => (
-        <motion.g key={r.id} initial={false} animate={{ x: x(r.effort), y: y(r.impact * r.conf) }} transition={spring}>
+      {shown.map((r, i) => (
+        <motion.g key={r.id} initial={false} animate={{ x: at[i].x, y: at[i].y }} transition={spring}>
           <circle r={9 + (r.total / 100) * 9} className="pt" />
           <text className="pn" textAnchor="middle" dy="4">{r.rank}</text>
         </motion.g>

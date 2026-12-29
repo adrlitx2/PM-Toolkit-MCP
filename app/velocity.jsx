@@ -9,8 +9,8 @@ import { BKEY, validB, SAMPLE as BSAMPLE, live } from "./lib/backlog-model.js";
 import { VKEY, validV, SAMPLE, analyze, burn } from "./lib/velocity-model.js";
 export { SAMPLE, analyze };
 
-const SITE = { done: "var(--accent)", commit: "var(--surface-2)", edge: "var(--border)", add: "var(--orange)", text: "var(--muted)", best: "var(--accent)", likely: "var(--blue)", worst: "var(--orange)", grid: "var(--border)" };
-const PRINT = { done: C.a, commit: C.soft, edge: C.line, add: C.o, text: C.mute, best: C.a, likely: C.b, worst: C.o, grid: C.line };
+const SITE = { bg: "var(--surface)", done: "var(--accent)", commit: "var(--surface-2)", edge: "var(--border)", add: "var(--orange)", text: "var(--muted)", best: "var(--accent)", likely: "var(--blue)", worst: "var(--orange)", grid: "var(--border)" };
+const PRINT = { bg: "#fff", done: C.a, commit: C.soft, edge: C.line, add: C.o, text: C.mute, best: C.a, likely: C.b, worst: C.o, grid: C.line };
 const sprintsWord = (n) => (n == null ? "never at this pace" : `${n} sprint${n === 1 ? "" : "s"}`);
 // With no sprints logged there is no pace yet, so there is no forecast, not a "never".
 const whenWord = (a, n) => (!a.sprints.length ? "no forecast yet" : a.remaining > 0 ? sprintsWord(n) : "no points left");
@@ -28,12 +28,14 @@ export function velocitySvg(a, P, W = 640) {
     return `<rect x="${x}" y="${y(s.committed)}" width="${bw}" height="${y(0) - y(s.committed)}" rx="3" style="fill:${P.commit};stroke:${P.edge}"><title>${esc(s.name)}: committed ${s.committed}</title></rect>` +
       `<rect x="${x + 5}" y="${y(s.done)}" width="${bw - 10}" height="${y(0) - y(s.done)}" rx="2" style="fill:${P.done};opacity:${inWin ? 1 : 0.45}"><title>${esc(s.name)}: finished ${s.done}</title></rect>` +
       (s.added ? `<rect x="${x + 5}" y="${y(s.done + s.added)}" width="${bw - 10}" height="${y(s.done) - y(s.done + s.added)}" rx="2" style="fill:${P.add};opacity:.75"><title>${esc(s.name)}: ${s.added} added after planning</title></rect>` : "") +
-      `<text x="${x + bw / 2}" y="${y(Math.max(s.committed, s.done + s.added)) - 5}" text-anchor="middle" style="font:600 12px sans-serif;fill:${P.text}">${s.done}</text>` +
       `<text x="${x + bw / 2}" y="${H - 12}" text-anchor="middle" style="font:11px sans-serif;fill:${P.text}">${esc(String(s.name || `S${i + 1}`).replace(/^Sprint\s*/i, "S"))}</text>`;
   }).join("");
+  // Each bar's number sits on a thin halo in the page colour, drawn after the average line, so the line never runs through it.
+  const ay = y(a.avg), numY = (s, i) => { const t = y(Math.max(s.committed, s.done + s.added)) - 5; return a.sprints.length && i >= winFrom && ay > t - 14 && ay < t + 4 ? Math.min(t, ay - 6) : t; };
+  const nums = a.sprints.map((s, i) => `<text x="${L + i * slot + slot / 2}" y="${numY(s, i)}" text-anchor="middle" style="font:600 12px sans-serif;fill:${P.text};paint-order:stroke;stroke:${P.bg};stroke-width:4px;stroke-linejoin:round">${s.done}</text>`).join("");
   const ax = L + Math.max(0, winFrom) * slot;
   const avg = a.sprints.length ? `<line x1="${ax}" x2="${W - G + 6}" y1="${y(a.avg)}" y2="${y(a.avg)}" style="stroke:${P.likely};stroke-width:2;stroke-dasharray:5 4"/><text x="${W - G + 10}" y="${y(a.avg) - 3}" style="font:600 11px sans-serif;fill:${P.likely}">Average</text><text x="${W - G + 10}" y="${y(a.avg) + 11}" style="font:600 11px sans-serif;fill:${P.likely}">${fmt(a.avg, 1)}</text>` : "";
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Points committed and finished each sprint, average ${fmt(a.avg, 1)}"><line x1="${L}" x2="${W - G}" y1="${y(0)}" y2="${y(0)}" style="stroke:${P.grid}"/>${bars}${avg}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Points committed and finished each sprint, average ${fmt(a.avg, 1)}"><line x1="${L}" x2="${W - G}" y1="${y(0)}" y2="${y(0)}" style="stroke:${P.grid}"/>${bars}${avg}${nums}</svg>`;
 }
 // Release burndown: points left after each future sprint at the best, likely and worst pace.
 export function burndownSvg(a, P, W = 640) {

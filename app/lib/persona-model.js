@@ -22,7 +22,8 @@ export const profile = (p) => PROFILE.map(([k, l]) => [l, String(p[k] || "").tri
 export function checks(p) {
   return [
     ["Has a clear role", words(p.role) >= 2],
-    ["Has the basics: age, occupation and location", ["age", "occupation", "location"].every((k) => String(p[k] || "").trim())],
+    // Age is optional: a persona from real research can leave it out, and a blank age shouldn't stop it counting as grounded.
+    ["Has the basics: occupation and location", ["occupation", "location"].every((k) => String(p[k] || "").trim())],
     ["Names at least one goal", lines(p.goals).length >= 1],
     ["Names at least one pain", lines(p.pains).length >= 1],
     ["Quotes a real person", words(p.quote) >= 4],
