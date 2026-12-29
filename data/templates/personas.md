@@ -36,7 +36,7 @@ Know who you're building for, and design first for the people who are both commo
 
 A persona sums up a group of real users: who they are, what they want to do, what gets in the way and a line in their own words. It keeps a team designing for people instead of for itself.
 
-Priority ranks personas by how many users they stand for, how much they're worth, how easy they are to reach and how much research backs them. Six checks flag personas that rest on a guess or leave out the basics, like occupation and location.
+Priority ranks personas by how many users they stand for, how much they're worth, how easy they are to reach and how much research backs them. Six checks flag personas that rest on a guess or leave out the basics, like age, occupation and location.
 
 ## Worked example
 
@@ -65,7 +65,7 @@ Design first for Dana, first-time renter moving across town, at 66 out of 100. 2
 
 ### Research checks
 
-| # | Persona | Has a clear role | Has the basics: occupation and location | Names at least one goal | Names at least one pain | Quotes a real person | Rests on research, not a guess |
+| # | Persona | Has a clear role | Has the basics: age, occupation and location | Names at least one goal | Names at least one pain | Quotes a real person | Rests on research, not a guess |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Dana | Yes | Yes | Yes | Yes | Yes | Yes |
 | 2 | Marcus | Yes | Yes | Yes | Yes | Yes | Yes |
