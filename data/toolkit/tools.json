@@ -137,8 +137,8 @@
     },
     {
       "id": "vpc",
-      "name": "Value Proposition Canvas",
-      "summary": "Set one customer's jobs, pains and gains against your offer and see how well it fits.",
+      "name": "Offer fit check",
+      "summary": "Rank what one customer needs, put your answer beside each need and see which gaps to close first.",
       "stage": "discover",
       "for": "Product managers, designers and researchers working out what customers need",
       "url": "/toolkit/vpc",
@@ -148,7 +148,6 @@
       "license": "CC BY 4.0 (credit required)",
       "asked": [
         "does our offer fit what customers need",
-        "customer pains and gains against our product",
         "product market fit check",
         "value proposition"
       ]
@@ -298,8 +297,8 @@
     },
     {
       "id": "bmc",
-      "name": "Business Model Canvas",
-      "summary": "Lay out the nine blocks of the business, check the money adds up and find the guesses to test first.",
+      "name": "Business bets",
+      "summary": "Rank the riskiest bets the business rests on and check the money adds up, with the Business Model Canvas as a second view.",
       "stage": "decide",
       "for": "Product managers and leads choosing what to build and making the case for it",
       "url": "/toolkit/bmc",

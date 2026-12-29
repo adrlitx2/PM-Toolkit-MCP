@@ -39,7 +39,7 @@ Nothing you send is stored. Every answer carries the credit line and license.
 - `journey`: Customer journey map
 - `problems`: Problem statements
 - `jobs`: Jobs to be done
-- `vpc`: Value Proposition Canvas
+- `vpc`: Offer fit check
 - `opportunity`: Opportunity scoring
 - `ost`: Opportunity solution tree
 - `kano`: Kano analyzer
@@ -50,7 +50,7 @@ Nothing you send is stored. Every answer carries the credit line and license.
 
 **Decide** (pick what to build, with people, risk and return in view)
 
-- `bmc`: Business Model Canvas
+- `bmc`: Business bets
 - `stakeholders`: Stakeholder map
 - `risk`: Risk matrix
 - `aiuse`: AI use-case picker

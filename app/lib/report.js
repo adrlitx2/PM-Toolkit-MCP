@@ -125,16 +125,18 @@ export function typo(t) {
 }
 // Applies typo() to the words of headings and chart labels only, never to tags, attributes, styles or scripts.
 export const typoHTML = (html) => String(html).replace(/(<(h1|h2|text|tspan)\b[^>]*>)([^<]*)/g, (m, open, tag, words) => open + typo(words));
-export function reportHTML({ title, kicker, summary, body }) {
+// license: only for a report built on someone else's work, whose own terms replace CC BY 4.0. { name, url, line, about }
+export function reportHTML({ title, kicker, summary, body, license }) {
+  const LIC = license?.url || LICENSE_URL, LICN = license?.name || "CC BY 4.0";
   const date = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
   // A sentence that already ends in a full stop doesn't get a second one.
   const once = (t) => String(t ?? "").replace(/([^.\s])\.\.(?=[\s<]|$)/g, "$1.").replace(/([.!?]”)\.(?=[\s<]|$)/g, "$1");
   body = once(body); summary = once(summary);
   return typoHTML(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="author" content="${AUTHOR}"><meta name="creator" content="${AUTHOR}"><meta name="copyright" content="${AUTHOR}. Shared under CC BY 4.0, credit required."><meta name="dcterms.creator" content="${AUTHOR}"><meta name="dcterms.license" content="${LICENSE_URL}"><meta name="dcterms.source" content="${SITE}"><meta name="generator" content="${FOOTER_LINE}">
-<link rel="author" href="${SITE}"><link rel="license" href="${LICENSE_URL}">
-<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: title, author: { "@type": "Person", name: AUTHOR, url: SITE }, creator: { "@type": "Person", name: AUTHOR, url: SITE }, copyrightHolder: { "@type": "Person", name: AUTHOR }, license: LICENSE_URL, isBasedOn: SITE + "/toolkit" }).replace(/</g, "\\u003c")}</script>
+<meta name="author" content="${AUTHOR}"><meta name="creator" content="${AUTHOR}"><meta name="copyright" content="${license ? license.line : `${AUTHOR}. Shared under CC BY 4.0, credit required.`}"><meta name="dcterms.creator" content="${AUTHOR}"><meta name="dcterms.license" content="${LIC}"><meta name="dcterms.source" content="${SITE}"><meta name="generator" content="${FOOTER_LINE}">
+<link rel="author" href="${SITE}"><link rel="license" href="${LIC}">
+<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@type": "CreativeWork", name: title, author: { "@type": "Person", name: AUTHOR, url: SITE }, creator: { "@type": "Person", name: AUTHOR, url: SITE }, ...(license ? {} : { copyrightHolder: { "@type": "Person", name: AUTHOR } }), license: LIC, isBasedOn: license?.about || SITE + "/toolkit" }).replace(/</g, "\\u003c")}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--a:${C.a};--b:${C.b};--o:${C.o};--ink:${C.ink};--mute:${C.mute};--line:${C.line};--soft:${C.soft}}
@@ -164,13 +166,13 @@ table.swot{table-layout:fixed;border-collapse:separate;border-spacing:8px;margin
 .box{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:14px;white-space:pre-wrap}
 ul.check{list-style:none;padding:0;margin:0;font-size:14px}ul.check li{padding:4px 0}
 footer{margin-top:40px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--mute)}footer p{margin:2px 0}footer .credit{font:600 12px "Space Grotesk",sans-serif;color:var(--ink)}footer a{color:inherit}
-@media(max-width:520px){table:not(.swot){display:block;overflow-x:auto}svg{max-width:100%;height:auto}}@media print{body{background:#fff}main{border:0;margin:0;padding:0;max-width:none}h2{break-after:avoid}.col,.row,svg,table{break-inside:avoid}@page{margin:16mm 16mm 18mm;@bottom-center{content:"${FOOTER_LINE.replace(/'/g, "\\2019")} · CC BY 4.0";font:500 8.5pt "DM Sans",sans-serif;color:#8a9096}}}
+@media(max-width:520px){table:not(.swot){display:block;overflow-x:auto}svg{max-width:100%;height:auto}}@media print{body{background:#fff}main{border:0;margin:0;padding:0;max-width:none}h2{break-after:avoid}.col,.row,svg,table{break-inside:avoid}@page{margin:16mm 16mm 18mm;@bottom-center{content:"${FOOTER_LINE.replace(/'/g, "\\2019")} · ${LICN}";font:500 8.5pt "DM Sans",sans-serif;color:#8a9096}}}
 @media(max-width:700px){main{padding:24px;margin:0;border-radius:0}.split{grid-template-columns:1fr}}
 </style></head><body><main>
 <header><img src="${LOGO}" alt=""><span class="who">Adam Roorda · Product toolkit</span><span class="date">${date}</span></header>
 <p class="kicker">${esc(kicker)}</p><h1>${esc(title)}</h1>${summary ? `<p class="summary">${esc(summary)}</p>` : ""}
 ${body}
-<footer><p class="credit">Made with Adam Roorda's PM Toolkit · <a href="${SITE}/toolkit">adamroorda.com</a></p><p>Free to use and adapt under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>. Please keep this credit in copies and derived versions. The numbers are whatever was entered, so check them before you share.</p></footer>
+<footer><p class="credit">Made with Adam Roorda's PM Toolkit · <a href="${SITE}/toolkit">adamroorda.com</a></p><p>${license ? esc(license.line) + ` <a href="${LIC}" rel="license">${esc(LICN)}</a>.` : `Free to use and adapt under <a href="${LICENSE_URL}" rel="license">CC BY 4.0</a>. Please keep this credit in copies and derived versions.`} The numbers are whatever was entered, so check them before you share.</p></footer>
 </main></body></html>`);
 }
 
