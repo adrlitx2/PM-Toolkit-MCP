@@ -1,5 +1,6 @@
 // How an assistant should ask a person for a tool's numbers: what to ask, why it matters, and where each answer goes.
-// get_sample_input returns the guide ahead of the made-up example. Tools without an entry here work as before.
+// get_sample_input returns the guide ahead of the made-up example. The first five are here and the rest are in guides-more.mjs.
+import { MORE } from "./guides-more.mjs";
 // ask: one message to the user. why: the reason to give with it. into: the input fields it fills.
 // pull: what to look for in something the user shares, and what may be worked out from it.
 // need: the tool can't answer without it. guess: how to help someone who doesn't know. Never set it where a guess would be made-up data.
@@ -69,6 +70,8 @@ export const GUIDES = {
   },
 };
 
+for (const [id, g] of Object.entries(MORE)) GUIDES[id] ??= g;
+
 const RULES = [
   "If the user has already given every answer marked needed, ask nothing: run the tool now, and start your reply with the values you used so they can correct them.",
   "Otherwise question 1 comes first: ask if they already have something to work from. If they've said they do, ask them to share it. If they have nothing, go to question 2.",
@@ -80,10 +83,11 @@ const RULES = [
   "Nothing from the made-up example goes into their input: no names, numbers or dates. Leave out what they didn't give you.",
 ];
 
-export function guideText(id, name) {
+// own: the key a tool's own fields go under when it takes other tools' data beside them.
+export function guideText(id, name, { own = "" } = {}) {
   const g = GUIDES[id];
   if (!g) return "";
-  return [`# How to fill in ${name} with the user`, ...RULES.map((r) => `- ${r}`), "", "Questions:",
+  return [`# How to fill in ${name} with the user`, ...RULES.map((r) => `- ${r}`), "", ...(own ? [`Everything goes under "${own}", except a field that starts with another tool's key.`, ""] : []), "Questions:",
     ...g.questions.map((q, i) => `${i + 1}. ${q.ask}${q.need ? " (needed)" : ""}\n   Why: ${q.why}\n   Goes in: ${q.into}${q.pull ? `\n   From their data: ${q.pull}` : ""}${q.guess ? `\n   If they're stuck: ${q.guess}` : ""}${q.noGuess ? `\n   No guessing: ${q.noGuess}` : ""}`), "",
     `Marking a guess: ${g.mark}`, ...(g.gap ? [`Gaps: ${g.gap}`] : []), `Optional: ${g.optional}`, ...(g.leaveOut ? [`Leave out: ${g.leaveOut}.`] : [])].join("\n");
 }
@@ -91,31 +95,73 @@ export const guideData = (id) => (GUIDES[id] ? { rules: RULES, ...GUIDES[id] } :
 
 // Entries copied from the made-up example into someone's own input, so the answer can say so.
 const texts = (v, out = []) => { if (typeof v === "string") v.split("\n").forEach((s) => { if (s.trim().length > 14) out.push(s.trim()); }); else if (v && typeof v === "object") Object.values(v).forEach((x) => texts(x, out)); return out; };
-export function fromExample(input, sample) {
-  const known = new Set(texts(sample));
+// fixed: answers a tool only takes from a set list, which aren't copied from anywhere.
+export function fromExample(input, sample, fixed = new Set()) {
+  const known = new Set(texts(sample).filter((s) => !fixed.has(s)));
   return [...new Set(texts(input).filter((s) => known.has(s)))];
 }
 
 // The guide says to leave out what the user didn't give, so fill those places with blanks the method and its report can read.
-// Only missing fields change, and never to a number: an answer nobody gave still shows as missing.
-const OUT = {
-  risk: { top: { title: "Risk matrix" }, rows: { items: { name: "Unnamed risk", response: "Not set", plan: "", owner: "" } } },
-  prioritize: { top: { scenario: "Priorities" } },
-  prd: { in: "prd", rows: { metrics: { name: "", baseline: "", target: "", unit: "" }, stories: { as: "", want: "", so: "", pri: "Should", ac: "" }, risks: { text: "", likelihood: "", impact: "", plan: "" } } },
-  roadmap: { in: "roadmap", top: { title: "Roadmap", pins: {}, extras: [], themes: {} } },
-  pricing: { top: { title: "Pricing", tiers: [] }, rows: { tiers: { name: "", price: "", mix: "", has: "" } } },
+// Only missing fields change. A number is only ever left blank, never made up; settings get the tool's own defaults.
+const TEXT = {
+  risk: { title: "Risk matrix", "items[].name": "Unnamed risk", "items[].response": "Not set", "items[].plan": "", "items[].owner": "" },
+  prioritize: { scenario: "Priorities" },
+  prd: { ...Object.fromEntries(["name", "unit"].map((k) => [`metrics[].${k}`, ""])), ...Object.fromEntries(["as", "want", "so", "ac"].map((k) => [`stories[].${k}`, ""])), "stories[].pri": "Should", "risks[].text": "", "risks[].plan": "" },
+  roadmap: { title: "Roadmap", pins: {}, extras: [], themes: {}, "extras[].name": "Unnamed item" },
+  pricing: { title: "Pricing", tiers: [], "tiers[].name": "", "tiers[].has": "" },
+  aiuse: { weights: { value: 30, feas: 20, data: 20, safe: 15, adopt: 15 }, "items[].name": "Unnamed task" },
+  timeaudit: { target: {}, lost: [] },
+  interviews: { points: [], people: [] },
+  competitors: { "criteria[].name": "Unnamed" },
+  decisions: { "items[].name": "Unnamed decision", "items[].criteria": [], "items[].options": [], "items[].options[].name": "Unnamed option" },
+  deps: { edges: [] },
+  evals: { minN: 5, cases: [], "criteria[].name": "Unnamed bar" },
+  experiments: { "items[].name": "Unnamed test" },
+  funnel: { period: "" },
+  kpi: { "usage.rows": [] },
+  journey: { "stages[].name": "Unnamed stage" },
+  kano: { "items[].name": "Unnamed feature" },
+  launch: { stages: [], "stages[].name": "Unnamed step", "items[].name": "Unnamed item" },
+  market: { weights: { size: 35, growth: 20, access: 25, fit: 20 }, "items[].name": "Unnamed segment" },
+  northstar: { "inputs[].kind": "" },
+  okr: { "objectives[].krs": [] },
+  opportunity: { "items[].name": "Unnamed need" },
+  ost: { "opps[].name": "Unnamed need", "opps[].sols": [], "opps[].sols[].name": "Unnamed idea", "opps[].sols[].exps": [], "opps[].sols[].exps[].kind": "" },
+  personas: { "items[].name": "Unnamed", "items[].role": "" },
+  retro: { mood: [0, 0, 0, 0, 0], actions: [], "notes[].text": "", "actions[].text": "" },
+  review: { question: "", facts: [], risks: [], needs: [], "options[].name": "Unnamed option" },
+  roi: { months: 24, "items[].name": "Unnamed feature" },
+  sprint: { burn: [] },
+  stakeholders: { "people[].name": "Unnamed" },
+  survey: { responses: [], themes: [] },
+  swot: { s: [], w: [], o: [], t: [], "t[].name": "" },
+  update: { overall: "", headline: "", wins: [], misses: [], metrics: [], risks: [], decisions: [], asks: [], next: [] },
+  vpc: { answers: [], "needs[].kind": "problem" },
+  estimate: { "items[].title": "Unnamed story" },
 };
+const NUMBERS = {
+  prd: ["metrics[].baseline", "metrics[].target", "risks[].likelihood", "risks[].impact"],
+  roadmap: ["extras[].effort"], pricing: ["tiers[].price", "tiers[].mix"],
+  evals: ["criteria[].weight"], funnel: ["stages[].now"], jobs: ["items[].imp", "items[].sat"], northstar: ["inputs[].weight"], okr: ["objectives[].krs[].conf"],
+  ost: ["opps[].importance", "opps[].satisfaction", "opps[].sols[].impact", "opps[].sols[].effort"], roi: ["team"], swot: ["s[].w", "w[].w", "o[].w", "t[].w"],
+};
+const OWN = ["prd", "roadmap", "deps", "evals", "experiments", "journey", "launch", "northstar", "okr", "retro", "roi", "sprint", "stakeholders", "update"];
 const obj = (v) => v && typeof v === "object" && !Array.isArray(v);
 const put = (to, from) => { for (const [k, v] of Object.entries(from)) if (to[k] === undefined || to[k] === null) to[k] = structuredClone(v); };
-export function withBlanks(id, input) {
-  const o = OUT[id];
-  if (!o) return input;
-  const s = structuredClone(input), t = o.in ? s[o.in] : s;
+const fill = (v, [k, ...rest], blank) => {
+  if (Array.isArray(v)) return v.forEach((x) => fill(x, [k, ...rest], blank));
+  if (!obj(v)) return;
+  if (rest.length) fill(v[k], rest, blank); else put(v, { [k]: blank });
+};
+// numbers: false leaves missing numbers missing, so a check can still say what isn't there.
+export function withBlanks(id, input, { numbers = true } = {}) {
+  if (!TEXT[id] && !NUMBERS[id]) return input;
+  const s = structuredClone(input), t = OWN.includes(id) && obj(s[id]) ? s[id] : id === "prd" || id === "roadmap" ? null : s;
   if (!obj(t)) return s;
-  put(t, o.top || {});
-  for (const [k, row] of Object.entries(o.rows || {})) if (Array.isArray(t[k])) t[k].filter(obj).forEach((x) => put(x, row));
+  for (const [path, blank] of Object.entries(TEXT[id] || {})) fill(t, path.replace(/\[\]/g, "").split("."), blank);
+  if (numbers) for (const path of NUMBERS[id] || []) fill(t, path.replace(/\[\]/g, "").split("."), "");
   if (id === "risk" && Array.isArray(t.items)) t.items.filter(obj).forEach((x) => put(x, { l: "", i: "", l2: x.l ?? "", i2: x.i ?? "" }));
   if (id === "roadmap" && obj(t.lanes)) for (const [k, label] of [["now", "Now"], ["next", "Next"], ["later", "Later"]]) { put(t.lanes, { [k]: {} }); if (obj(t.lanes[k])) put(t.lanes[k], { label, window: "", capacity: "", note: "" }); }
-  if (id === "roadmap" && Array.isArray(t.extras)) t.extras.filter(obj).forEach((x, n) => put(x, { id: `x${n + 1}`, name: "Unnamed item", effort: "" }));
+  if (id === "roadmap" && Array.isArray(t.extras)) t.extras.filter(obj).forEach((x, n) => put(x, { id: `x${n + 1}` }));
   return s;
 }

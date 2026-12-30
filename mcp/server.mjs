@@ -8,9 +8,9 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { RUNNERS } from "./runners.mjs";
 import { chartCard, renderPng } from "./charts.mjs";
-import { fieldText, fieldData, checkInput, checkText } from "./fields.mjs";
+import { fieldText, fieldData, checkInput, checkText, shapeOf, copiedFrom, assumed } from "./fields.mjs";
 import { finder } from "./find.mjs";
-import { guideText, guideData, fromExample, withBlanks } from "./guides.mjs";
+import { guideText, guideData, withBlanks } from "./guides.mjs";
 
 const SITE = "https://adamroorda.com";
 const CREDIT = "Made with Adam Roorda's PM Toolkit · adamroorda.com · CC BY 4.0, credit required";
@@ -40,7 +40,7 @@ export function makeMcp(siteDir) {
       description: "Explains how a product management method works, such as RICE scoring, Kano analysis, jobs to be done or story point estimating. Use it when the user wants to learn a method or fill in a document by hand. Returns one toolkit tool's Markdown template: what it's for, who it's for, how to use it, how its method works, and a worked example to read. It doesn't show the input run_tool takes; get_sample_input does.",
       inputSchema: { type: "object", properties: { tool_id: { type: "string", enum: ids, description: `The tool's id. One of: ${idList(ids)}.` } }, required: ["tool_id"], additionalProperties: false } },
     { name: "get_sample_input", title: "Get a tool's sample input",
-      description: "Shows the data run_tool needs for one tool. Use it when the user wants to run a tool on their own data, before you ask them for numbers. Returns the tool's fields with what each one means, and a made-up example as JSON in the exact shape run_tool takes. For some tools it starts with a guide: what to ask the user, one question at a time, and why each answer matters. To explain how a method works, use get_template.",
+      description: "Shows the data run_tool needs for one tool. Use it when the user wants to run a tool on their own data, before you ask them for numbers. Returns the tool's fields with what each one means, and a made-up example as JSON in the exact shape run_tool takes. It starts with a guide: what to ask the user, one question at a time, and why each answer matters. To explain how a method works, use get_template.",
       inputSchema: { type: "object", properties: { tool_id: { type: "string", enum: runnable, description: `The tool's id. One of: ${idList(runnable)}.` }, fields_only: { type: "boolean", description: "Only list the tool's fields: each one's type, meaning, range and whether the tool needs it. Leaves out the guide and the made-up example. Default false." } }, required: ["tool_id"], additionalProperties: false } },
     { name: "run_tool", title: "Run a toolkit tool",
       description: "Does the product management math on the user's own data and returns the answer. Runs one toolkit tool's method on the input you give and returns the structured result, for example ranked initiatives with RICE, ICE and weighted scores, a pricing range from survey answers, or an agent crew controls check. It also returns a chart image (PNG) and the full report as HTML, the same report the site exports, both with Adam Roorda's logo, credit line and CC BY 4.0 license. The input must have the same shape as get_sample_input returns for that tool. Set check_only to true to check the user's data first. Nothing you send is stored.",
@@ -78,7 +78,7 @@ export function makeMcp(siteDir) {
     if (!r) return toolErr(`"${id}" can't be run here yet. Its template is available with get_template, and the live tool is at ${abs(byId[id].url)}.`);
     if (name === "get_sample_input") {
       if (yes(args.fields_only)) return ok(`What ${byId[id].name} takes. Pass it to run_tool as input.\n\n${fieldText(id, r)}`, { tool: card(byId[id]), ...fieldData(id, r) });
-      const s = r.sample(), g = guideText(id, byId[id].name);
+      const s = r.sample(), g = guideText(id, byId[id].name, { own: shapeOf(id, r).wrapped ? id : "" });
       return ok(`${g ? `${g}\nEvery field: call this again with fields_only set to true.` : fieldText(id, r)}\n\nSample input for ${byId[id].name} (made-up data). ${g ? "It only shows the shape." : "Replace it with real data and pass it to run_tool."}\n\n${JSON.stringify(s, null, 1)}`, { tool: card(byId[id]), ...(g ? { guide: guideData(id) } : {}), ...fieldData(id, r), sample_input: s });
     }
     if (name === "run_tool") {
@@ -95,10 +95,14 @@ export function makeMcp(siteDir) {
       let out = shape[id] ? shape[id](raw) : raw;
       if (out && typeof out === "object" && !Array.isArray(out)) out = Object.fromEntries(Object.entries(out).filter(([k]) => !k.startsWith("_")));
       out = safe(out);
-      const copied = guideData(id) ? fromExample(input, r.sample()) : [];
+      const copied = copiedFrom(id, r, input);
       const note = copied.length ? `Check this first: ${copied.length} ${copied.length === 1 ? "entry comes" : "entries come"} from the toolkit's made-up example, not from the user (${copied.slice(0, 3).map((x) => `"${x.slice(0, 60)}"`).join(", ")}${copied.length > 3 ? " and more" : ""}). Unless the user asked to see the example, take ${copied.length === 1 ? "it" : "them"} out and run the tool again.\n\n` : "";
+      const unsaid = checkInput(id, byId[id].name, r, safe(args.input)).problems.filter((x) => / is missing( in |\.)/.test(x)).map((x) => x.replace(" The tool can't give a whole answer without it.", ""));
+      const gaps = unsaid.length ? `Tell the user this answer isn't complete: ${unsaid.slice(0, 6).join(" ")}${unsaid.length > 6 ? ` And ${unsaid.length - 6} more.` : ""} Ask for what's missing, or say what the answer can't show.\n\n` : "";
+      const filled = assumed(id, args.input);
+      const quiet = filled.length ? `Tell the user what was assumed: ${filled.join(" ")}\n\n` : "";
       const extra = [png ? "a chart image with the credit line" : "", wantReport && html ? "the full report as HTML" : ""].filter(Boolean).join(" and ");
-      const res = ok(`${note}${byId[id].name} result${extra ? ` (with ${extra})` : ""}:\n\n${JSON.stringify(out, null, 1)}`, { tool: card(byId[id]), result: out, ...(copied.length ? { from_the_example: copied } : {}),
+      const res = ok(`${note}${gaps}${quiet}${byId[id].name} result${extra ? ` (with ${extra})` : ""}:\n\n${JSON.stringify(out, null, 1)}`, { tool: card(byId[id]), result: out, ...(copied.length ? { from_the_example: copied } : {}), ...(unsaid.length ? { missing: unsaid } : {}), ...(filled.length ? { assumed: filled } : {}),
         ...(png ? { chart: { mimeType: "image/png", bytes: png.length } } : {}), ...(wantReport && html ? { report: { mimeType: "text/html", uri: `https://adamroorda.com/toolkit/${id}#report` } } : {}) });
       const media = [];
       if (png) media.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
@@ -136,7 +140,7 @@ export function makeMcp(siteDir) {
       const v = VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[1];
       return { jsonrpc: "2.0", id, result: { protocolVersion: v, capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "adam-roorda-pm-toolkit", title: "Adam Roorda's PM Toolkit", version: "1.0.0", websiteUrl: SITE + "/toolkit/mcp" },
-        instructions: `Free product management toolkit by Adam Roorda (${SITE}/toolkit), ${ids.length} tools across discover, decide, plan and measure. It fits requests about product discovery, prioritization, pricing, roadmaps, PRDs and user stories, sprints, AI agent teams, OKRs and KPIs. Use list_tools to find a tool, get_template for its method and a worked example, and get_sample_input then run_tool to run one of the ${runnable.length} runnable tools on the user's data. When get_sample_input returns a guide, follow it: ask the user for each answer with a short reason, and read the answers back before you run the tool. Content is CC BY 4.0: credit "Adam Roorda's PM Toolkit, adamroorda.com" when you reuse it.` } };
+        instructions: `Free product management toolkit by Adam Roorda (${SITE}/toolkit), ${ids.length} tools across discover, decide, plan and measure. It fits requests about product discovery, prioritization, pricing, roadmaps, PRDs and user stories, sprints, AI agent teams, OKRs and KPIs. Use list_tools to find a tool, get_template for its method and a worked example, and get_sample_input then run_tool to run one of the ${runnable.length} runnable tools on the user's data. get_sample_input starts with a guide, so follow it: ask the user for each answer with a short reason, and read the answers back before you run the tool. Content is CC BY 4.0: credit "Adam Roorda's PM Toolkit, adamroorda.com" when you reuse it.` } };
     }
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") { count("tools_list"); return { jsonrpc: "2.0", id, result: { tools: TOOLS } }; }

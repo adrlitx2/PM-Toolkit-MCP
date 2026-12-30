@@ -130,15 +130,36 @@ const ALSO = {
 };
 for (const id of ["aifit", "dataready", "aicost", "rai", "aitrust", "drift"]) ALSO[id] = { settings: "Optional: the team's own weights and cutoffs. Leave out for the defaults" };
 const noted = Object.fromEntries(Object.keys(F).map((id) => [id, { ...F[id], ...ALSO[id] }]));
+// Answers a tool reads as something when they're left out, so the person hears about it.
+const QUIET = {
+  agents: [["crews", ["publish", "prod", "spend", "spawn"], "counted as no"]],
+  launch: [["items", ["blocker"], "counted as not blocking the launch"]],
+  timeaudit: [["items", ["ai"], "counted as AI drafting it when it's admin work, and as none otherwise"]],
+  stakeholders: [["people", ["st"], "average_stance shows 0, which is not the same as neutral"]],
+  sprint: [["team", ["off"], "counted as no days off"]],
+};
+export function assumed(id, input) {
+  const own = isObj(input?.[id]) ? input[id] : input, out = [];
+  for (const [list, keys, how] of QUIET[id] || []) for (const k of keys) {
+    const rows = (Array.isArray(own?.[list]) ? own[list] : []).filter((x) => isObj(x) && (blank(x[k]) || (isObj(x[k]) && !Object.keys(x[k]).length)));
+    if (!rows.length) continue;
+    const d = F[id][`${list}.${k}`], g = gist(Array.isArray(d) ? d[0] : d);
+    out.push(`${g ? `${g} ("${k}")` : `"${k}"`} wasn't given for ${some(rows.map((x, i) => say(x.name || x.role || `row ${i + 1}`)), 4)}: ${how}.`);
+  }
+  return out;
+}
+export const copiedFrom = (id, r, input) => fromExample(input, shapeOf(id, r).sample, new Set(shapeOf(id, r).fields.flatMap((f) => f.options || [])));
 
 // Runs the tool quietly and says whether it gives a whole answer: null if it does, or why not.
 const holes = (html) => (String(html).replace(/<(script|style)[\s\S]*?<\/\1>/g, "").replace(/<[^>]+>/g, " ").match(/\b(undefined|NaN)\b/g) || []).length;
 function breaks(id, r, input) {
   try {
-    const s = withBlanks(id, structuredClone(input));
+    const s = withBlanks(id, structuredClone(input), { numbers: false });
     if (r.valid && !r.valid(s)) return "shape";
     const raw = r.run(s), html = r.report ? r.report(s, raw) : "";
-    return holes(html) ? "gaps" : null;
+    // health compares progress with time gone, so it has no value before a goal's period starts.
+    const lost = JSON.stringify(raw, (k, v) => (typeof v === "number" && !Number.isFinite(v) && k !== "health" ? "\u0000" : v)).includes("\\u0000");
+    return holes(html) || lost ? "gaps" : null;
   } catch { return "error"; }
 }
 const drop = (v, path) => { const [k, ...rest] = path; if (Array.isArray(v)) return v.forEach((x) => drop(x, path)); if (!isObj(v)) return; if (rest.length) drop(v[k], rest); else delete v[k]; };
@@ -198,7 +219,8 @@ export function checkInput(id, name, r, input) {
     if (n.type === "number") {
       if (typeof v !== "number") { if (typeof v === "string" && v.trim() && Number.isFinite(+v)) { notes.push(`${at} is text (${say(v)}). Send it as a number, without quotes.`); v = +v; } else return problems.push(`${at} is ${say(v)}. It needs a plain number${n.minimum !== undefined ? ` from ${n.minimum} to ${n.maximum}` : ", without units or symbols"}.`); }
       if (n.minimum !== undefined && (v < n.minimum || v > n.maximum)) problems.push(`${at} is ${v}. It goes from ${n.minimum} to ${n.maximum}${n.maximum === 1 && v > 1 && v <= 100 ? `, so write ${v}% as ${v / 100}` : ""}.`);
-    } else if (n.enum) { if (!n.enum.includes(v)) problems.push(`${at} is ${say(v)}. Use one of: ${n.enum.filter((o) => o !== "").join(", ")}${n.enum.includes("") ? ", or leave it blank" : ""}.${/ = |^up if/.test(n.description || "") ? ` Here ${n.description}.` : ""}`); }
+    } else if (/as \{ name/.test(n.description || "") && isObj(v)) return;
+    else if (n.enum) { if (!n.enum.includes(v)) problems.push(`${at} is ${say(v)}. Use one of: ${n.enum.filter((o) => o !== "").join(", ")}${n.enum.includes("") ? ", or leave it blank" : ""}.${/ = |^up if/.test(n.description || "") ? ` Here ${n.description}.` : ""}`); }
     else if (n.type === "boolean") { if (typeof v !== "boolean") problems.push(`${at} is ${say(v)}. It needs true or false.`); }
     else if (n.type === "string") {
       if (typeof v === "object") problems.push(`${at} is ${say(v)}. It needs text.`);
@@ -270,7 +292,8 @@ export function checkInput(id, name, r, input) {
     else if (rows.length ? rows.every((k) => !own[k]?.length) : !Object.values(own).some((v) => !blank(v) && (typeof v !== "object" || Object.values(v).some((x) => !blank(x))))) problems.push(`There's nothing to work on yet${rows.length ? `: ${some(rows)} ${rows.length > 1 ? "are" : "is"} empty` : ""}.`);
   }
   if (!problems.length) { const b = breaks(id, r, input); if (b) problems.push(`${name} can't give a whole answer from this yet.${left.length ? " The most likely cause is something left out, listed below." : " Compare it with the made-up example."}`); }
-  const copied = fromExample(input, s.sample);
+  notes.push(...assumed(id, input));
+  const copied = copiedFrom(id, r, input);
   if (copied.length) notes.push(`${copied.length === 1 ? "One entry matches" : `${copied.length} entries match`} the toolkit's made-up example (${some(copied.map((x) => say(x)), 3)}). Take ${copied.length === 1 ? "it" : "them"} out unless the user gave ${copied.length === 1 ? "it" : "them"}.`);
   return { ready: !problems.length, problems, left_out: left, notes };
 }
