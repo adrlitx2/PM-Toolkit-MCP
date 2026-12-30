@@ -175,6 +175,13 @@ export function makeMcp(siteDir) {
       if (over) return;
       let msg;
       try { msg = JSON.parse(buf); } catch { return send(res, 400, rpcErr(null, -32700, "Parse error")); }
+      // After initialize, a client names its MCP version in this header. A version this server doesn't speak gets 400 (MCP spec 2025-11-25, transports).
+      const pv = req.headers["mcp-protocol-version"];
+      const isInit = (m) => m?.method === "initialize";
+      if (pv !== undefined && !VERSIONS.includes(pv) && !(Array.isArray(msg) ? msg.some(isInit) : isInit(msg))) {
+        count("error", { outcome: "bad-version" });
+        return send(res, 400, { jsonrpc: "2.0", id: Array.isArray(msg) ? null : msg?.id ?? null, error: { code: -32600, message: `Unsupported MCP-Protocol-Version: ${String(pv).slice(0, 40)}. Supported: ${VERSIONS.join(", ")}.`, data: { supported: VERSIONS } } });
+      }
       try {
         if (Array.isArray(msg)) {
           if (msg.length > 20) return send(res, 400, rpcErr(null, -32600, "Too many messages in one batch."));
