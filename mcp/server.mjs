@@ -52,6 +52,8 @@ export function makeMcp(siteDir) {
   const ok = (text, data) => ({ content: [{ type: "text", text }, { type: "text", text: CREDIT }], structuredContent: { ...data, ...LICENSE } });
   const toolErr = (text) => ({ content: [{ type: "text", text }], isError: true });
   const safe = (v) => JSON.parse(JSON.stringify(v), (k, x) => (k === "__proto__" || k === "constructor" || k === "prototype" ? undefined : x));
+  // Some assistants send true and false as text, so both count.
+  const yes = (v) => v === true || v === "true", no = (v) => v === false || v === "false";
   // Smaller, readable results where the raw analysis repeats whole records.
   const shape = { agents: (a) => ({ ...a, load: a.load.map((r) => ({ id: r.id, name: r.name, about: r.about, over: r.over, total: r.total, ...Object.fromEntries(Object.entries(r.by).map(([k, l]) => [k, l.map((c) => c.name)])) })) }) };
 
@@ -75,19 +77,19 @@ export function makeMcp(siteDir) {
     const r = RUNNERS[id];
     if (!r) return toolErr(`"${id}" can't be run here yet. Its template is available with get_template, and the live tool is at ${abs(byId[id].url)}.`);
     if (name === "get_sample_input") {
-      if (args.fields_only === true) return ok(`What ${byId[id].name} takes. Pass it to run_tool as input.\n\n${fieldText(id, r)}`, { tool: card(byId[id]), ...fieldData(id, r) });
+      if (yes(args.fields_only)) return ok(`What ${byId[id].name} takes. Pass it to run_tool as input.\n\n${fieldText(id, r)}`, { tool: card(byId[id]), ...fieldData(id, r) });
       const s = r.sample(), g = guideText(id, byId[id].name);
       return ok(`${g ? `${g}\nEvery field: call this again with fields_only set to true.` : fieldText(id, r)}\n\nSample input for ${byId[id].name} (made-up data). ${g ? "It only shows the shape." : "Replace it with real data and pass it to run_tool."}\n\n${JSON.stringify(s, null, 1)}`, { tool: card(byId[id]), ...(g ? { guide: guideData(id) } : {}), ...fieldData(id, r), sample_input: s });
     }
     if (name === "run_tool") {
-      if (args.check_only === true) { const c = checkInput(id, byId[id].name, r, safe(args.input ?? null)); return ok(checkText(byId[id].name, c), { tool: card(byId[id]), checked_only: true, ...c }); }
+      if (yes(args.check_only)) { const c = checkInput(id, byId[id].name, r, safe(args.input ?? null)); return ok(checkText(byId[id].name, c), { tool: card(byId[id]), checked_only: true, ...c }); }
       if (!args.input || typeof args.input !== "object" || Array.isArray(args.input)) return toolErr("input must be a JSON object shaped like the tool's sample input.");
       const input = withBlanks(id, safe(args.input));
       const why = () => { const l = checkInput(id, byId[id].name, r, safe(args.input)).problems.slice(0, 5); return l.length ? ` To fix: ${l.join(" ")}` : ""; };
       if (r.valid && !r.valid(input)) return toolErr(`That input doesn't have the shape ${byId[id].name} expects.${why()} Call get_sample_input with tool_id "${id}" to see the shape it expects.`);
       let raw, html = null, png = null;
       try { raw = r.run(input); } catch (e) { return toolErr(`${byId[id].name} couldn't read that input.${why() || ` (${String(e?.message || e).slice(0, 160)})`} Call get_sample_input with tool_id "${id}" to see the shape it expects.`); }
-      const wantChart = args.include_chart !== false, wantReport = args.include_report !== false;
+      const wantChart = !no(args.include_chart), wantReport = !no(args.include_report);
       if ((wantChart || wantReport) && r.report) { try { html = r.report(input, raw); } catch { html = null; } }
       if (wantChart && html) { try { const cc = chartCard({ html, tool: byId[id].name, title: byId[id].name, url: `adamroorda.com/toolkit/${id}`, ...(id === "interviews" ? { most: 3, minH: 40 } : {}) }); if (cc) png = renderPng(cc); } catch { png = null; } }
       let out = shape[id] ? shape[id](raw) : raw;
@@ -143,7 +145,7 @@ export function makeMcp(siteDir) {
       const result = call(params.name, params.arguments || {});
       const tid = params.name === "list_tools" ? "" : String(params.arguments?.tool_id || "");
       // Checks are counted apart from runs, so the run counts stay true.
-      count(params.name === "run_tool" && params.arguments?.check_only === true ? "check_only" : params.name, { tool: byId[tid] ? tid : tid ? "unknown" : "", outcome: result?.isError ? "error" : "ok" });
+      count(params.name === "run_tool" && yes(params.arguments?.check_only) ? "check_only" : params.name, { tool: byId[tid] ? tid : tid ? "unknown" : "", outcome: result?.isError ? "error" : "ok" });
       return { jsonrpc: "2.0", id, result };
     }
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: [] } };
