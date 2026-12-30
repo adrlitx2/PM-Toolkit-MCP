@@ -75,11 +75,12 @@ export const MORE = {
   },
   opportunity: {
     questions: [
-      have("survey results where customers rated how important each need is and how satisfied they are today", "items[] { name, imp, sat }", "imp is the percent who said very important, and sat is the percent who said very satisfied: the top answers only. From 1 to 5 answers, count the 4s and 5s, and say so.", { noGuess: "If they have no survey, don't make up percentages. Help them list the needs, give them the two questions to send, and offer to run it when the answers are in." }),
+      have("survey results where customers rated how important each need is and how satisfied they are today", "items[] { name, imp, sat, n, asked }", "imp is the percent who said very important, and sat is the percent who said very satisfied: the top answers only. From 1 to 5 answers, count the 4s and 5s, and say so. n is how many people answered each need, and asked is the date the survey went out.", { noGuess: "If they have no survey, don't make up percentages. Help them list the needs, give them the two questions to send, and offer to run it when the answers are in." }),
       q("Which customer needs do you want to compare? Say what people want to get done, not features.", "A need stays true when the product changes.", "items[].name", { need: true, guess: "Suggest wording that starts with what the customer wants." }),
       q("For each need, what percent said it's very important, and what percent are very satisfied today?", "Important and unmet is where to look first.", "imp, sat (0 to 100)", { need: true, noGuess: "Leave a share out if nobody has asked. The need is listed as missing data, not scored." }),
+      q("How many people answered, and when did the survey go out?", "Fewer than 30 answers, or a survey more than 6 months old, gets flagged, so you know how far to trust each share.", "items[].n, items[].asked (YYYY-MM-DD)", { noGuess: "Leave them out if they don't know. The need is still scored, and the source shows as not given." }),
     ],
-    optional: "title: who answered, how many and when.",
+    optional: "title: who answered.",
     mark: "Put it in the name, like \"Pay online (rough counts)\". Only for numbers read off by hand.",
   },
   ost: {

@@ -43,9 +43,9 @@ The score comes from Tony Ulwick at Strategyn. This tool is my own version, and 
 
 ## Worked example
 
-*Sample: what customers need from a moving company (made-up survey, 40 people).* This example is made up, to show the method. Replace it with your own.
+*Sample: what customers need from a moving company (made-up surveys).* This example is made up, to show the method. Replace it with your own.
 
-2 needs score 10 or more. The biggest is "Get a reply before I book someone else" at 15.1 out of 20. 2 already beat what people need, a place to save effort.
+2 needs score 10 or more. The biggest is "Get a reply before I book someone else" at 15.1 out of 20. 2 already beat what people need, a place to save effort. Check where the numbers came from for 1 need.
 
 - Urgent: 1
 - Underserved: 1
@@ -67,12 +67,25 @@ The score comes from Tony Ulwick at Strategyn. This tool is my own version, and 
 
 | # | Need | Important | Satisfied | Score | Zone |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Get a reply before I book someone else | 88% | 25% | **15.1** | Urgent |
-| 2 | Know the quote won't change on moving day | 80% | 35% | **12.5** | Underserved |
-| 3 | Know when the crew will show up | 65% | 45% | **8.5** | Served |
-| 4 | Book without a phone call | 48% | 30% | **6.6** | Served |
-| 5 | See reviews from people like me | 40% | 62% | **4.0** | Overserved |
-| 6 | Pay online after the move | 30% | 70% | **3.0** | Overserved |
+| 1 | Get a reply before I book someone else | 88% ±10 | 25% ±13 | **15.1** | Urgent |
+| 2 | Know the quote won't change on moving day | 80% ±12 | 35% ±15 | **12.5** | Underserved |
+| 3 | Know when the crew will show up | 65% ±15 | 45% ±15 | **8.5** | Served |
+| 4 | Book without a phone call | 48% ±15 | 30% ±14 | **6.6** | Served |
+| 5 | See reviews from people like me | 40% ±15 | 62% ±15 | **4.0** | Overserved |
+| 6 | Pay online after the move | 30% ±26 | 70% ±26 | **3.0** | Overserved |
+
+### Where the numbers came from
+
+| # | Need | Source | Check |
+| --- | --- | --- | --- |
+| 1 | Get a reply before I book someone else | 40 people, asked Dec 9, 2026 | None |
+| 2 | Know the quote won't change on moving day | 40 people, asked Dec 9, 2026 | None |
+| 3 | Know when the crew will show up | 40 people, asked Dec 9, 2026 | None |
+| 4 | Book without a phone call | 40 people, asked Dec 9, 2026 | None |
+| 5 | See reviews from people like me | 40 people, asked Dec 9, 2026 | None |
+| 6 | Pay online after the move | 12 people, asked May 4, 2026 | **Only 12 people answered, so treat it as a hint; asked 8 months ago** |
+
+(± is the 95% margin in percentage points for that many answers. Fewer than 30 answers, or a survey more than 6 months old, is flagged. It never changes a score.)
 
 ---
 

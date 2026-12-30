@@ -165,7 +165,7 @@ export const RUNNERS = {
   swot: one(SW, "SAMPLE", "analyze", SW.validS, (s, a) => R.swot(s, a)),
   vpc: one(VP, "SAMPLE", "analyze", VP.validV, (s, a) => R.vpc(s, a)),
 
-  opportunity: { sample: OP.SAMPLE, valid: OP.validOp, run: (s) => ({ items: s.items.map(OP.analyze).sort((a, b) => (a.zone === "Needs data") - (b.zone === "Needs data") || b.score - a.score), evidence_needed: s.items.map(OP.analyze).filter((r) => r.missing).map((r) => ({ name: r.name, missing: r.missing })), zones: OP.ZONES.map(([zone, , meaning]) => ({ zone, meaning })) }), report: (s, o) => R.opportunity(s, o.items) },
+  opportunity: { sample: OP.SAMPLE, valid: OP.validOp, run: (s) => ({ items: s.items.map(OP.analyze).sort((a, b) => (a.zone === "Needs data") - (b.zone === "Needs data") || b.score - a.score), evidence_needed: s.items.map(OP.analyze).filter((r) => r.missing).map((r) => ({ name: r.name, missing: r.missing })), source_checks: s.items.map(OP.analyze).filter((r) => r.src.notes.length).map((r) => ({ name: r.name, check: r.src.notes })), zones: OP.ZONES.map(([zone, , meaning]) => ({ zone, meaning })) }), report: (s, o) => R.opportunity(s, o.items) },
   ost: { sample: OS.SAMPLE, valid: OS.validOST, run: (s) => OS.rank(s), report: (s, o) => R.ost(s, o) },
   kano: { sample: KA.SAMPLE, valid: KA.validKano, run: (s) => {
     const name = Object.fromEntries(KA.CATS.map(([k, n]) => [k, n]));

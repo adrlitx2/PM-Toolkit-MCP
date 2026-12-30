@@ -11,6 +11,12 @@ import { SAMPLE as OSAMPLE } from "./lib/ost-model.js";
 import { OKEY, validOp as valid, SAMPLE, analyze, ZONES } from "./lib/opportunity-model.js";
 export { OKEY, SAMPLE, analyze, ZONES };
 const COLOR = Object.fromEntries(ZONES.map(([k, c]) => [k, c]));
+// The grey and blue zones are too light to read as small text on the tag, so the report table writes them darker.
+const TAGTEXT = { Served: "#5f666d", "Needs data": "#5f666d", Overserved: C.b };
+const fmtDay = (d) => (d ? new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "");
+const srcText = (r) => [r.src.n ? `${r.src.n} people` : "", r.src.asked ? `asked ${fmtDay(r.src.asked)}` : ""].filter(Boolean).join(", ") || "Source not given";
+const pm = (v) => (v == null ? "" : ` ±${v}`);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 
 function Plot({ rows }) {
   const W = 520, H = 360, P = 44;
@@ -41,12 +47,12 @@ function Plot({ rows }) {
 }
 
 function markdown(o, rows) {
-  return [`# ${o.title}`, "", "| # | Need | Important | Satisfied | Score | Zone |", "|---|---|---|---|---|---|",
-    ...rows.map((r, i) => `| ${i + 1} | ${r.name} | ${r.missing ? "–" : r.imp + "%"} | ${r.missing ? "–" : r.sat + "%"} | ${fmt(r.score, 1)} | ${r.zone} |`),
-    "", "Score = importance + max(importance − satisfaction, 0), each on 0 to 10. 15+ is urgent, 10 to 15 is underserved."].join("\n");
+  return [`# ${o.title}`, "", "| # | Need | Important | Satisfied | Score | Zone | Source |", "|---|---|---|---|---|---|---|",
+    ...rows.map((r, i) => `| ${i + 1} | ${r.name} | ${r.missing ? "–" : r.imp + "%" + pm(r.src.margin.imp)} | ${r.missing ? "–" : r.sat + "%" + pm(r.src.margin.sat)} | ${fmt(r.score, 1)} | ${r.zone} | ${srcText(r)}${r.src.notes.length ? ". Check: " + r.src.notes.join("; ") : ""} |`),
+    "", "Score = importance + max(importance − satisfaction, 0), each on 0 to 10. 15+ is urgent, 10 to 15 is underserved.", "± is the 95% margin in percentage points for that many answers. Fewer than 30 answers, or a survey more than 6 months old, is flagged."].join("\n");
 }
 function csv(rows) {
-  return [["need", "important_pct", "satisfied_pct", "score", "zone"], ...rows.map((r) => [`"${r.name.replace(/"/g, '""')}"`, r.imp, r.sat, fmt(r.score, 2), r.zone])].map((x) => x.join(",")).join("\n");
+  return [["need", "important_pct", "satisfied_pct", "score", "zone", "people_answered", "asked_on", "margin_important", "margin_satisfied"], ...rows.map((r) => [`"${r.name.replace(/"/g, '""')}"`, r.imp, r.sat, fmt(r.score, 2), r.zone, r.src.n ?? "", r.src.asked, r.src.margin.imp ?? "", r.src.margin.sat ?? ""])].map((x) => x.join(",")).join("\n");
 }
 export function report(o, rows) {
   const W = 560, H = 360, P = 44, x = (v) => P + (v / 10) * (W - 2 * P), y = (v) => H - P - (v / 10) * (H - 2 * P);
@@ -65,9 +71,11 @@ ${rows.map((r, i) => r.missing ? "" : `<circle cx="${at[i].x}" cy="${at[i].y}" r
     `<h2>Opportunity score</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${r.name}`, sub: r.zone, value: r.score, parts: [{ v: r.impS, c: C.a3 }, { v: r.gap, c: COLOR[r.zone] }] })), { max: 20, label: "Opportunity score out of 20" }) +
     legend([[C.a3, "Importance"], [C.a, "Unmet part of importance"]]) +
     (rows.some((r) => r.missing) ? `<h2>Evidence still needed</h2><ul>${rows.filter((r) => r.missing).map((r) => `<li><b>${esc(r.name)}</b>: ${esc(r.missing.join(" and "))}</li>`).join("")}</ul>` : "") +
-    `<h2>The numbers</h2>` + table(["#", "Need", "Important", "Satisfied", "Score", "Zone"], rows.map((r, i) => [String(i + 1), esc(r.name), (r.missing ? "–" : `${r.imp}%`), (r.missing ? "–" : `${r.sat}%`), `<b>${fmt(r.score, 1)}</b>`, `<span class="tag" style="color:${COLOR[r.zone]}">${r.zone}</span>`]));
+    `<h2>The numbers</h2>` + table(["#", "Need", "Important", "Satisfied", "Score", "Zone"], rows.map((r, i) => [String(i + 1), esc(r.name), (r.missing ? "–" : `${r.imp}%${pm(r.src.margin.imp)}`), (r.missing ? "–" : `${r.sat}%${pm(r.src.margin.sat)}`), `<b>${fmt(r.score, 1)}</b>`, `<span class="tag" style="color:${TAGTEXT[r.zone] || COLOR[r.zone]}">${r.zone}</span>`])) +
+    `<h2>Where the numbers came from</h2>` + table(["#", "Need", "Source", "Check"], rows.map((r, i) => [String(i + 1), esc(r.name), esc(srcText(r)), r.src.notes.length ? `<b style="color:${C.bad}">${esc(cap(r.src.notes.join("; ")))}</b>` : "None"])) +
+    `<p><small>± is the 95% margin in percentage points for that many answers. Fewer than 30 answers, or a survey more than 6 months old, is flagged. It never changes a score.</small></p>`;
   return reportHTML({ title: o.title, kicker: "Opportunity scoring", body,
-    summary: !rows.length ? "No needs are scored yet." : (top.length ? `${top.length} need${top.length > 1 ? "s score" : " scores"} 10 or more. The biggest is "${top[0].name}" at ${fmt(top[0].score, 1)} out of 20.` : "No need scores 10 or more yet. Customers feel reasonably well served.") + (rows.some((r) => r.zone === "Overserved") ? ` ${rows.filter((r) => r.zone === "Overserved").length} already beat${rows.filter((r) => r.zone === "Overserved").length > 1 ? "" : "s"} what people need, a place to save effort.` : "") });
+    summary: !rows.length ? "No needs are scored yet." : (top.length ? `${top.length} need${top.length > 1 ? "s score" : " scores"} 10 or more. The biggest is "${top[0].name}" at ${fmt(top[0].score, 1)} out of 20.` : "No need scores 10 or more yet. Customers feel reasonably well served.") + (rows.some((r) => r.zone === "Overserved") ? ` ${rows.filter((r) => r.zone === "Overserved").length} already beat${rows.filter((r) => r.zone === "Overserved").length > 1 ? "" : "s"} what people need, a place to save effort.` : "") + (rows.some((r) => r.src.notes.length) ? ` Check where the numbers came from for ${rows.filter((r) => r.src.notes.length).length} need${rows.filter((r) => r.src.notes.length).length > 1 ? "s" : ""}.` : "") });
 }
 
 function App() {
@@ -80,7 +88,7 @@ function App() {
   const up = (id, patch) => setO((s) => ({ ...s, items: s.items.map((it) => (it.id === id ? { ...it, ...patch } : it)) }));
   const pull = () => {
     const have = new Set(o.items.map((i) => i.srcId).filter(Boolean));
-    const add = tree.opps.filter((p) => !have.has(p.id)).map((p) => ({ id: uid(), srcId: p.id, name: p.name, imp: Math.round(p.importance * 10), sat: Math.round(p.satisfaction * 10) }));
+    const add = tree.opps.filter((p) => !have.has(p.id)).map((p) => ({ id: uid(), srcId: p.id, name: p.name, imp: Math.round(p.importance * 10), sat: Math.round(p.satisfaction * 10), n: "", asked: "" }));
     setO((s) => ({ ...s, items: [...s.items, ...add] }));
     flash(add.length ? `Added ${add.length} from the solution tree` : "Every need in the tree is already here");
   };
@@ -99,7 +107,7 @@ function App() {
         <input className="tk-scenario" aria-label="Survey title" value={o.title} onChange={(e) => setO({ ...o, title: e.target.value })} />
         <div className="tk-actions">
           <button type="button" className="btn" onClick={pull}>Pull needs from the tree</button>
-          <button type="button" className="btn" onClick={() => { const id = uid(); setO((s) => ({ ...s, items: [...s.items, { id, name: "New need", imp: "", sat: "" }] })); setOpen(id); }}>Add need</button>
+          <button type="button" className="btn" onClick={() => { const id = uid(); setO((s) => ({ ...s, items: [...s.items, { id, name: "New need", imp: "", sat: "", n: "", asked: "" }] })); setOpen(id); }}>Add need</button>
           <ExportMenu flash={flash} name="opportunity" report={() => report(o, rows)} markdown={() => markdown(o, rows)} csv={() => csv(rows)}
             onReset={() => { if (confirm("Replace your needs with the sample?")) setO(SAMPLE()); }} />
         </div>
@@ -131,7 +139,7 @@ function App() {
             <motion.li key={r.id} layout transition={spring} className={"kano-row" + (open === r.id ? " open" : "")}>
               <button type="button" className="kano-head sc-head opp" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)}>
                 <span className="tk-idx">{i + 1}<Moved d={deltas[r.id]} t={deltas._t} /></span>
-                <span className="kano-name">{r.name}<small>{r.srcId ? "From the solution tree" : "Added here"}</small></span>
+                <span className="kano-name">{r.name}<small>{r.srcId ? "From the solution tree" : "Added here"} · {r.src.notes.length ? <span className="rk-late">{srcText(r)}, check it</span> : srcText(r)}</small></span>
                 <span className="sc-meter" aria-hidden="true"><motion.i className="imp" animate={{ width: r.impS * 5 + "%" }} transition={spring} /><motion.i style={{ background: COLOR[r.zone] }} animate={{ width: r.gap * 5 + "%" }} transition={spring} /></span>
                 <span className="kano-bw"><small>Score</small><b>{fmt(r.score, 1)}</b></span>
                 <span className="kano-cat" style={{ "--c": COLOR[r.zone] }}>{r.zone}</span>
@@ -141,6 +149,8 @@ function App() {
                   <Field wide label="Need, in the customer's words"><Text label="Need" value={r.name} onChange={(v) => up(r.id, { name: v })} /></Field>
                   <Field label="Very important (%)" hint="Rated it 4 or 5 for importance"><Num label="Very important" min={0} max={100} value={o.items.find((x) => x.id === r.id).imp} onChange={(v) => up(r.id, { imp: v })} /></Field>
                   <Field label="Very satisfied today (%)" hint="Rated today's experience 4 or 5"><Num label="Very satisfied" min={0} max={100} value={o.items.find((x) => x.id === r.id).sat} onChange={(v) => up(r.id, { sat: v })} /></Field>
+                  <Field label="People who answered" hint={r.src.n && r.src.n < 30 ? "Under 30: a hint, not proof" : r.src.margin.imp != null ? `Margin about ±${r.src.margin.imp} points` : ""}><Num label="People who answered" min={1} value={o.items.find((x) => x.id === r.id).n ?? ""} onChange={(v) => up(r.id, { n: v })} /></Field>
+                  <Field label="Asked on" hint={r.src.ageDays > 180 ? "More than 6 months ago" : ""}><input type="date" className="tk-num" aria-label="Asked on" value={r.asked || ""} onChange={(e) => up(r.id, { asked: e.target.value })} /></Field>
                   <button type="button" className="tk-remove" onClick={() => { setO((s) => ({ ...s, items: s.items.filter((x) => x.id !== r.id) })); setOpen(null); }}>Remove this need</button>
                 </motion.div>)}
               </AnimatePresence>
