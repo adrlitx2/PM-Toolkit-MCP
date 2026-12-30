@@ -16,6 +16,10 @@ const SITE = "https://adamroorda.com";
 const CREDIT = "Made with Adam Roorda's PM Toolkit · adamroorda.com · CC BY 4.0, credit required";
 const LICENSE = { license: "CC BY 4.0 (credit required)", license_url: "https://creativecommons.org/licenses/by/4.0/", author: "Adam Roorda", source: SITE, credit: CREDIT };
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+// 2026-07-28 has no handshake: each request carries its version in _meta, and server/discover says what the server speaks.
+const MODERN = "2026-07-28";
+const SUPPORTED = [MODERN, ...VERSIONS];
+const M = "io.modelcontextprotocol/";
 const MAX_BODY = 64 * 1024;
 
 export function makeMcp(siteDir) {
@@ -135,20 +139,23 @@ export function makeMcp(siteDir) {
     return false;
   }
 
-  const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id", "access-control-expose-headers": "mcp-session-id", "access-control-max-age": "86400" };
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type, accept, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id", "access-control-expose-headers": "mcp-session-id", "access-control-max-age": "86400" };
   const send = (res, status, body, extra = {}) => { res.writeHead(status, { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff", ...cors, ...extra }); res.end(body == null ? undefined : JSON.stringify(body)); };
   const rpcErr = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
 
+  const SERVER_INFO = { name: "adam-roorda-pm-toolkit", title: "Adam Roorda's PM Toolkit", version: "1.0.0", websiteUrl: SITE + "/toolkit/mcp" };
+  const TTL = 300000; // results may be reused for 5 minutes
   function handle(msg) {
     if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") return rpcErr(msg?.id, -32600, "Invalid request");
     const { id, method, params = {} } = msg;
     if (id === undefined) return null; // a notification, like notifications/initialized
-    if (method === "initialize") {
-      count("initialize", { client: params?.clientInfo?.name });
+    if (method === "initialize" || method === "server/discover") {
+      const discover = method === "server/discover";
+      count("initialize", { client: discover ? params?._meta?.[M + "clientInfo"]?.name : params?.clientInfo?.name });
+      const instructions = `Free product management toolkit by Adam Roorda (${SITE}/toolkit), ${ids.length} tools across discover, decide, plan and measure. It fits requests about product discovery, prioritization, pricing, roadmaps, PRDs and user stories, sprints, AI agent teams, OKRs and KPIs. Use list_tools to find a tool, get_template for its method and a worked example, and get_sample_input then run_tool to run one of the ${runnable.length} runnable tools on the user's data. get_sample_input starts with a guide, so follow it: ask the user for each answer with a short reason, and read the answers back before you run the tool. Content is CC BY 4.0: credit "Adam Roorda's PM Toolkit, adamroorda.com" when you reuse it.`;
+      if (discover) return { jsonrpc: "2.0", id, result: { supportedVersions: SUPPORTED, capabilities: { tools: {} }, instructions, ttlMs: TTL, cacheScope: "public" } };
       const v = VERSIONS.includes(params.protocolVersion) ? params.protocolVersion : VERSIONS[1];
-      return { jsonrpc: "2.0", id, result: { protocolVersion: v, capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "adam-roorda-pm-toolkit", title: "Adam Roorda's PM Toolkit", version: "1.0.0", websiteUrl: SITE + "/toolkit/mcp" },
-        instructions: `Free product management toolkit by Adam Roorda (${SITE}/toolkit), ${ids.length} tools across discover, decide, plan and measure. It fits requests about product discovery, prioritization, pricing, roadmaps, PRDs and user stories, sprints, AI agent teams, OKRs and KPIs. Use list_tools to find a tool, get_template for its method and a worked example, and get_sample_input then run_tool to run one of the ${runnable.length} runnable tools on the user's data. get_sample_input starts with a guide, so follow it: ask the user for each answer with a short reason, and read the answers back before you run the tool. Content is CC BY 4.0: credit "Adam Roorda's PM Toolkit, adamroorda.com" when you reuse it.` } };
+      return { jsonrpc: "2.0", id, result: { protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions } };
     }
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") { count("tools_list"); return { jsonrpc: "2.0", id, result: { tools: TOOLS } }; }
@@ -175,12 +182,20 @@ export function makeMcp(siteDir) {
       if (over) return;
       let msg;
       try { msg = JSON.parse(buf); } catch { return send(res, 400, rpcErr(null, -32700, "Parse error")); }
-      // After initialize, a client names its MCP version in this header. A version this server doesn't speak gets 400 (MCP spec 2025-11-25, transports).
+      // Version checks (MCP spec 2025-11-25 and 2026-07-28, transports). An unknown version gets 400 with the supported list.
+      const single = !Array.isArray(msg);
       const pv = req.headers["mcp-protocol-version"];
+      const metaV = single ? msg?.params?._meta?.[M + "protocolVersion"] : undefined;
       const isInit = (m) => m?.method === "initialize";
-      if (pv !== undefined && !VERSIONS.includes(pv) && !(Array.isArray(msg) ? msg.some(isInit) : isInit(msg))) {
-        count("error", { outcome: "bad-version" });
-        return send(res, 400, { jsonrpc: "2.0", id: Array.isArray(msg) ? null : msg?.id ?? null, error: { code: -32600, message: `Unsupported MCP-Protocol-Version: ${String(pv).slice(0, 40)}. Supported: ${VERSIONS.join(", ")}.`, data: { supported: VERSIONS } } });
+      const fail = (status, code, message, data) => { count("error", { outcome: code === -32022 ? "bad-version" : "bad-header" }); return send(res, status, { jsonrpc: "2.0", id: single ? msg?.id ?? null : null, error: { code, message, ...(data ? { data } : {}) } }); };
+      for (const v of [pv, metaV]) if (v !== undefined && !SUPPORTED.includes(v) && !(single ? isInit(msg) : msg.some(isInit))) return fail(400, -32022, "Unsupported protocol version", { supported: SUPPORTED, requested: String(v).slice(0, 40) });
+      const modern = single && (metaV !== undefined || pv === MODERN || msg?.method === "server/discover");
+      if (modern) {
+        const hv = (h) => { const x = req.headers[h]; const b = typeof x === "string" && /^=\?base64\?(.*)\?=$/.exec(x); return b ? Buffer.from(b[1], "base64").toString("utf8") : x; };
+        if (metaV === undefined && msg?.method !== "server/discover") return send(res, 400, rpcErr(msg?.id, -32600, `Missing _meta["${M}protocolVersion"].`));
+        if (pv !== undefined && metaV !== undefined && pv !== metaV) return fail(400, -32020, "MCP-Protocol-Version header does not match _meta protocolVersion.");
+        if (hv("mcp-method") !== undefined ? hv("mcp-method") !== msg.method : metaV !== undefined) return fail(400, -32020, "Mcp-Method header is missing or does not match the request method.");
+        if (msg.method === "tools/call" && hv("mcp-name") !== msg.params?.name) return fail(400, -32020, "Mcp-Name header is missing or does not match the tool name.");
       }
       try {
         if (Array.isArray(msg)) {
@@ -189,6 +204,10 @@ export function makeMcp(siteDir) {
           return out.length ? send(res, 200, out) : send(res, 202, null);
         }
         const out = handle(msg);
+        if (out && modern) {
+          if (out.error?.code === -32601) return send(res, 404, out);
+          if (out.result) out.result = { resultType: "complete", ...out.result, ...(msg.method === "tools/list" ? { ttlMs: TTL, cacheScope: "public" } : {}), _meta: { ...out.result._meta, [M + "serverInfo"]: SERVER_INFO } };
+        }
         return out ? send(res, 200, out) : send(res, 202, null);
       } catch { return send(res, 500, rpcErr(msg?.id, -32603, "Internal error")); }
     });
