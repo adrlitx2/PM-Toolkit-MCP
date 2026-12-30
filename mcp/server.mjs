@@ -8,6 +8,8 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { RUNNERS } from "./runners.mjs";
 import { chartCard, renderPng } from "./charts.mjs";
+import { fieldText, fieldData, checkInput, checkText } from "./fields.mjs";
+import { finder } from "./find.mjs";
 import { guideText, guideData, fromExample, withBlanks } from "./guides.mjs";
 
 const SITE = "https://adamroorda.com";
@@ -20,6 +22,7 @@ export function makeMcp(siteDir) {
   const tk = JSON.parse(fs.readFileSync(path.join(siteDir, "toolkit", "tools.json"), "utf8"));
   const byId = Object.fromEntries(tk.tools.map((t) => [t.id, t]));
   const ids = tk.tools.map((t) => t.id);
+  const find = finder(tk.tools);
   const runnable = ids.filter((id) => RUNNERS[id]);
   const templates = Object.fromEntries(ids.map((id) => [id, fs.readFileSync(path.join(siteDir, "templates", `${id}.md`), "utf8")]));
   const abs = (u) => (u.startsWith("http") ? u : SITE + u);
@@ -31,17 +34,18 @@ export function makeMcp(siteDir) {
   const stageList = tk.stages.map((st) => `${st.id} (${st.summary.replace(/\.$/, "").toLowerCase()})`).join("; ");
   const TOOLS = [
     { name: "list_tools", title: "List the PM toolkit's tools",
-      description: `Finds the right product management tool for a task, such as ranking features, sizing a market, writing a PRD, planning a sprint, building an AI agent team or tracking KPIs. Lists the ${ids.length} tools in Adam Roorda's free product management toolkit by stage, each with its id, what it does, who it's for, what it covers, links to the live tool, its Markdown template and a sample report, and whether this server can run it. Optionally filter by stage.`,
-      inputSchema: { type: "object", properties: { stage: { type: "string", enum: tk.stages.map((s) => s.id), description: `Only list tools in this stage: ${stageList}.` } }, additionalProperties: false } },
+      description: `Finds the right product management tool for a task, such as ranking features, sizing a market, writing a PRD, planning a sprint, building an AI agent team or tracking KPIs. Lists the ${ids.length} tools in Adam Roorda's free product management toolkit by stage, each with its id, what it does, who it's for, what it covers, links to the live tool, its Markdown template and a sample report, and whether this server can run it. Search by keyword to get the closest matches first, or filter by stage.`,
+      inputSchema: { type: "object", properties: { query: { type: "string", description: "Words to search for, in the user's own words or as a method name, like \"what should we charge\" or \"RICE\". Returns up to 8 tools, closest match first." }, stage: { type: "string", enum: tk.stages.map((s) => s.id), description: `Only list tools in this stage: ${stageList}.` } }, additionalProperties: false } },
     { name: "get_template", title: "Get a tool's Markdown template",
-      description: "Explains how a product management method works, such as RICE scoring, Kano analysis, jobs to be done or story point estimating. Returns the Markdown template for one toolkit tool: what it's for, who it's for, how to use it, how its method works, and a worked example with made-up numbers.",
+      description: "Explains how a product management method works, such as RICE scoring, Kano analysis, jobs to be done or story point estimating. Use it when the user wants to learn a method or fill in a document by hand. Returns one toolkit tool's Markdown template: what it's for, who it's for, how to use it, how its method works, and a worked example to read. It doesn't show the input run_tool takes; get_sample_input does.",
       inputSchema: { type: "object", properties: { tool_id: { type: "string", enum: ids, description: `The tool's id. One of: ${idList(ids)}.` } }, required: ["tool_id"], additionalProperties: false } },
     { name: "get_sample_input", title: "Get a tool's sample input",
-      description: `Returns the made-up example a runnable tool opens with, as JSON. It shows the exact input shape run_tool expects for that tool. For some tools it also returns a guide: what to ask the user, one question at a time, and why each answer matters. Call it before you ask the user for numbers, then pass their own data to run_tool. Tools that build on other tools (journey, stakeholders, roi, prd, backlog, sprint, velocity, northstar, roadmap, agents, update, okr, deps, retro, launch, experiments, evals, agentteam) take one key per tool, like { roi, initiatives, risks, market }; the keys other than the tool's own are optional.`,
-      inputSchema: { type: "object", properties: { tool_id: { type: "string", enum: runnable, description: `The tool's id. One of: ${idList(runnable)}.` } }, required: ["tool_id"], additionalProperties: false } },
+      description: "Shows the data run_tool needs for one tool. Use it when the user wants to run a tool on their own data, before you ask them for numbers. Returns the tool's fields with what each one means, and a made-up example as JSON in the exact shape run_tool takes. For some tools it starts with a guide: what to ask the user, one question at a time, and why each answer matters. To explain how a method works, use get_template.",
+      inputSchema: { type: "object", properties: { tool_id: { type: "string", enum: runnable, description: `The tool's id. One of: ${idList(runnable)}.` }, fields_only: { type: "boolean", description: "Only list the tool's fields: each one's type, meaning, range and whether the tool needs it. Leaves out the guide and the made-up example. Default false." } }, required: ["tool_id"], additionalProperties: false } },
     { name: "run_tool", title: "Run a toolkit tool",
-      description: "Does the product management math on the user's own data and returns the answer. Runs one toolkit tool's method on the input you give and returns the structured result, for example ranked initiatives with RICE, ICE and weighted scores, a pricing range from survey answers, or an agent crew controls check. It also returns a chart image (PNG) and the full report as HTML, the same report the site exports, both with Adam Roorda's logo, credit line and CC BY 4.0 license. The input must have the same shape as get_sample_input returns for that tool. Nothing you send is stored.",
+      description: "Does the product management math on the user's own data and returns the answer. Runs one toolkit tool's method on the input you give and returns the structured result, for example ranked initiatives with RICE, ICE and weighted scores, a pricing range from survey answers, or an agent crew controls check. It also returns a chart image (PNG) and the full report as HTML, the same report the site exports, both with Adam Roorda's logo, credit line and CC BY 4.0 license. The input must have the same shape as get_sample_input returns for that tool. Set check_only to true to check the user's data first. Nothing you send is stored.",
       inputSchema: { type: "object", properties: { tool_id: { type: "string", enum: runnable, description: `The tool's id. One of: ${idList(runnable)}.` }, input: { type: "object", description: "The user's data for the tool, in the same shape as the JSON that get_sample_input returns for this tool_id. Replace the made-up values with the user's own, and ask for what's missing instead of filling it in." },
+        check_only: { type: "boolean", description: "Check the input without running the tool. Says in plain words what's missing, out of range or misspelled, and whether the tool can run. Default false." },
         include_chart: { type: "boolean", description: "Also return the chart as a PNG image with the credit line. Default true." }, include_report: { type: "boolean", description: "Also return the full report as HTML, the same one the site exports. Default true." } }, required: ["tool_id", "input"], additionalProperties: false } },
   ].map((t) => ({ ...t, annotations: { title: t.title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
 
@@ -54,6 +58,12 @@ export function makeMcp(siteDir) {
   function call(name, args = {}) {
     if (name === "list_tools") {
       if (args.stage && !tk.stages.some((s) => s.id === args.stage)) return toolErr(`Unknown stage "${args.stage}". Stages: ${tk.stages.map((s) => s.id).join(", ")}.`);
+      const asked = typeof args.query === "string" && args.query.trim();
+      if (asked) {
+        const hits = find(args.query, 48).filter((t) => !args.stage || t.stage === args.stage).slice(0, 8).map(card), said = args.query.trim().slice(0, 80);
+        const line = (t) => `- ${t.id}: ${t.name}. ${t.summary}${t.can_run ? " (runnable)" : ""}`, where = args.stage ? ` in ${args.stage}` : "";
+        return ok(hits.length ? `${hits.length === 1 ? "1 tool matches" : `${hits.length} tools match`} "${said}"${where}, closest first. This matches words, so check the summary before you pick one.\n\n${hits.map(line).join("\n")}` : `No tool matches "${said}"${where}. Try other words, or call list_tools without a query to see all ${ids.length}.`, { query: said, tools: hits });
+      }
       const list = tk.tools.filter((t) => !args.stage || t.stage === args.stage).map(card);
       const stages = tk.stages.filter((s) => !args.stage || s.id === args.stage).map((s) => ({ id: s.id, name: s.name, summary: s.summary }));
       const text = stages.map((s) => `## ${s.name}: ${s.summary}\n` + list.filter((t) => t.stage === s.id).map((t) => `- ${t.id}: ${t.name}. ${t.summary}${t.can_run ? " (runnable)" : ""}${t.also_asked_as ? ` Also asked as: ${t.also_asked_as.join("; ")}.` : ""}`).join("\n")).join("\n\n");
@@ -65,15 +75,18 @@ export function makeMcp(siteDir) {
     const r = RUNNERS[id];
     if (!r) return toolErr(`"${id}" can't be run here yet. Its template is available with get_template, and the live tool is at ${abs(byId[id].url)}.`);
     if (name === "get_sample_input") {
+      if (args.fields_only === true) return ok(`What ${byId[id].name} takes. Pass it to run_tool as input.\n\n${fieldText(id, r)}`, { tool: card(byId[id]), ...fieldData(id, r) });
       const s = r.sample(), g = guideText(id, byId[id].name);
-      return ok(`${g ? g + "\n\n" : ""}Sample input for ${byId[id].name} (made-up data). ${g ? "It only shows the shape." : "Replace it with real data and pass it to run_tool."}\n\n${JSON.stringify(s, null, 1)}`, { tool: card(byId[id]), ...(g ? { guide: guideData(id) } : {}), sample_input: s });
+      return ok(`${g ? `${g}\nEvery field: call this again with fields_only set to true.` : fieldText(id, r)}\n\nSample input for ${byId[id].name} (made-up data). ${g ? "It only shows the shape." : "Replace it with real data and pass it to run_tool."}\n\n${JSON.stringify(s, null, 1)}`, { tool: card(byId[id]), ...(g ? { guide: guideData(id) } : {}), ...fieldData(id, r), sample_input: s });
     }
     if (name === "run_tool") {
+      if (args.check_only === true) { const c = checkInput(id, byId[id].name, r, safe(args.input ?? null)); return ok(checkText(byId[id].name, c), { tool: card(byId[id]), checked_only: true, ...c }); }
       if (!args.input || typeof args.input !== "object" || Array.isArray(args.input)) return toolErr("input must be a JSON object shaped like the tool's sample input.");
       const input = withBlanks(id, safe(args.input));
-      if (r.valid && !r.valid(input)) return toolErr(`That input doesn't have the shape ${byId[id].name} expects. Call get_sample_input with tool_id "${id}" to see it.`);
+      const why = () => { const l = checkInput(id, byId[id].name, r, safe(args.input)).problems.slice(0, 5); return l.length ? ` To fix: ${l.join(" ")}` : ""; };
+      if (r.valid && !r.valid(input)) return toolErr(`That input doesn't have the shape ${byId[id].name} expects.${why()} Call get_sample_input with tool_id "${id}" to see the shape it expects.`);
       let raw, html = null, png = null;
-      try { raw = r.run(input); } catch (e) { return toolErr(`${byId[id].name} couldn't read that input (${String(e?.message || e).slice(0, 160)}). Call get_sample_input with tool_id "${id}" to see the shape it expects.`); }
+      try { raw = r.run(input); } catch (e) { return toolErr(`${byId[id].name} couldn't read that input.${why() || ` (${String(e?.message || e).slice(0, 160)})`} Call get_sample_input with tool_id "${id}" to see the shape it expects.`); }
       const wantChart = args.include_chart !== false, wantReport = args.include_report !== false;
       if ((wantChart || wantReport) && r.report) { try { html = r.report(input, raw); } catch { html = null; } }
       if (wantChart && html) { try { const cc = chartCard({ html, tool: byId[id].name, title: byId[id].name, url: `adamroorda.com/toolkit/${id}`, ...(id === "interviews" ? { most: 3, minH: 40 } : {}) }); if (cc) png = renderPng(cc); } catch { png = null; } }
@@ -129,7 +142,8 @@ export function makeMcp(siteDir) {
       if (!TOOLS.some((t) => t.name === params.name)) { count("error", { outcome: "unknown-tool" }); return rpcErr(id, -32602, `Unknown tool: ${params.name}`); }
       const result = call(params.name, params.arguments || {});
       const tid = params.name === "list_tools" ? "" : String(params.arguments?.tool_id || "");
-      count(params.name, { tool: byId[tid] ? tid : tid ? "unknown" : "", outcome: result?.isError ? "error" : "ok" });
+      // Checks are counted apart from runs, so the run counts stay true.
+      count(params.name === "run_tool" && params.arguments?.check_only === true ? "check_only" : params.name, { tool: byId[tid] ? tid : tid ? "unknown" : "", outcome: result?.isError ? "error" : "ok" });
       return { jsonrpc: "2.0", id, result };
     }
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: [] } };
