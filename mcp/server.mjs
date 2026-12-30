@@ -24,7 +24,11 @@ export function makeMcp(siteDir) {
   const ids = tk.tools.map((t) => t.id);
   const find = finder(tk.tools);
   const runnable = ids.filter((id) => RUNNERS[id]);
-  const templates = Object.fromEntries(ids.map((id) => [id, fs.readFileSync(path.join(siteDir, "templates", `${id}.md`), "utf8")]));
+  // Every template is read once, at startup, from a fixed folder. No request can name a file: get_template only looks a tool_id up in this table.
+  const tplDir = path.join(siteDir, "templates");
+  const templates = Object.fromEntries(fs.readdirSync(tplDir).filter((f) => f.endsWith(".md")).map((f) => [f.slice(0, -3), fs.readFileSync(path.join(tplDir, f), "utf8")]));
+  const noTemplate = ids.filter((id) => !Object.hasOwn(templates, id));
+  if (noTemplate.length) throw new Error(`Missing templates: ${noTemplate.join(", ")}`);
   const abs = (u) => (u.startsWith("http") ? u : SITE + u);
   const card = (t) => ({ id: t.id, name: t.name, summary: t.summary, stage: t.stage, for: t.for, can_run: !!RUNNERS[t.id],
     ...(t.features ? { features: t.features } : {}), ...(t.asked ? { also_asked_as: t.asked } : {}), live_tool: abs(t.url), template: abs(t.template), sample_report: abs(t.sample_report) });
@@ -72,7 +76,7 @@ export function makeMcp(siteDir) {
       return ok(text, { stages, tools: list });
     }
     const id = String(args.tool_id || "");
-    if (!byId[id]) return toolErr(`Unknown tool_id "${id}". Call list_tools to see the ids.`);
+    if (!Object.hasOwn(byId, id)) return toolErr(`Unknown tool_id "${id}". Call list_tools to see the ids.`);
     if (name === "get_template") return ok(templates[id], { tool: card(byId[id]), template_markdown: templates[id] });
     const r = RUNNERS[id];
     if (!r) return toolErr(`"${id}" can't be run here yet. Its template is available with get_template, and the live tool is at ${abs(byId[id].url)}.`);
