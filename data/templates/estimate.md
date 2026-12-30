@@ -8,9 +8,9 @@ license: CC BY 4.0 (credit required)
 
 # Story point estimator template
 
-**What it's for:** Size stories planning poker style, catch votes that are far apart and send the agreed sizes to the backlog.
+**What it's for:** Size stories scrum poker style, catch votes that are far apart and send the agreed sizes to the backlog.
 
-**Also asked as:** size the work; estimate effort for stories; planning poker; how big is each ticket
+**Also asked as:** size the work; estimate effort for stories; scrum poker; how big is each ticket
 
 **Who it's for:** Product managers, engineering leads and delivery teams turning a decision into a plan.
 

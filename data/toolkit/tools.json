@@ -608,7 +608,7 @@
     {
       "id": "estimate",
       "name": "Story point estimator",
-      "summary": "Size stories planning poker style, catch votes that are far apart and send the agreed sizes to the backlog.",
+      "summary": "Size stories scrum poker style, catch votes that are far apart and send the agreed sizes to the backlog.",
       "stage": "plan",
       "for": "Product managers, engineering leads and delivery teams turning a decision into a plan",
       "url": "/toolkit/estimate",
@@ -619,7 +619,7 @@
       "asked": [
         "size the work",
         "estimate effort for stories",
-        "planning poker",
+        "scrum poker",
         "how big is each ticket"
       ]
     },
