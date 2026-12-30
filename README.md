@@ -25,7 +25,7 @@ Four tools:
 
 - `list_tools`: finds the right toolkit tool for a task, by stage.
 - `get_template`: returns a tool's Markdown template: what it's for, how its method works, and a worked example with made-up numbers.
-- `get_sample_input`: returns the made-up example a tool opens with, which shows the input shape `run_tool` expects.
+- `get_sample_input`: returns the made-up example a tool opens with, which shows the input shape `run_tool` expects. For five tools (`risk`, `prioritize`, `prd`, `roadmap` and `pricing`) it starts with a guide: first ask for any data the person already has, then what to ask them, one question at a time, why each answer matters, and how to mark a guess.
 - `run_tool`: runs a tool's method on your data and returns the structured result, a chart image (PNG) and the full report as HTML.
 
 Nothing you send is stored. Every answer carries the credit line and license.
@@ -110,6 +110,7 @@ npm start          # http://localhost:3000/mcp
 - `mcp/runners.mjs`: how each tool's input is checked and run.
 - `app/lib/`: each tool's method. The live tool pages on adamroorda.com use the same files, so the two give the same answers.
 - `app/*.jsx`: each tool's report, bundled into `mcp/reports.bundle.mjs`.
+- `mcp/guides.mjs`: what an assistant should ask a person for, tool by tool.
 - `mcp/charts.mjs`: draws chart images.
 - `data/`: the tool list and the Markdown templates.
 
