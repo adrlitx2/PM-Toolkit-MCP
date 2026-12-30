@@ -60,6 +60,24 @@ const opt = (v, ok) => v === undefined || ok(v);
 // A keyed input holds the tool's own object under its own id; a tool's own data can have a plain field of that name too.
 const keyed = (v, k) => !!v && typeof v[k] === "object" && v[k] !== null && !Array.isArray(v[k]);
 const one = (M, sample, fn, valid, rep) => ({ sample: M[sample], run: (s) => M[fn](s), valid, report: rep });
+// Velocity: points nobody gave aren't zero points. Without them, the commitment and added-scope checks move to
+// not_checked instead of reading as a fail or a pass, and those sprints stay blank.
+function onlyGiven(v, a) {
+  if (!a.sprints.length) return a;
+  const given = v.sprints.filter((s) => s.committed !== "" || s.done !== ""), win = given.slice(-a.window), has = (k) => (s) => s[k] !== "" && s[k] != null;
+  const com = win.filter(has("committed")), points = com.reduce((t, s) => t + (+s.committed || 0), 0), some = win.some(has("added")), not = [];
+  let checks = a.checks, kept = a.kept, added = a.added;
+  const at = (label) => checks.findIndex((c) => c[0] === label), KEEP = "The team finishes what it commits", ADD = "Scope added mid-sprint is small";
+  if (!points) { checks = checks.filter((c) => c[0] !== KEEP); kept = null; not.push(`${KEEP}: ${com.length ? "the committed points add up to 0" : "no committed points were given"}`); }
+  else if (com.length < win.length) {
+    kept = com.reduce((t, s) => t + Math.max(0, +s.done || 0), 0) / points;
+    checks = checks.map((c, i) => (i === at(KEEP) ? [KEEP, kept >= 0.8, `${Math.round(kept * 100)}% of committed points got done, counting the ${com.length} of the last ${win.length} sprints that had committed points`] : c));
+  }
+  if (!some) { checks = checks.filter((c) => c[0] !== ADD); added = null; not.push(`${ADD}: no added points were given`); }
+  return { ...a, kept, added, checks, passed: checks.filter((c) => c[1]).length, ...(not.length ? { not_checked: not } : {}),
+    sprints: a.sprints.map((s, i) => ({ ...s, committed: has("committed")(given[i]) ? s.committed : "", added: has("added")(given[i]) ? s.added : "" })) };
+}
+
 export const RUNNERS = {
   // Takes { agents, aiuse } so the AI use-case picker's picks show up as crews to add; a bare agents object still works.
   agents: {
@@ -224,7 +242,7 @@ export const RUNNERS = {
     run: (s) => {
       const v = { ...s.velocity, window: Math.min(24, Math.max(1, Math.round(+s.velocity.window) || 3)), weeks: Math.min(8, Math.max(1, Math.round(+s.velocity.weeks) || 2)), sprints: s.velocity.sprints.slice(-60) };
       const pts = s.backlog ? BL.live(s.backlog, s.stories || { items: [] }).reduce((t, r) => t + (+r.pts || 0), 0) : undefined;
-      return VE.analyze(v, pts);
+      return onlyGiven(v, VE.analyze(v, pts));
     },
     report: (s, a) => R.velocity(s.velocity, a) },
   sprint: {

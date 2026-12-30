@@ -97,12 +97,16 @@ export function makeMcp(siteDir) {
       out = safe(out);
       const copied = copiedFrom(id, r, input);
       const note = copied.length ? `Check this first: ${copied.length} ${copied.length === 1 ? "entry comes" : "entries come"} from the toolkit's made-up example, not from the user (${copied.slice(0, 3).map((x) => `"${x.slice(0, 60)}"`).join(", ")}${copied.length > 3 ? " and more" : ""}). Unless the user asked to see the example, take ${copied.length === 1 ? "it" : "them"} out and run the tool again.\n\n` : "";
-      const unsaid = checkInput(id, byId[id].name, r, safe(args.input)).problems.filter((x) => / is missing( in |\.)/.test(x)).map((x) => x.replace(" The tool can't give a whole answer without it.", ""));
+      const found = checkInput(id, byId[id].name, r, safe(args.input)).problems;
+      // Numbers outside their range, or text where a number goes: the tool still answers, so the answer has to say so.
+      const odd = found.filter((x) => / It (goes from|needs a plain number)/.test(x));
+      const wrong = odd.length ? `Tell the user before you use this answer: ${odd.slice(0, 6).join(" ")}${odd.length > 6 ? ` And ${odd.length - 6} more.` : ""} Ask for the right number and run the tool again, because the result below isn't reliable until then.\n\n` : "";
+      const unsaid = found.filter((x) => / is missing( in |\.)/.test(x)).map((x) => x.replace(" The tool can't give a whole answer without it.", ""));
       const gaps = unsaid.length ? `Tell the user this answer isn't complete: ${unsaid.slice(0, 6).join(" ")}${unsaid.length > 6 ? ` And ${unsaid.length - 6} more.` : ""} Ask for what's missing, or say what the answer can't show.\n\n` : "";
       const filled = assumed(id, args.input);
       const quiet = filled.length ? `Tell the user what was assumed: ${filled.join(" ")}\n\n` : "";
       const extra = [png ? "a chart image with the credit line" : "", wantReport && html ? "the full report as HTML" : ""].filter(Boolean).join(" and ");
-      const res = ok(`${note}${gaps}${quiet}${byId[id].name} result${extra ? ` (with ${extra})` : ""}:\n\n${JSON.stringify(out, null, 1)}`, { tool: card(byId[id]), result: out, ...(copied.length ? { from_the_example: copied } : {}), ...(unsaid.length ? { missing: unsaid } : {}), ...(filled.length ? { assumed: filled } : {}),
+      const res = ok(`${note}${wrong}${gaps}${quiet}${byId[id].name} result${extra ? ` (with ${extra})` : ""}:\n\n${JSON.stringify(out, null, 1)}`, { tool: card(byId[id]), result: out, ...(copied.length ? { from_the_example: copied } : {}), ...(odd.length ? { fix_first: odd } : {}), ...(unsaid.length ? { missing: unsaid } : {}), ...(filled.length ? { assumed: filled } : {}),
         ...(png ? { chart: { mimeType: "image/png", bytes: png.length } } : {}), ...(wantReport && html ? { report: { mimeType: "text/html", uri: `https://adamroorda.com/toolkit/${id}#report` } } : {}) });
       const media = [];
       if (png) media.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
