@@ -61,7 +61,8 @@ export function report(k, rows = k.items.map(analyze).sort(desc("score")), peopl
     `<h2>Job opportunity</h2>` + bars(rows.map((r, i) => ({ label: `${i + 1}. ${cap(r.motivation) || "New job"}`, sub: `${stepName(r.step)} · ${r.zone}`, value: r.score, parts: [{ v: r.score, c: ZONE_COLOR[r.zone] }] })), { max: 100, label: "Opportunity out of 100" }) +
     legend(Object.entries(ZONE_COLOR).filter(([z]) => z !== "Needs data" || rows.some((r) => r.zone === z)).map(([z, c]) => [c, z])) +
     `<h2>Kinds of job</h2>` + table(["Kind", "Jobs", "Underserved"], KINDS.map(([id]) => { const h = rows.filter((r) => (r.kind || "functional") === id); return [esc(kindName(id)), String(h.length), String(h.filter((r) => r.zone === "Underserved").length)]; })) +
-    `<p><small>Opportunity is importance plus the part of it today's options leave unmet (85%), with how often the job comes up (15%).</small></p>`;
+    `<p><small>Opportunity is importance plus the part of it today's options leave unmet (85%), with how often the job comes up (15%).</small></p>` +
+    `<p><small>The eight-step job map comes from Lance Bettencourt and Tony Ulwick, and job stories from Intercom. This tool is my own version, and it isn't affiliated with or endorsed by any of them.</small></p>`;
   return reportHTML({ title: k.title, kicker: "Jobs to be done", body,
     summary: top ? `The biggest opening is "${cap(top.motivation)}" at the ${stepName(top.step)} step, ${fmt(top.score)} out of 100. ${under.length} of ${rows.length} jobs are underserved today.` : "Add a job to get started." });
 }

@@ -34,11 +34,13 @@ Size the backlog as a team, spot where people pictured different work, and send 
 
 ## How the method works
 
-Each person picks a card from the usual planning poker deck: 0 if it's already done, ½ for a tiny change, then 1, 2, 3, 5, 8, 13, 20, 40 or 100 points, or ? when they can't size it yet. The gaps grow as the numbers grow, because bigger work is harder to size exactly, and a 100 means it's too big to size, so split it.
+Each person picks a card from the usual scrum poker deck: 0 if it's already done, ½ for a tiny change, then 1, 2, 3, 5, 8, 13, 20, 40 or 100 points, or ? when they can't size it yet. The gaps grow as the numbers grow, because bigger work is harder to size exactly, and a 100 means it's too big to size, so split it.
 
 When everyone's votes sit within one card of each other, the tool uses the card nearest the middle vote, rounding up on a tie. When the lowest and highest votes are two or more cards apart, or anyone votes ?, the item waits for a conversation and an agreed size.
 
 Anything over 13 points is flagged to split before it goes in a sprint. Sending sizes updates the backlog, and the user story behind each linked item, so the sprint forecast uses the agreed numbers.
+
+James Grenning first wrote up this way of voting in 2002 as Planning Poker, now a registered trademark of Mountain Goat Software. This tool is my own version, and it isn't affiliated with or endorsed by either of them.
 
 ## Worked example
 

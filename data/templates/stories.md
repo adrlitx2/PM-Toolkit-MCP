@@ -38,6 +38,8 @@ A user story says who wants something, what they want and why. Acceptance criter
 
 Each story is checked against INVEST: it should stand on its own, say what rather than how, carry a reason, have a size, fit in a sprint and be testable. Ready stories are the ones a team can pull into a sprint without more questions.
 
+The INVEST checks come from Bill Wake. This tool is my own version.
+
 ## Worked example
 
 *Sample: online quotes for a local mover (made-up).* This example is made up, to show the method. Replace it with your own.

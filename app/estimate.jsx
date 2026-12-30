@@ -109,7 +109,7 @@ function App() {
 
       <div className="sc-top">
         <div className="panel sc-chart">
-          <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">Where the votes <span className="tip-wrap">landed<Tip term="planning poker">Everyone picks a card for an item at the same time, so nobody anchors on the first number said out loud. Votes far apart usually mean people pictured different work, which is worth a two-minute talk.</Tip></span></span></h2>
+          <h2 className="tk-h"><span className="tk-step">1</span><span className="tk-ht">Where the votes <span className="tip-wrap">landed<Tip term="scrum poker">Everyone picks a card for an item at the same time, so nobody anchors on the first number said out loud. Votes far apart usually mean people pictured different work, which is worth a two-minute talk.</Tip></span></span></h2>
           <div className="au-head">
             <div><b className="kpi-big">{a.total}</b><small>points sized, {a.sized} of {a.items.length} items</small></div>
             <div><b className="kpi-big" style={{ color: a.items.some((i) => i.status !== "Agreed") ? "var(--orange)" : "var(--accent)" }}>{a.items.filter((i) => i.status !== "Agreed").length}</b><small>to talk through</small></div>

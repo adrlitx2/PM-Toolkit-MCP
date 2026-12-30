@@ -40,6 +40,8 @@ Input health averages the tracked inputs' pace, using the influence you set as t
 
 Levers come from the OKR builder's objectives and the roadmap's Now column, so you can see which work is meant to move which number.
 
+Sean Ellis coined the term North Star metric. This tool is my own version.
+
 ## Worked example
 
 *Sample: North Star for a local mover (made-up numbers).* This example is made up, to show the method. Replace it with your own.

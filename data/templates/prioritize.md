@@ -45,6 +45,8 @@ MoSCoW is set from rank unless you pick one: top quarter Must, next quarter Shou
 
 The WSJF check comes from SAFe's Weighted Shortest Job First. Cost of delay adds customer value, urgency, and the risk an initiative removes or the work it unlocks, each rated 1 to 5. Divide it by effort, and the highest number goes first. SAFe rates each part against the smallest item on a Fibonacci-like scale; here your 1 to 5 ratings and person-weeks stand in. It doesn't move the blended rank. It flags work that's cheap to do and costly to wait on.
 
+RICE comes from Intercom, ICE from Sean Ellis and MoSCoW from Dai Clegg. Blending them is my own version.
+
 ## Worked example
 
 *Sample: a moving company’s lead and dispatch tools (made-up numbers).* This example is made up, to show the method. Replace it with your own.

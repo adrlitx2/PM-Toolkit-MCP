@@ -40,6 +40,8 @@ Each job sits on one of eight steps that every job passes through, from defining
 
 Jobs can be functional, like getting a price, or emotional and social, like feeling sure nothing gets broken. For each job, note why they'd switch from what they use today and what holds them back. A strong push with little holding them back is the easiest job to win.
 
+The eight-step job map comes from Lance Bettencourt and Tony Ulwick, and job stories from Intercom. This tool is my own version, and it isn't affiliated with or endorsed by any of them.
+
 ## Worked example
 
 *Sample: what people hire a mover to get done (made-up).* This example is made up, to show the method. Replace it with your own.

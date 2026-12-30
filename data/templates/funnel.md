@@ -40,6 +40,8 @@ The leakiest step is the one furthest below its target. The what-if raises one s
 
 Bar widths use a log scale, because the first stage is often a hundred times the last. Read the numbers for size, and the widths for shape.
 
+AARRR comes from Dave McClure. This tool is my own version.
+
 ## Worked example
 
 *Sample: a local mover’s monthly funnel (made-up numbers).* This example is made up, to show the method. Replace it with your own.

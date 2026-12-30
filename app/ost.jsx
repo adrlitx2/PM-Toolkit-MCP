@@ -42,7 +42,8 @@ export function report(t, r) {
     `<h2>Which needs matter most</h2><p><small>Opportunity score is importance plus how unmet the need is, 0 to 20. Above 10 is worth exploring.</small></p>` +
     bars(r.opps.map((o) => ({ label: o.name, value: o.score, color: o.score >= 15 ? C.a2 : o.score >= 10 ? C.a : C.a3 })), { max: 20, label: "Opportunity scores" }) +
     `<h2>Best bets</h2><p><small>Each solution's value (impact × confidence, per person-week) weighed by the size of its opportunity.</small></p>` +
-    bars(r.bets.map((b, i) => ({ label: `#${i + 1} ${b.name}`, sub: b.opp, value: b.priority, parts: [{ v: b.priority, c: C.a }] })), { max: 100, label: "Best bets" });
+    bars(r.bets.map((b, i) => ({ label: `#${i + 1} ${b.name}`, sub: b.opp, value: b.priority, parts: [{ v: b.priority, c: C.a }] })), { max: 100, label: "Best bets" }) +
+    `<p><small>The opportunity solution tree comes from Teresa Torres, and the opportunity score from Tony Ulwick. This tool is my own version, and it isn't affiliated with or endorsed by either of them.</small></p>`;
   const top = r.bets[0];
   const untested = r.opps.flatMap((o) => o.sols).filter((x) => !x.exps.length).length;
   return reportHTML({ title: t.outcome || "Opportunity solution tree", kicker: "Opportunity solution tree", summary: top ? `The best bet right now is ${top.name}, for the need "${top.opp}".${untested ? ` ${untested} solution${untested > 1 ? "s have" : " has"} no test yet.` : ""}` : "Add a need and a solution to see the best bet.", body });

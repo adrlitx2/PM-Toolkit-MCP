@@ -40,6 +40,8 @@ Each passed test adds 15 points to a solution's confidence and each failed test 
 
 Bet value is impact × confidence divided by the square root of effort, scaled so the best solution is 100. Priority multiplies that by the opportunity score out of 20.
 
+The opportunity solution tree comes from Teresa Torres, and the opportunity score from Tony Ulwick. This tool is my own version, and it isn't affiliated with or endorsed by either of them.
+
 ## Worked example
 
 *Win more of the jobs we quote.* This example is made up, to show the method. Replace it with your own.

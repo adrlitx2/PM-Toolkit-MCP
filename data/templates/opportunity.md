@@ -39,6 +39,8 @@ Importance and satisfaction are each turned into a 0 to 10 number: 80% very impo
 
 A need that's already well served doesn't lose points below its importance. It just stops gaining. Needs where satisfaction beats importance by more than a point are marked overserved.
 
+The score comes from Tony Ulwick at Strategyn. This tool is my own version, and it isn't affiliated with or endorsed by them.
+
 ## Worked example
 
 *Sample: what customers need from a moving company (made-up survey, 40 people).* This example is made up, to show the method. Replace it with your own.
