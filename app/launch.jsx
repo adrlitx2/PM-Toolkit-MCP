@@ -20,6 +20,8 @@ const statusName = (i) => STATUS.find((t) => t[0] === i.status)?.[1] || i.status
 const TONE = { todo: "var(--muted)", doing: "var(--blue)", done: "var(--accent)", na: "var(--muted)" };
 const NEXT = { todo: "doing", doing: "done", done: "todo", na: "todo" };
 const leftText = (n) => (n == null ? "No launch date" : n > 1 ? `${n} days to launch` : n === 1 ? "Launch is tomorrow" : n === 0 ? "Launch is today" : `Launch was ${-n} day${n === -1 ? "" : "s"} ago`);
+// The risk behind a blocker: its level, who owns it and when they look at it next.
+const riskText = (r) => `${r.band === "Not rated" ? "Risk not rated" : `${r.band} risk`} · ${r.owner ? `owner ${r.owner}` : "no owner yet"} · ${r.review ? `next review ${when(r.review)}${r.overdue ? ", overdue" : ""}` : "no review date yet"}`;
 const dueText = (i) => {
   if (!i.due) return "No due date";
   const n = daysUntil(i.due);
@@ -38,13 +40,13 @@ function csv(s, a) {
   const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   return [["area", "item", "blocker", "owner", "due", "status", "late", "note"], ...a.items.map((i) => [q(i.area), q(i.name), i.blocker ? "yes" : "no", q(i.owner), i.due || "", i.status, i.late ? "yes" : "", q(i.note)])].map((r) => r.join(",")).join("\n");
 }
-export function report(s, kpi = KSAMPLE(), a = analyze(s)) {
+export function report(s, kpi = KSAMPLE(), a = analyze(s, RSAMPLE().items)) {
   const v = VERDICT[a.verdict];
   const body = stats([["Readiness", `${fmt(a.ready)}%`], ["Open blockers", String(a.blockers.length), a.blockers.length ? "warn" : "good"], ["Late items", String(a.late.length), a.late.length ? "warn" : ""], ["Launch", s.launch ? when(s.launch) : "Not set"]]) +
     `<p><b style="color:${v[2] === "good" ? C.good : C.warn}">${esc(v[0])}.</b> ${esc(v[1])}</p>` +
     `<h2>By area</h2>` + table(["Area", "Done", "", "Open blockers"], a.areas.map((g) => [esc(g.area), `${g.done} of ${g.n}`, meter((g.done / g.n) * 100, { color: g.blockers ? C.o : C.a }), g.blockers ? `<span style="color:${C.o}">${g.blockers}</span>` : "0"])) +
     legend([[C.a, "No open blockers"], [C.o, "Blockers still open"]]) +
-    (a.blockers.length ? `<h2>Open blockers</h2>` + table(["Item", "Owner", "Due", "Status"], a.blockers.map((i) => [esc(i.name), esc(i.owner || "No owner"), i.late ? `<span style="color:${C.o}">${esc(dueText(i))}</span>` : esc(dueText(i)), esc(statusName(i))])) : "") +
+    (a.blockers.length ? `<h2>Open blockers</h2>` + table(["Item", "Owner", "Due", "Status"], a.blockers.map((i) => [esc(i.name) + (i.risk ? `<br><small style="color:${i.risk.overdue ? C.o : C.mute}">${esc(riskText(i.risk))}</small>` : ""), esc(i.owner || "No owner"), i.late ? `<span style="color:${C.o}">${esc(dueText(i))}</span>` : esc(dueText(i)), esc(statusName(i))])) : "") +
     `<h2>The checklist</h2>` + table(["Area", "Item", "Owner", "Due", "Status"], a.items.map((i) => [esc(i.area), esc(i.name) + (i.blocker ? " <b>· blocker</b>" : ""), esc(i.owner), esc(i.due ? when(i.due) : ""), esc(statusName(i))])) +
     `<h2>Rollout</h2>` + table(["Step", "Share", "", "From", "Stop if"], a.stages.map((g) => [esc(g.name), `${fmt(g.share)}%`, meter(+g.share || 0, { color: C.b }), esc(when(g.start)), esc(g.stop || "")])) +
     `<h2>Checks</h2><ul>${a.checks.map(([n, ok, t]) => `<li><b style="color:${ok ? C.good : C.warn}">${ok ? "Pass" : "Fix"}</b> ${esc(n)}. ${esc(t)}.</li>`).join("")}</ul>`;
@@ -65,7 +67,7 @@ function App() {
   // Gate items take their status from their tool: the AI eval gate is done once the scorecard says ship, the
   // responsible AI gate once every feature in the audit passes.
   const synced = useMemo(() => ({ ...s, items: s.items.map((i) => (i.gate === "evals" ? { ...i, status: g.done ? "done" : "doing" } : i.gate === "rai" ? { ...i, status: rg.done ? "done" : "doing" } : i)) }), [s, g.done, rg.done]);
-  const a = useMemo(() => analyze(synced), [synced]);
+  const a = useMemo(() => analyze(synced, risks.items), [synced, risks]);
   const hasGate = s.items.some((i) => i.gate === "evals");
   const hasRai = s.items.some((i) => i.gate === "rai");
   const addRai = () => {
@@ -145,7 +147,7 @@ function App() {
           {a.blockers.length > 0 && <>
             <p className="label lc-sub">Open blockers</p>
             <ul className="lc-blockers">{a.blockers.map((i) => (
-              <li key={i.id} className={i.late || i.afterLaunch ? "late" : ""}><button type="button" onClick={() => setOpen(i.id)}><b>{i.name}</b><small>{i.owner || "No owner"} · {i.afterLaunch ? "Due after launch" : dueText(i)}</small></button></li>))}</ul>
+              <li key={i.id} className={i.late || i.afterLaunch ? "late" : ""}><button type="button" onClick={() => setOpen(i.id)}><b>{i.name}</b><small>{i.owner || "No owner"} · {i.afterLaunch ? "Due after launch" : dueText(i)}</small>{i.risk && <small className={i.risk.overdue ? "lc-risk late" : "lc-risk"}>{riskText(i.risk)}</small>}</button></li>))}</ul>
           </>}
           {openCalls.length > 0 && <p className="tk-help dl-note warn">{openCalls.map((d) => `“${d.name}”`).join(", ")} {openCalls.length > 1 ? "are" : "is"} still open in the decision log for this initiative.</p>}
           <div className="pa-top"><div><b>{pass} of {a.checks.length} checks pass</b></div></div>

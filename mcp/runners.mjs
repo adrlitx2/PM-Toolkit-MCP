@@ -113,15 +113,15 @@ export const RUNNERS = {
   kpi: { sample: KP.KSAMPLE, valid: (v) => KP.validK(v) && (v.usage === undefined || Array.isArray(v.usage?.rows)),
     run: (s) => ({ metrics: s.metrics.map((m) => ({ ...m, ...KP.status(m) })), overall: KP.overall(s.metrics), ...(s.usage ? { usage: (({ features, ...u }) => ({ ...u, features: features.map(({ spark, ...f }) => ({ ...f, daily: spark })) }))(KP.usageOf(s.usage)) } : {}) }),
     report: (s) => R.kpi(s) },
-  // Takes { launch, evals, kpi, rai }: the AI eval gate item takes its status from the eval scorecard, the responsible
+  // Takes { launch, evals, kpi, rai, risks }: a blocker that came from a risk shows that risk's level, owner and next review from the risk matrix. the AI eval gate item takes its status from the eval scorecard, the responsible
   // AI gate from the audit, and the success metric its name from the KPI dashboard, as on the site. A bare launch object still works.
   launch: (() => {
     const synced = (s) => { const l = keyed(s, "launch") ? s.launch : s; if (!keyed(s, "launch") || (!s.evals && !s.rai)) return l;
       const g = s.evals ? EV.gate(s.evals) : null, rg = s.rai ? RA.gate(s.rai) : null;
       return { ...l, items: l.items.map((i) => (i.gate === "evals" && g ? { ...i, status: g.done ? "done" : "doing" } : i.gate === "rai" && rg ? { ...i, status: rg.done ? "done" : "doing" } : i)) }; };
-    return { sample: () => ({ launch: LC.SAMPLE(), evals: EV.SAMPLE(), kpi: KP.KSAMPLE() }),
-      valid: (v) => !!(keyed(v, "launch") ? LC.validL(v.launch) && opt(v.evals, EV.validE) && opt(v.kpi, KP.validK) && opt(v.rai, RA.validRA) : LC.validL(v)),
-      run: (s) => LC.analyze(synced(s)), report: (s, a) => R.launch(synced(s), (keyed(s, "launch") && s.kpi) || { metrics: [] }, a) };
+    return { sample: () => ({ launch: LC.SAMPLE(), evals: EV.SAMPLE(), kpi: KP.KSAMPLE(), risks: RK.SAMPLE() }),
+      valid: (v) => !!(keyed(v, "launch") ? LC.validL(v.launch) && opt(v.evals, EV.validE) && opt(v.kpi, KP.validK) && opt(v.rai, RA.validRA) && opt(v.risks, RK.validRisk) : LC.validL(v)),
+      run: (s) => LC.analyze(synced(s), keyed(s, "launch") && s.risks ? s.risks.items : []), report: (s, a) => R.launch(synced(s), (keyed(s, "launch") && s.kpi) || { metrics: [] }, a) };
   })(),
   // Years sets the length of a yearly ramp, so keep it to a sensible plan.
   market: { sample: MK.SAMPLE, valid: MK.validM, run: (s) => { const m = MK.analyze({ ...s, years: Math.min(30, Math.max(1, Math.round(+s.years) || 3)) }), need = m.items.filter((i) => i.missing.length).map((i) => ({ name: i.name, missing: i.missing }));

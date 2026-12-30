@@ -49,7 +49,7 @@ Launch date at risk: 53% ready, 4 blockers open, 1 item late. 10 days to launch.
 - Readiness: 53%
 - Open blockers: 4
 - Late items: 1
-- Launch: Jan 8
+- Launch: Jan 9
 
 **Launch date at risk.** A blocker is late or due after launch day.
 
@@ -69,36 +69,36 @@ Launch date at risk: 53% ready, 4 blockers open, 1 item late. 10 days to launch.
 
 | Item | Owner | Due | Status |
 | --- | --- | --- | --- |
-| Offer a video walk-through when photos are missing | Product | Due Jan 2 | In progress |
+| Offer a video walk-through when photos are missing (Medium risk · owner Product · next review Jan 13) | Product | Due Jan 3 | In progress |
 | Sales team trained on reading a photo quote | Sales lead | Late by 2 days | In progress |
-| Privacy notice says photos are deleted 90 days after the move | No owner | Due Jan 3 | Not started |
-| AI evals meet the launch bar | Product | Due Jan 1 | In progress |
+| Privacy notice says photos are deleted 90 days after the move | No owner | Due Jan 4 | Not started |
+| AI evals meet the launch bar | Product | Due Jan 2 | In progress |
 
 ### The checklist
 
 | Area | Item | Owner | Due | Status |
 | --- | --- | --- | --- | --- |
-| Product | Quotes land within 10% of the final price on 50 test apartments **· blocker** | Product | Dec 17 | Done |
-| Product | Offer a video walk-through when photos are missing **· blocker** | Product | Jan 2 | In progress |
-| Quality | Tested on the three oldest phones in our booking data **· blocker** | Engineering | Dec 23 | Done |
-| Quality | Quotes over three bedrooms go to a person **· blocker** | Sales lead | Dec 26 | Done |
-| Support | Sales team trained on reading a photo quote **· blocker** | Sales lead | Dec 27 | In progress |
-| Support | Help page on taking room photos | Support | Jan 6 | Not started |
-| Marketing | Email to past apartment customers | Marketing | Jan 12 | Not started |
-| Legal and privacy | Privacy notice says photos are deleted 90 days after the move **· blocker** |  | Jan 3 | Not started |
-| Operations | Crew leads see the photos before the move | Operations | Jan 5 | Done |
-| Operations | Switch to turn photo quotes off without a release **· blocker** | Engineering | Dec 28 | Done |
-| Measurement | Booked moves and quote accuracy tracked from launch day **· blocker** | Product | Jan 4 | Done |
-| Quality | AI evals meet the launch bar **· blocker** | Product | Jan 1 | In progress |
+| Product | Quotes land within 10% of the final price on 50 test apartments **· blocker** | Product | Dec 18 | Done |
+| Product | Offer a video walk-through when photos are missing **· blocker** | Product | Jan 3 | In progress |
+| Quality | Tested on the three oldest phones in our booking data **· blocker** | Engineering | Dec 24 | Done |
+| Quality | Quotes over three bedrooms go to a person **· blocker** | Sales lead | Dec 27 | Done |
+| Support | Sales team trained on reading a photo quote **· blocker** | Sales lead | Dec 28 | In progress |
+| Support | Help page on taking room photos | Support | Jan 7 | Not started |
+| Marketing | Email to past apartment customers | Marketing | Jan 13 | Not started |
+| Legal and privacy | Privacy notice says photos are deleted 90 days after the move **· blocker** |  | Jan 4 | Not started |
+| Operations | Crew leads see the photos before the move | Operations | Jan 6 | Done |
+| Operations | Switch to turn photo quotes off without a release **· blocker** | Engineering | Dec 29 | Done |
+| Measurement | Booked moves and quote accuracy tracked from launch day **· blocker** | Product | Jan 5 | Done |
+| Quality | AI evals meet the launch bar **· blocker** | Product | Jan 2 | In progress |
 | Marketing | Press release | Marketing |  | Not needed |
 
 ### Rollout
 
 | Step | Share |  | From | Stop if |
 | --- | --- | --- | --- | --- |
-| Staff and friends | 1% |  | Jan 8 | Any quote more than 20% off the final price |
-| One in ten apartment quotes | 10% |  | Jan 15 | Five-star reviews on these moves drop below 70% |
-| All apartment quotes | 100% |  | Jan 29 |  |
+| Staff and friends | 1% |  | Jan 9 | Any quote more than 20% off the final price |
+| One in ten apartment quotes | 10% |  | Jan 16 | Five-star reviews on these moves drop below 70% |
+| All apartment quotes | 100% |  | Jan 30 |  |
 
 ### Checks
 

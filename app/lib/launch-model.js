@@ -1,6 +1,7 @@
 // Launch checklist: what has to be true before a release goes out, who owns each item, and a rollout
 // that grows in steps with a reason to stop at each one. Blockers count three times as much as the rest.
 import { noneYet } from "./checks.js";
+import { analyze as riskOf } from "./risk-model.js";
 export const LKEY = "launch";
 export const validL = (v) => Array.isArray(v?.items) && Array.isArray(v?.stages);
 export const AREAS = ["Product", "Quality", "Support", "Marketing", "Legal and privacy", "Operations", "Measurement"];
@@ -51,7 +52,10 @@ export const SAMPLE = () => ({
 });
 
 const W = (i) => (i.blocker ? 3 : 1);
-export function analyze(s) {
+// risks: the risk matrix's items. A blocker that came from a risk shows that risk's level, owner and next review.
+// A risk with no owner or review date shows them as missing, never filled in.
+export function analyze(s, risks = []) {
+  const byId = new Map((Array.isArray(risks) ? risks : []).map((r) => [r.id, r]));
   const live = s.items.filter((i) => i.status !== "na");
   const total = live.reduce((t, i) => t + W(i), 0);
   const done = live.filter((i) => i.status === "done").reduce((t, i) => t + W(i), 0);
@@ -60,7 +64,9 @@ export function analyze(s) {
   const items = s.items.map((i) => {
     const open = i.status === "todo" || i.status === "doing";
     const d = daysUntil(i.due);
-    return { ...i, open, late: open && d != null && d < 0, afterLaunch: open && i.blocker && i.due && s.launch && i.due > s.launch };
+    const r = i.riskId && byId.get(i.riskId), rk = r && riskOf(r);
+    const risk = rk ? { name: rk.name, band: rk.band, owner: String(rk.owner || "").trim(), review: rk.review || "", overdue: rk.reviewState === "overdue" } : null;
+    return { ...i, open, risk, late: open && d != null && d < 0, afterLaunch: open && i.blocker && i.due && s.launch && i.due > s.launch };
   });
   const blockers = items.filter((i) => i.blocker && i.open);
   const late = items.filter((i) => i.late);
