@@ -6,7 +6,7 @@ import { fmt, useToast, Num, Text, Field, ExportMenu, mount, Tip, useChartW, Che
 import { reportHTML, legend, stats, table, esc, C } from "./lib/report.js";
 import { STKEY, validST, SAMPLE as STSAMPLE } from "./lib/story-model.js";
 import { BKEY, validB, SAMPLE as BSAMPLE, live } from "./lib/backlog-model.js";
-import { VKEY, validV, SAMPLE, analyze, burn } from "./lib/velocity-model.js";
+import { VKEY, validV, SAMPLE, analyze, gaps, burn } from "./lib/velocity-model.js";
 export { SAMPLE, analyze };
 
 const SITE = { bg: "var(--surface)", done: "var(--accent)", commit: "var(--surface-2)", edge: "var(--border)", add: "var(--orange)", text: "var(--muted)", best: "var(--accent)", likely: "var(--blue)", worst: "var(--orange)", grid: "var(--border)" };
@@ -83,7 +83,7 @@ function App() {
   const bl = useOther(BKEY, BSAMPLE, validB), st = useOther(STKEY, STSAMPLE, validST);
   const [flash, toast] = useToast();
   const blPts = useMemo(() => backlogPoints(bl, st), [bl, st]);
-  const a = useMemo(() => analyze(v, blPts), [v, blPts]);
+  const a = useMemo(() => { const r = analyze(v, blPts); return { ...r, ...gaps(v, r) }; }, [v, blPts]);
   const up = (id, patch) => setV((x) => ({ ...x, sprints: x.sprints.map((s) => (s.id === id ? { ...s, ...patch } : s)) }));
   const add = () => setV((x) => ({ ...x, sprints: [...x.sprints, { id: uid(), name: `Sprint ${x.sprints.length + 1}`, committed: "", done: "", added: 0 }] }));
   const send = () => { const pace = Math.max(1, Math.round(a.avg)); updateOther(BKEY, BSAMPLE, (b) => ({ ...b, velocity: pace }), validB); flash(`The backlog and sprint planning now use ${pace} points a sprint`); };
@@ -116,6 +116,7 @@ function App() {
           <h2 className="tk-h"><span className="tk-step">2</span><span className="tk-ht"><span className="tip-wrap">Velocity<Tip term="velocity">Points the team finishes in a sprint. Only finished work counts, so a story that's 90% done counts as zero until it's done.</Tip></span></span></h2>
           <div className="pa-top"><div><b>{fmt(a.avg, 1)} points a sprint</b><small> · {a.trend.toLowerCase()} · last {a.window}</small></div></div>
           <Checks list={a.checks} />
+          {(a.not_checked || []).map((t) => <p className="tk-help" style={{ marginBottom: 16 }} key={t}>Not checked. {t}.</p>)}
           <div className="ps-acts"><button type="button" className="btn primary" disabled={!a.avg} onClick={send}>Use {Math.max(1, Math.round(a.avg))} in the backlog</button></div>
           <p className="tk-help">Sets the velocity the backlog and sprint planning use. <a href="/toolkit/backlog">Open the backlog&nbsp;→</a></p>
         </div>

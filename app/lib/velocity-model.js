@@ -62,6 +62,22 @@ export function analyze(v, backlogPoints) {
   return { sprints: all, window: k, avg, lo, hi, cv, kept, added, trend, remaining, forecast: fc, dates, checks, passed: checks.filter((c) => c[1]).length };
 }
 
+// Points nobody gave aren't zero points. Without them, the commitment and added-scope checks move to not_checked
+// instead of reading as a fail or a pass. Takes what analyze returned and gives back the fields that change.
+export function gaps(v, a) {
+  if (!a.sprints.length) return {};
+  const win = v.sprints.filter((s) => s.committed !== "" || s.done !== "").slice(-a.window), has = (k) => (s) => s[k] !== "" && s[k] != null;
+  const com = win.filter(has("committed")), points = com.reduce((t, s) => t + num(s.committed), 0), KEEP = "The team finishes what it commits", ADD = "Scope added mid-sprint is small", not = [];
+  let { checks, kept, added } = a;
+  if (!points) { checks = checks.filter((c) => c[0] !== KEEP); kept = null; not.push(`${KEEP}: ${com.length ? "the committed points add up to 0" : "no committed points were given"}`); }
+  else if (com.length < win.length) {
+    kept = com.reduce((t, s) => t + num(s.done), 0) / points;
+    checks = checks.map((c) => (c[0] === KEEP ? [KEEP, kept >= 0.8, `${Math.round(kept * 100)}% of committed points got done, counting the ${com.length} of the last ${win.length} sprints that had committed points`] : c));
+  }
+  if (!win.some(has("added"))) { checks = checks.filter((c) => c[0] !== ADD); added = null; not.push(`${ADD}: no added points were given`); }
+  return { kept, added, checks, passed: checks.filter((c) => c[1]).length, ...(not.length ? { not_checked: not } : {}) };
+}
+
 // Points left after each future sprint at a given pace, for the release burndown.
 export function burn(remaining, pace, n) {
   const out = [remaining];
